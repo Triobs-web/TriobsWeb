@@ -7,8 +7,6 @@ import { ciftSayisi } from '../../api/sinyal.js'
 import { veriCanli } from '../../api/durum.js'
 import { KurulumApi } from '../../api/kurulumApi.js'
 import { useKartlar } from '../../api/useKartlar.js'
-import { useSeyrekDurum } from '../../api/useSeyrek.js'
-import { onceYazisi } from '../../api/format.js'
 import { useKalici } from '../../api/useKalici.js'
 import HataBantlari from '../../components/HataBantlari.jsx'
 import EsikAyari from './EsikAyari.jsx'
@@ -20,10 +18,7 @@ import KartSagligi from './KartSagligi.jsx'
 import KartKalibrasyonu from './KartKalibrasyonu.jsx'
 import './KurulumEkrani.css'
 
-// Grafik dakikada bir tazelenir (Şevval kararı, 2026-10: hızlı değişen ekran okunmuyor); çift tablosu canlıdır (Muhittin, 2026-10-08).
-// Kaydırıcı, eşik çizgisi ve "şu an N çift eşiğin üstünde" sayısı anında kalır (kalibrasyon geri bildirimi).
-// Beklemek istemeyen "Şimdi güncelle"ye basar.
-const TAZELEME_MS = 60000
+// Grafik ve çift tablosu canlıdır (Muhittin, 2026-10-08): kalibrasyonda kart oynatılınca sonuç hemen görünsün.
 
 export default function KurulumEkrani() {
   const { durum, baglandi, hata, baglanti } = usePano({ grafik: true }) // sinyal grafiği yalnız burada
@@ -32,10 +27,6 @@ export default function KurulumEkrani() {
   const apiRef = useRef(null)
   if (apiRef.current === null) apiRef.current = new KurulumApi()
   const { kartlar } = useKartlar(apiRef.current)
-  const [yenile, setYenile] = useState(0)
-  const { deger: anlik, zaman: tazelendi } = useSeyrekDurum(
-    durum && { history: durum.history, people: durum.people, signals: durum.signals }, TAZELEME_MS, true, yenile,
-  )
   // Eşik + grafik paneli tam ekrana açılabilir (kalibrasyonda laptop ya da salon ekranı).
   const sinyalRef = useRef(null)
   const [tamEkran, setTamEkran] = useState(false)
@@ -66,12 +57,7 @@ export default function KurulumEkrani() {
       <section className="kurulum-kutu kurulum-sinyal" ref={sinyalRef} aria-labelledby="k-grafik" data-test="kutu-grafik">
         <div className="kurulum-sinyal-bas">
           <h2 id="k-grafik" className="kurulum-baslik">Eşik ve canlı sinyal (son {durum.chartSeconds} sn)</h2>
-          <p className="kurulum-tazeleme" data-test="kurulum-tazeleme">
-            Son güncelleme: {onceYazisi((Date.now() - tazelendi) / 1000)} · dakikada bir
-          </p>
-          <button type="button" className="kartver-geri grafik-dugme" onClick={() => setYenile((n) => n + 1)} data-test="kurulum-simdi">
-            Şimdi güncelle
-          </button>
+          <p className="kurulum-tazeleme" data-test="kurulum-tazeleme">Canlı · saniyede iki kez</p>
           {document.fullscreenEnabled && (
             <button type="button" className="kartver-geri grafik-dugme" onClick={tamEkranDegistir} data-test="grafik-tam-ekran">
               {tamEkran ? 'Tam ekrandan çık' : 'Tam ekran'}
@@ -82,7 +68,7 @@ export default function KurulumEkrani() {
           <EsikAyari esik={durum.threshold} signals={durum.signals} onGonder={(v) => baglanti.esikGonder(v)} onTaslak={setTaslakEsik} />
         </div>
         <PerspektifSecici signals={durum.signals} people={durum.people} secili={perspektif} onSec={setPerspektif} />
-        <SinyalGrafigi history={anlik.history} people={anlik.people} signals={anlik.signals} esik={taslakEsik ?? durum.threshold}
+        <SinyalGrafigi history={durum.history} people={durum.people} signals={durum.signals} esik={taslakEsik ?? durum.threshold}
           pencere={durum.chartSeconds} kisiId={perspektif} tamEkran={tamEkran} />
       </section>
 
