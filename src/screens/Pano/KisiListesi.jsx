@@ -2,7 +2,7 @@
 // Süzme api/filtre.js, sıralama api/durum.js, yumuşak dizilme useSakinSiralama.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { gruplaRol, siralaKisiler } from '../../api/durum.js'
-import { filtreleKisiler } from '../../api/filtre.js'
+import { filtreleKisiler, kurumlar } from '../../api/filtre.js'
 import { useKalici } from '../../api/useKalici.js'
 import FiltreCubugu from './FiltreCubugu.jsx'
 import KisiSatiri from './KisiSatiri.jsx'
@@ -13,13 +13,16 @@ export default function KisiListesi({ people, vurgulanan = [], seciliId, onKisiS
   const [filtre, setFiltre] = useKalici('pano.filtre', 'tumu')
   const [sirala, setSirala] = useKalici('pano.sirala', 'durum') // brief §11: yenilemede korunur
   const [arama, setArama] = useState('')
+  const [enAzYildiz, setEnAzYildiz] = useKalici('pano.yildiz', 0)
+  const [kurum, setKurum] = useKalici('pano.kurum', '')
+  const kurumListesi = useMemo(() => kurumlar(people), [people])
   const kapRef = useRef(null)
   const vurguSeti = useMemo(() => new Set(vurgulanan), [vurgulanan])
 
   const gruplar = useMemo(() => {
-    const suzulmus = filtreleKisiler(people, { arama, filtre })
+    const suzulmus = filtreleKisiler(people, { arama, filtre, enAzYildiz, kurum })
     return gruplaRol(suzulmus).map((g) => ({ ...g, kisiler: siralaKisiler(g.kisiler, sirala) }))
-  }, [people, arama, filtre, sirala])
+  }, [people, arama, filtre, sirala, enAzYildiz, kurum])
 
   const toplam = gruplar.reduce((n, g) => n + g.kisiler.length, 0)
 
@@ -36,7 +39,8 @@ export default function KisiListesi({ people, vurgulanan = [], seciliId, onKisiS
 
   return (
     <div className="kisi-listesi" ref={kapRef}>
-      <FiltreCubugu arama={arama} filtre={filtre} sirala={sirala} onArama={setArama} onFiltre={setFiltre} onSirala={setSirala} />
+      <FiltreCubugu arama={arama} filtre={filtre} sirala={sirala} onArama={setArama} onFiltre={setFiltre} onSirala={setSirala}
+        enAzYildiz={enAzYildiz} onYildiz={setEnAzYildiz} kurum={kurum} onKurum={setKurum} kurumListesi={kurumListesi} />
 
       {toplam === 0 ? (
         <p className="kisi-bos">Bu süzgece uyan kişi yok.</p>

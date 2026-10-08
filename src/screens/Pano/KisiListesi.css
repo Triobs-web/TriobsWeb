@@ -45,6 +45,8 @@
   font-weight: 600;
 }
 
+.filtre-secimler { display: flex; flex-wrap: wrap; gap: var(--aralik-2) var(--aralik-4); }
+.filtre-sirala select { max-width: 220px; }
 .filtre-sirala {
   display: flex; align-items: center; gap: var(--aralik-2);
   font-size: var(--punto-kucuk); font-weight: 700; color: var(--metin-2);

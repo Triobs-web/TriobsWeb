@@ -55,6 +55,8 @@ export const SIRALAMALAR = [
   { deger: 'sure', etiket: 'En uzun görüşen' },
   { deger: 'yalniz', etiket: 'En yalnız' },
   { deger: 'yildiz', etiket: 'Yıldız' },
+  { deger: 'ad', etiket: 'İsim (A–Z)' },
+  { deger: 'kurum', etiket: 'Şirket (A–Z)' },
 ]
 const DURUM_ONCELIK = { talking: 0, idle: 1, away: 2 }
 const KARSILASTIR = {
@@ -62,6 +64,10 @@ const KARSILASTIR = {
   sure: (a, b) => (b.min ?? 0) - (a.min ?? 0),
   yalniz: (a, b) => (a.min ?? 0) - (b.min ?? 0) || (a.invPeers ?? 0) - (b.invPeers ?? 0),
   yildiz: (a, b) => (b.tier ?? 0) - (a.tier ?? 0),
+  ad: (a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'tr'),
+  // şirketi olmayanlar sona; aynı şirkette isme göre
+  kurum: (a, b) => (!a.org - !b.org) || (a.org ?? '').localeCompare(b.org ?? '', 'tr')
+    || (a.name ?? '').localeCompare(b.name ?? '', 'tr'),
 }
 export function siralaKisiler(people, olcut = 'durum') {
   const karsilastir = KARSILASTIR[olcut] ?? KARSILASTIR.durum
