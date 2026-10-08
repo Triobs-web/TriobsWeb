@@ -17,6 +17,7 @@ import SinyalGrafigi from './SinyalGrafigi.jsx'
 import PerspektifSecici from './PerspektifSecici.jsx'
 import KalibrasyonSihirbazi from './KalibrasyonSihirbazi.jsx'
 import KartSagligi from './KartSagligi.jsx'
+import KartKalibrasyonu from './KartKalibrasyonu.jsx'
 import './KurulumEkrani.css'
 
 // Grafik ve çift tablosu dakikada bir birlikte tazelenir (Şevval kararı, 2026-10: hızlı değişen ekran okunmuyor).
@@ -94,6 +95,12 @@ export default function KurulumEkrani() {
           </section>
         </div>
         <div className="kurulum-yan">
+          <section className="kurulum-kutu" aria-labelledby="k-kart-kal" data-test="kutu-kart-kalibrasyon">
+            <h2 id="k-kart-kal" className="kurulum-baslik">Kart kalibrasyonu — alıcıya göre</h2>
+            <p className="kurulum-not">Kartların yayın gücü ve kulağı birbirinden farklı. Her kartı alıcıya göre bir kez ölçün;
+              pano bundan sonra her ölçümü bu farka göre düzeltir, tek eşik bütün kartlara uyar.</p>
+            <KartKalibrasyonu kalibrasyon={durum.kalibrasyon} people={durum.people} onKomut={(g) => baglanti.komutSonuc(g)} />
+          </section>
           <section className="kurulum-kutu" aria-labelledby="k-kalibrasyon" data-test="kutu-kalibrasyon">
             <h2 id="k-kalibrasyon" className="kurulum-baslik">Kalibrasyon</h2>
             <KalibrasyonSihirbazi signals={durum.signals} people={durum.people} esik={durum.threshold}

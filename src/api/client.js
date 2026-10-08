@@ -195,6 +195,22 @@ export class PanoBaglantisi {
     return yanit.ok
   }
 
+  /** Komut + sunucunun cevabı: { ok, hata }. Sunucu 400 ile {"ok":false,"error":"…"} döndürebilir
+   *  (ör. kalibrasyon başlatılamadı: alıcı USB'de değil). Kart kalibrasyonu kullanır. */
+  async komutSonuc(govde) {
+    try {
+      const yanit = await fetch(`${this.adres}/control`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde),
+      })
+      let j = null
+      try { j = await yanit.json() } catch { /* gövdesiz */ }
+      const ok = yanit.ok && j?.ok !== false
+      return { ok, hata: ok ? null : (j?.error ?? j?.hata ?? `sunucu ${yanit.status} döndü`) }
+    } catch {
+      return { ok: false, hata: 'pano sunucusuna ulaşılamıyor' }
+    }
+  }
+
   /** Eşiği değiştirir (kaydırıcı bırakıldıktan ~250 ms sonra çağrılır). */
   esikGonder(dbm) {
     return this.komut({ cmd: 'threshold', value: dbm })
