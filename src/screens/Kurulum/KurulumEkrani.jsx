@@ -20,7 +20,7 @@ import KartSagligi from './KartSagligi.jsx'
 import KartKalibrasyonu from './KartKalibrasyonu.jsx'
 import './KurulumEkrani.css'
 
-// Grafik ve çift tablosu dakikada bir birlikte tazelenir (Şevval kararı, 2026-10: hızlı değişen ekran okunmuyor).
+// Grafik dakikada bir tazelenir (Şevval kararı, 2026-10: hızlı değişen ekran okunmuyor); çift tablosu canlıdır (Muhittin, 2026-10-08).
 // Kaydırıcı, eşik çizgisi ve "şu an N çift eşiğin üstünde" sayısı anında kalır (kalibrasyon geri bildirimi).
 // Beklemek istemeyen "Şimdi güncelle"ye basar.
 const TAZELEME_MS = 60000
@@ -89,9 +89,9 @@ export default function KurulumEkrani() {
       <div className="kurulum-govde">
         <div className="kurulum-ana">
           <section className="kurulum-kutu" aria-labelledby="k-ciftler" data-test="kutu-ciftler">
-            <h2 id="k-ciftler" className="kurulum-baslik">Çiftler <span className="kartsec-sayi">{ciftSayisi(anlik.signals, perspektif)}</span></h2>
-            <p className="kurulum-not" data-test="tablo-seyrek">Tablo grafikle birlikte dakikada bir güncellenir. Bir kişiye odaklanmak için adına tıklayın.</p>
-            <CiftTablosu signals={anlik.signals} people={anlik.people} kisiId={perspektif} onKisiSec={setPerspektif} />
+            <h2 id="k-ciftler" className="kurulum-baslik">Çiftler <span className="kartsec-sayi">{ciftSayisi(durum.signals, perspektif)}</span></h2>
+            <p className="kurulum-not" data-test="tablo-canli">Tablo canlı güncellenir (saniyede iki kez). Bir kişiye odaklanmak için adına tıklayın.</p>
+            <CiftTablosu signals={durum.signals} people={durum.people} kisiId={perspektif} onKisiSec={setPerspektif} />
           </section>
         </div>
         <div className="kurulum-yan">
