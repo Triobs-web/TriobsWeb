@@ -1,5 +1,7 @@
 // Canlı gruplar ("adacıklar"): şu an yan yana olan kişiler tek bir dairede. Gruplar sunucunun `live`
-// çiftlerinden çıkarılır: A–B ve B–C birlikteyse A, B, C aynı gruptadır (salonda tek küme gibi dururlar).
+// çiftlerinden çıkarılır ve bir dairedeki HERKES birbiriyle doğrudan birlikte olmalıdır (maksimal klik).
+// "A–B ve B–C birlikteyse A–C de birliktedir" kuralı YOK (Muhittin, 2026-10-09): A–B ve B–C varken A–C yoksa
+// bunlar iki ayrı daire, B ikisinde de görünür. Ör. E, F'yi bırakıp W'ye gidince E–F bitene kadar üçlü görünmesin.
 // Sözleşme değişmez; sunucu zaten bir çifti ancak 1 dk yan yana kalınca "birlikte" sayar, 15 sn ayrı
 // kalınca bitirir — gruplar bu yüzden sakindir, arayüzde ayrıca bekletilmez.
 // Dairelerin ekrandaki yeri salondaki yeri DEĞİLDİR; yerler yalnız ekranda sabit kalsın diye tutulur.
@@ -12,26 +14,35 @@ const YALNIZ_SN = 360
 const YALNIZ_EN_AZ_YILDIZ = 3
 export const yalnizMi = (k) => k.role === 'investor' && (k.tier ?? 0) >= YALNIZ_EN_AZ_YILDIZ && (k.idleSinceS ?? 0) >= YALNIZ_SN
 
+// live çiftlerinin maksimal klikleri (Bron–Kerbosch): her biri, içindeki herkesin birbiriyle birlikte olduğu
+// ve büyütülemeyen bir grup. Bir kişi birden çok grupta olabilir.
+function maksimalKlikler(dugumler, komsu) {
+  const sonuc = []
+  const bk = (R, P, X) => {
+    if (!P.length && !X.length) { if (R.length >= 2) sonuc.push(R); return }
+    for (const v of [...P]) {
+      const kv = komsu.get(v)
+      bk([...R, v], P.filter((u) => kv.has(u)), X.filter((u) => kv.has(u)))
+      P = P.filter((u) => u !== v)
+      X = [...X, v]
+    }
+  }
+  bk([], dugumler, [])
+  return sonuc
+}
+
 /** `live` çiftlerinden gruplar: [{ anahtar, uyeler, karma, dakika }], en küçük kart no sırasıyla. */
 export function canliGruplar(people, live = []) {
   const kisi = new Map(people.map((k) => [k.id, k]))
-  const ebeveyn = new Map()
-  const kok = (x) => {
-    while (ebeveyn.get(x) !== x) { ebeveyn.set(x, ebeveyn.get(ebeveyn.get(x))); x = ebeveyn.get(x) }
-    return x
-  }
+  const komsu = new Map()
   for (const { a, b } of live) {
-    if (!kisi.has(a) || !kisi.has(b)) continue // kişisi olmayan kart (100+ dinleyici)
-    for (const x of [a, b]) if (!ebeveyn.has(x)) ebeveyn.set(x, x)
-    ebeveyn.set(kok(a), kok(b))
+    if (a === b || !kisi.has(a) || !kisi.has(b)) continue // kişisi olmayan kart (100+ dinleyici)
+    for (const [x, y] of [[a, b], [b, a]]) {
+      if (!komsu.has(x)) komsu.set(x, new Set())
+      komsu.get(x).add(y)
+    }
   }
-  const kumeler = new Map()
-  for (const id of ebeveyn.keys()) {
-    const r = kok(id)
-    if (!kumeler.has(r)) kumeler.set(r, [])
-    kumeler.get(r).push(id)
-  }
-  return [...kumeler.values()]
+  return maksimalKlikler([...komsu.keys()].sort(sayiSirasi), komsu)
     .map((idler) => {
       idler.sort(sayiSirasi)
       const uyeler = idler.map((id) => kisi.get(id))
