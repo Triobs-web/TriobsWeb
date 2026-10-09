@@ -134,3 +134,15 @@
 .pano--buyuk .pano-orta { grid-area: auto; align-self: stretch; }
 /* Telefonda bölümler zaten sekmeli: düğme gereksiz */
 @media (max-width: 600px) { .pano-buyut { display: none; } }
+
+/* Canlı grupların süzgeç çubuğu */
+.grup-suzgec { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aralik-2) var(--aralik-3); margin: 0 0 var(--aralik-3); }
+.grup-suzgec-ara {
+  font: inherit; font-size: var(--punto-kucuk); min-width: 160px; flex: 0 1 220px;
+  padding: 4px var(--aralik-3); border: 1px solid var(--cizgi-koyu); border-radius: var(--kose-tam);
+  background: var(--zemin); color: var(--metin);
+}
+.grup-suzgec-ara:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 1px; }
+.grup-suzgec-karma { display: flex; align-items: center; gap: var(--aralik-1); font-size: var(--punto-kucuk); font-weight: 700; color: var(--metin-2); }
+.grup-suzgec-karma input { accent-color: var(--vurgu); }
+.grup-suzgec-temizle { min-height: 30px; font-size: var(--punto-kucuk); }

@@ -9,6 +9,7 @@ import {
   bostakiler, canliGruplar, grupSiralari, siluetGecikmesi, siluetPozu, SURE_RENKLERI, sureRengi, yalnizMi, yerlestir,
 } from '../api/gruplar.js'
 import { kisaAd } from '../api/ad.js'
+import { gruplariSuz, kisileriSuz, suzgecAktif } from '../api/grupSuzgeci.js'
 import { sureYazisi } from '../api/format.js'
 import Siluet from './Siluet.jsx'
 import './CanliGruplar.css'
@@ -18,7 +19,7 @@ const kisaSure = (dk) => sureYazisi(dk).replace(/ \d+ sn$/, '')
 
 // Bir kişi: süre renginde figür. `sade` (olağan Pano): yalnız figür, adı ipucunda; değilse altında adı ve süresi.
 // Grubun ortasına dönük durur (`i`, `n`: bütün gruptaki sırası).
-function Figur({ k, i, n, vurgulu, secili, sade, isimsiz, onSec }) {
+function Figur({ k, i, n, vurgulu, secili, sade, isimsiz, onSec, soluk }) {
   const renk = sureRengi(k.live).degisken
   const icerik = (
     <>
@@ -31,7 +32,7 @@ function Figur({ k, i, n, vurgulu, secili, sade, isimsiz, onSec }) {
       )}
     </>
   )
-  const sinif = `figur ${vurgulu ? 'figur--vurgulu' : ''} ${secili ? 'figur--secili' : ''}`
+  const sinif = `figur ${vurgulu ? 'figur--vurgulu' : ''} ${secili ? 'figur--secili' : ''} ${soluk ? 'figur--soluk' : ''}`
   const baslik = `${kisaAd(k)} · ${kisaSure(k.live ?? 0)}`
   if (!onSec) return <li className={sinif} title={sade ? baslik : undefined}>{icerik}</li>
   return (
@@ -53,7 +54,7 @@ const Grup = memo(function Grup({ g, vurguSet, seciliId, sade, isimsiz, onKisiSe
   const etiket = `${n} kişi · ${kisaSure(g.dakika)}`
   const figur = (u, i) => (
     <Figur key={u.id} k={u} i={i} n={gorunen.length} vurgulu={vurguSet.has(u.id)} secili={seciliId === u.id}
-      sade={sade} isimsiz={isimsiz} onSec={onKisiSec} />
+      sade={sade} isimsiz={isimsiz} onSec={onKisiSec} soluk={g.eslesen ? !g.eslesen.has(u.id) : false} />
   )
   return (
     <div className={`grup grup--n${Math.min(n, 5)} ${g.karma ? 'grup--karma' : ''} ${vurgulu ? 'grup--vurgulu' : ''}`}
@@ -88,15 +89,22 @@ function SureAnahtari() {
 
 export default function CanliGruplar({
   people, live = [], vurgulanan = [], seciliId, onKisiSec, onGrupSec, sunum = false, isimsiz = false, buyuk = false,
+  suzgec = null,
 }) {
-  const gruplar = useMemo(() => canliGruplar(people, live), [people, live])
+  const tumGruplar = useMemo(() => canliGruplar(people, live), [people, live])
+  const suzuluyor = suzgecAktif(suzgec)
+  const gruplar = useMemo(() => (suzuluyor ? gruplariSuz(tumGruplar, suzgec) : tumGruplar), [tumGruplar, suzgec, suzuluyor])
   const imza = gruplar.map((g) => g.anahtar).join('|')
   // Önceki çizimin yerleri: grup büyüyüp küçülse de aynı yerde kalır, yeni grup boş yere çıkar.
   const yerRef = useRef({ yerler: [], atama: new Map() })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- gruplar yerine üyelik imzası izlenir
   const { yerler, atama } = useMemo(() => (yerRef.current = yerlestir(yerRef.current.yerler, gruplar)), [imza])
   const yerdeki = new Map(gruplar.map((g) => [atama.get(g.anahtar), g]))
-  const { bosta, gorunmeyen } = useMemo(() => bostakiler(people, gruplar), [people, gruplar])
+  // Boştakiler süzülmemiş gruplara göre (gizlenen bir dairedeki kişi "boşta" sayılmasın), sonra kişi süzgecinden geçer.
+  const { bosta, gorunmeyen } = useMemo(() => {
+    const b = bostakiler(people, tumGruplar)
+    return suzuluyor ? { bosta: kisileriSuz(b.bosta, suzgec), gorunmeyen: kisileriSuz(b.gorunmeyen, suzgec) } : b
+  }, [people, tumGruplar, suzgec, suzuluyor])
   const vurguSet = useMemo(() => new Set(vurgulanan), [vurgulanan])
   const tiklanir = !sunum && onKisiSec
   const sade = !sunum && !buyuk
@@ -106,7 +114,7 @@ export default function CanliGruplar({
       data-vurgu={vurgulanan.length > 0 || undefined}>
       <div className="salon">
         {gruplar.length === 0
-          ? <p className="gruplar-yok">Şu an birlikte olan kimse yok.</p>
+          ? <p className="gruplar-yok">{suzuluyor && tumGruplar.length ? 'Süzgece uyan grup yok.' : 'Şu an birlikte olan kimse yok.'}</p>
           : (
             <div className="gruplar-alan" role="list" aria-label="Şu an birlikte olanlar">
               {yerler.map((_, yi) => {

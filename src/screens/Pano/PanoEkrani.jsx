@@ -11,6 +11,9 @@ import AltSerit from './AltSerit.jsx'
 import HataBantlari from '../../components/HataBantlari.jsx'
 import EgoGorunumu from '../../components/EgoGorunumu.jsx'
 import CanliGruplar from '../../components/CanliGruplar.jsx'
+import GrupSuzgeci from './GrupSuzgeci.jsx'
+import { kurumlar } from '../../api/filtre.js'
+import { BOS_SUZGEC } from '../../api/grupSuzgeci.js'
 import DetayPaneli from './DetayPaneli.jsx'
 import UyariPenceresi from './UyariPenceresi.jsx'
 import { kartVerAdresi, KURULUM_ADRESI } from '../../api/useRota.js'
@@ -29,6 +32,7 @@ export default function PanoEkrani() {
   const [agGorunum, setAgGorunum] = useKalici('pano.agGorunum', 'simdi')
   // "Büyük görünüm": kişi listesi ve bildirimler katlanır, figürler ekranın tamamında (Esc ile çıkılır).
   const [buyuk, setBuyuk] = useKalici('pano.buyuk', false)
+  const [grupSuzgec, setGrupSuzgec] = useKalici('pano.grupSuzgec', BOS_SUZGEC) // canlı grupların süzgeci; yenilemede korunur
   useEffect(() => {
     if (!buyuk) return
     const tus = (e) => { if (e.key === 'Escape') setBuyuk(false) }
@@ -134,6 +138,9 @@ export default function PanoEkrani() {
               {buyuk ? '⤡ Küçült' : '⤢ Büyük görünüm'}
             </button>
           </div>
+          {agGorunum !== 'gun' && (
+            <GrupSuzgeci suzgec={grupSuzgec} onDegis={setGrupSuzgec} kurumListesi={kurumlar(durum.people)} />
+          )}
           {agGorunum === 'gun' ? (
             seciliKisi
               ? <EgoGorunumu kisi={seciliKisi} people={durum.people} edges={durum.edges} live={durum.live} onKisiSec={kisiSec} />
@@ -147,6 +154,7 @@ export default function PanoEkrani() {
               seciliId={seciliId}
               onKisiSec={kisiSec}
               onGrupSec={grupTikla}
+              suzgec={grupSuzgec}
             />
           )}
         </section>
