@@ -4,7 +4,7 @@ import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { girisYap, _testIcin } from './oturum.js'
-import { YonetimApi, hataMetni, yerelGirdi, isoYap } from './yonetimApi.js'
+import { YonetimApi, hataMetni, isoDenDuvar, duvardanIso, etkinlikGovdesi } from './yonetimApi.js'
 
 function sahteDepo() {
   const m = new Map()
@@ -104,9 +104,12 @@ test('204 cevabı (sil) hata vermez; JSON olmayan hata gövdesi .durum ile', asy
 
 test('hataMetni: kod → Türkçe metin', () => {
   const h = (kod, mesaj, durum = 409) => Object.assign(new Error(mesaj), { kod, mesaj, durum })
-  assert.equal(hataMetni(h('kart_baska_etkinlikte', 'Kart 7 aynı saatlerde başka bir etkinlikte')),
+  assert.equal(hataMetni(h('kart_baska_etkinlikte', 'Kart 7 aynı saatlerde başka bir etkinlikte'), 'ayir'),
     'Kart 7 aynı saatlerde başka bir etkinlikte. Hiçbir değişiklik yapılmadı; kartı o etkinlikten çıkarın ya da başka kart seçin.')
-  assert.equal(hataMetni(h('kart_yok', 'Kart 60 envanterde yok', 404)), 'Kart 60 envanterde yok. Hiçbir kart ayrılmadı.')
+  assert.equal(hataMetni(h('kart_baska_etkinlikte', 'Kart aynı saatlerde başka bir etkinlikte'), 'etkinlik'),
+    'Yeni saatlerde bazı kartlar başka bir etkinlikte; saatleri değiştirin ya da kartları çıkarın.')
+  assert.equal(hataMetni(h('kart_yok', 'Kart 60 envanterde yok', 404), 'ayir'), 'Kart 60 envanterde yok. Hiçbir kart ayrılmadı.')
+  assert.equal(hataMetni(h('kart_yok', 'Kart bulunamadı', 404)), 'Kart bulunamadı.', 'envanterde ayırma eki yok')
   assert.equal(hataMetni(h('kart_gecmisi_var', 'Kart 3 bu etkinlikte birine verilmiş; çıkarılamaz')),
     'Kart 3 bu etkinlikte birine verilmiş; çıkarılamaz.')
   assert.equal(hataMetni(h('eposta_kullaniliyor', 'x')), 'Bu e-posta başka bir hesapta kullanılıyor.')
@@ -120,14 +123,35 @@ test('hataMetni: kod → Türkçe metin', () => {
   assert.equal(hataMetni(new TypeError('fetch failed')), 'Sunucuya bağlanılamıyor. Bağlantıyı kontrol edip yeniden deneyin.')
 })
 
-test('yerelGirdi / isoYap: datetime-local ↔ ISO (tarayıcı saat dilimi), gidiş-dönüş aynı an', () => {
-  const iso = '2026-11-20T09:30:00+03:00'
-  const yerel = yerelGirdi(iso)
-  assert.match(yerel, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
-  assert.equal(Date.parse(isoYap(yerel)), Date.parse(iso))
-  assert.equal(yerelGirdi(null), '')
-  assert.equal(isoYap(''), null)
-  assert.equal(isoYap('bozuk'), null)
+test('isoDenDuvar: an → etkinliğin saat dilimindeki duvar saati (tarayıcınınki değil)', () => {
+  assert.equal(isoDenDuvar('2026-11-20T06:30:00Z', 'Europe/Istanbul'), '2026-11-20T09:30')
+  assert.equal(isoDenDuvar('2026-11-20T06:30:00Z', 'Europe/Berlin'), '2026-11-20T07:30')
+  assert.equal(isoDenDuvar('2026-07-20T06:30:00Z', 'Europe/Berlin'), '2026-07-20T08:30', 'yaz saati')
+  assert.equal(isoDenDuvar('2026-11-19T21:00:00Z', 'Europe/Istanbul'), '2026-11-20T00:00', 'gece yarısı 00 (h23)')
+  assert.equal(isoDenDuvar('2026-11-20T09:30:00+03:00'), '2026-11-20T09:30', 'varsayılan İstanbul')
+  assert.equal(isoDenDuvar(null), '')
+  assert.equal(isoDenDuvar('bozuk'), '')
+})
+
+test('duvardanIso: duvar saati → ISO, Berlin ve yaz saati geçişleri; gidiş-dönüş', () => {
+  assert.equal(duvardanIso('2026-11-20T09:30', 'Europe/Istanbul'), '2026-11-20T06:30:00.000Z')
+  assert.equal(duvardanIso('2026-11-20T09:30', 'Europe/Berlin'), '2026-11-20T08:30:00.000Z')
+  assert.equal(duvardanIso('2026-07-20T09:30', 'Europe/Berlin'), '2026-07-20T07:30:00.000Z')
+  // Berlin 2026-03-29 02:00 → 03:00 (ileri): geçişin iki yanı
+  assert.equal(duvardanIso('2026-03-29T01:30', 'Europe/Berlin'), '2026-03-29T00:30:00.000Z')
+  assert.equal(duvardanIso('2026-03-29T03:30', 'Europe/Berlin'), '2026-03-29T01:30:00.000Z')
+  // Berlin 2026-10-25 03:00 → 02:00 (geri): geçişten hemen önce ve sonra
+  assert.equal(duvardanIso('2026-10-25T01:30', 'Europe/Berlin'), '2026-10-24T23:30:00.000Z')
+  assert.equal(duvardanIso('2026-10-25T04:00', 'Europe/Berlin'), '2026-10-25T03:00:00.000Z')
+  // Var olmayan saat (boşluk) geçerli bir ana çözülür (null değil)
+  assert.ok(duvardanIso('2026-03-29T02:30', 'Europe/Berlin'))
+  for (const tz of ['Europe/Istanbul', 'Europe/Berlin', 'America/New_York']) {
+    for (const iso of ['2026-01-15T12:45:00.000Z', '2026-06-01T23:15:00.000Z', '2026-11-01T05:00:00.000Z']) {
+      assert.equal(duvardanIso(isoDenDuvar(iso, tz), tz), iso, `${tz} ${iso}`)
+    }
+  }
+  assert.equal(duvardanIso('', 'Europe/Berlin'), null)
+  assert.equal(duvardanIso('bozuk', 'Europe/Berlin'), null)
 })
 
 test('kartCikar ve kartGuncelle doğru yola gider', async () => {
@@ -159,4 +183,16 @@ test('kalibrasyonCoz', async () => {
   assert.equal(kalibrasyonCoz('31'), null)
   assert.equal(kalibrasyonCoz(''), null)
   assert.equal(kalibrasyonCoz('abc'), null)
+})
+
+test('etkinlikGovdesi: yeni etkinlikte tüm alanlar + saatDilimi; düzenlemede yalnız değişenler', () => {
+  const form = { ad: ' Zirve ', mekan: '', baslangic: '2026-12-10T10:00', bitis: '2026-12-10T18:00' }
+  assert.deepEqual(etkinlikGovdesi(form, 'Europe/Istanbul'), {
+    ad: 'Zirve', mekan: null, baslangic: '2026-12-10T07:00:00.000Z', bitis: '2026-12-10T15:00:00.000Z',
+    saatDilimi: 'Europe/Istanbul' })
+  const ilk = { ad: 'Zirve', mekan: 'Salon A', baslangic: '2026-12-10T10:00', bitis: '2026-12-10T18:00' }
+  assert.deepEqual(etkinlikGovdesi({ ...ilk }, 'Europe/Istanbul', ilk), {}, 'değişiklik yoksa boş')
+  assert.deepEqual(etkinlikGovdesi({ ...ilk, bitis: '2026-12-10T20:00' }, 'Europe/Berlin', ilk),
+    { bitis: '2026-12-10T19:00:00.000Z' }, 'yalnız bitiş, etkinliğin saat diliminde')
+  assert.deepEqual(etkinlikGovdesi({ ...ilk, mekan: ' ' }, 'Europe/Istanbul', ilk), { mekan: null })
 })

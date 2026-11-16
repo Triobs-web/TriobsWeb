@@ -82,8 +82,12 @@ const BULUNAMADI = 'Kayıt bulunamadı (silinmiş olabilir). Listeyi yenileyin.'
 
 const METINLER = {
   // Sunucu mesajı kart numarasını söyler; ayırma ya hep ya hiç olduğundan hiçbir şey değişmedi.
-  kart_baska_etkinlikte: (m) => `${nokta(m || 'Kart aynı saatlerde başka bir etkinlikte')} Hiçbir değişiklik yapılmadı; kartı o etkinlikten çıkarın ya da başka kart seçin.`,
-  kart_yok: (m) => `${nokta(m || 'Kart envanterde yok')} Hiçbir kart ayrılmadı.`,
+  kart_baska_etkinlikte: (m, baglam) => (baglam === 'etkinlik'
+    ? 'Yeni saatlerde bazı kartlar başka bir etkinlikte; saatleri değiştirin ya da kartları çıkarın.'
+    : `${nokta(m || 'Kart aynı saatlerde başka bir etkinlikte')} Hiçbir değişiklik yapılmadı; kartı o etkinlikten çıkarın ya da başka kart seçin.`),
+  kart_yok: (m, baglam) => (baglam === 'ayir'
+    ? `${nokta(m || 'Kart envanterde yok')} Hiçbir kart ayrılmadı.`
+    : nokta(m || 'Kart bulunamadı')),
   kart_gecmisi_var: (m) => nokta(m || 'Kart bu etkinlikte birine verilmiş; çıkarılamaz'),
   kart_etkinlikte_degil: (m) => nokta(m || 'Kart bu etkinlikte değil'),
   eposta_kullaniliyor: () => 'Bu e-posta başka bir hesapta kullanılıyor.',
@@ -97,10 +101,13 @@ const METINLER = {
   cok_fazla_istek: () => 'Çok fazla istek. Biraz sonra yeniden deneyin.',
 }
 
-/** Kullanıcıya gösterilecek Türkçe metin (bilinen kodlar sabit/sunucu mesajlı; bilinmeyende sunucunun mesajı). */
-export function hataMetni(hata) {
+/**
+ * Kullanıcıya gösterilecek Türkçe metin (bilinen kodlar sabit/sunucu mesajlı; bilinmeyende sunucunun mesajı).
+ * baglam: 'ayir' (etkinliğe kart ayırma), 'etkinlik' (etkinlik açma/değiştirme) ya da yok.
+ */
+export function hataMetni(hata, baglam) {
   const metin = hata?.kod && METINLER[hata.kod]
-  if (metin) return metin(hata.mesaj)
+  if (metin) return metin(hata.mesaj, baglam)
   if (hata?.mesaj) return hata.mesaj
   if (hata?.durum) return `Sunucu isteği reddetti (${hata.durum}).`
   return 'Sunucuya bağlanılamıyor. Bağlantıyı kontrol edip yeniden deneyin.'
@@ -108,20 +115,69 @@ export function hataMetni(hata) {
 
 // --- zaman ------------------------------------------------------------------------------------
 
-const iki = (n) => String(n).padStart(2, '0')
+export const VARSAYILAN_SAAT_DILIMI = 'Europe/Istanbul'
 
-/** ISO zaman → <input type="datetime-local"> değeri (tarayıcının saat diliminde); yoksa ''. */
-export function yerelGirdi(iso) {
-  const t = iso ? new Date(iso) : null
-  if (!t || Number.isNaN(t.getTime())) return ''
-  return `${t.getFullYear()}-${iki(t.getMonth() + 1)}-${iki(t.getDate())}T${iki(t.getHours())}:${iki(t.getMinutes())}`
+/** Saat dilimi adı girişlerin etiketi için: "İstanbul saati" ya da IANA adı. */
+export const saatDilimiEtiketi = (tz) => (tz === VARSAYILAN_SAAT_DILIMI ? 'İstanbul saati' : `${tz} saati`)
+
+// Bir anın tz'deki duvar saati parçaları (h23: gece yarısı 00, 24 değil).
+function duvarParcalari(ms, tz) {
+  const parcalar = new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(new Date(ms))
+  const p = Object.fromEntries(parcalar.map((x) => [x.type, x.value]))
+  return p
 }
 
-/** datetime-local değeri (tarayıcının saat diliminde) → ISO (UTC, saat dilimli); geçersizse null. */
-export function isoYap(yerel) {
-  if (!yerel) return null
-  const t = new Date(yerel)
-  return Number.isNaN(t.getTime()) ? null : t.toISOString()
+// tz'nin ms anındaki UTC farkı (ms): duvar saati UTC sayılırsa ile gerçek an arasındaki fark.
+function dilimFarki(ms, tz) {
+  const p = duvarParcalari(ms, tz)
+  const duvar = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second)
+  return duvar - Math.floor(ms / 1000) * 1000
+}
+
+/** ISO an → tz'deki duvar saati, <input type="datetime-local"> değeri ("YYYY-MM-DDTHH:mm"); yoksa ''. */
+export function isoDenDuvar(iso, tz = VARSAYILAN_SAAT_DILIMI) {
+  const ms = iso ? Date.parse(iso) : NaN
+  if (Number.isNaN(ms)) return ''
+  const p = duvarParcalari(ms, tz)
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
+}
+
+/**
+ * tz'deki duvar saati ("YYYY-MM-DDTHH:mm") → ISO (UTC); geçersizse null. Tarayıcının saat dilimi kullanılmaz.
+ * Tahmin: duvar saati UTC sayılır, o andaki dilim farkı çıkarılır; yaz saati geçişine denk gelirse fark yeni
+ * tahminde bir kez daha hesaplanır. Var olmayan saat (ileri geçişteki boşluk) geçişten sonraki ana kayar.
+ */
+export function duvardanIso(yerel, tz = VARSAYILAN_SAAT_DILIMI) {
+  if (!yerel || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(yerel)) return null
+  const tahmin = Date.parse(`${yerel}:00Z`)
+  if (Number.isNaN(tahmin)) return null
+  let an = tahmin - dilimFarki(tahmin, tz)
+  an = tahmin - dilimFarki(an, tz)
+  return new Date(an).toISOString()
+}
+
+/**
+ * Etkinlik formu → istek gövdesi. form: {ad, mekan, baslangic, bitis (tz duvar saati)}; ilk: düzenlemede formun
+ * açıldığı değerler (yoksa yeni etkinlik: tüm alanlar). Düzenlemede yalnız değişen alanlar gider; dokunulmayan
+ * saat gönderilmez (dakikaya yuvarlanmış değer saniyeli kaydı ezmesin).
+ */
+export function etkinlikGovdesi(form, tz, ilk = null) {
+  const deger = {
+    ad: form.ad.trim(),
+    mekan: form.mekan.trim() || null,
+    baslangic: duvardanIso(form.baslangic, tz),
+    bitis: duvardanIso(form.bitis, tz),
+  }
+  if (!ilk) return { ...deger, saatDilimi: tz }
+  const govde = {}
+  if (deger.ad !== ilk.ad.trim()) govde.ad = deger.ad
+  if (deger.mekan !== (ilk.mekan.trim() || null)) govde.mekan = deger.mekan
+  if (form.baslangic !== ilk.baslangic) govde.baslangic = deger.baslangic
+  if (form.bitis !== ilk.bitis) govde.bitis = deger.bitis
+  return govde
 }
 
 /** "20 Kasım 09:30 – 18:00" gibi; etkinliğin saat diliminde. */

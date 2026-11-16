@@ -1,19 +1,23 @@
 // Etkinlikler (spec §10-8): liste; aç / değiştir (ad, mekan, başlangıç–bitiş); "hemen bitir".
 // Listeden seçilen etkinlik aşağıdaki "Etkinliğin kartları" (ve admin için Görevliler) bölümünü belirler.
-// Saatler tarayıcının saat diliminde girilir (datetime-local), sunucuya saat dilimli ISO gider.
+// Saatler etkinliğin saat diliminde (yeni etkinlikte İstanbul) girilir ve gösterilir; tarayıcının saat dilimi
+// kullanılmaz. Düzenlemede yalnız değişen alanlar gider.
 // Uyarı süreleri ve motor ayarları bu sayfada yok (spec §10-8 kararı).
 import { useState } from 'react'
-import { hataMetni, isoYap, yerelGirdi, zamanAraligi } from '../../api/yonetimApi.js'
+import {
+  VARSAYILAN_SAAT_DILIMI, duvardanIso, etkinlikGovdesi, hataMetni, isoDenDuvar, saatDilimiEtiketi, zamanAraligi,
+} from '../../api/yonetimApi.js'
 
 const DURUM_ETIKETI = { suruyor: 'Sürüyor', gelecek: 'Gelecek', bitti: 'Bitti' }
 
 function bosForm(orgId) {
-  return { id: null, ad: '', mekan: '', baslangic: '', bitis: '', orgId: orgId ?? '', durum: null }
+  return { id: null, ad: '', mekan: '', baslangic: '', bitis: '', orgId: orgId ?? '', durum: null,
+    saatDilimi: VARSAYILAN_SAAT_DILIMI, ilk: null }
 }
 
 function formDenetle(f, admin) {
   if (!f.ad.trim()) return 'Etkinlik adı girin.'
-  const bas = isoYap(f.baslangic), bit = isoYap(f.bitis)
+  const bas = duvardanIso(f.baslangic, f.saatDilimi), bit = duvardanIso(f.bitis, f.saatDilimi)
   if (!bas || !bit) return 'Başlangıç ve bitiş saatini girin.'
   if (Date.parse(bit) <= Date.parse(bas)) return 'Bitiş, başlangıçtan sonra olmalı.'
   if (admin && !f.id && !f.orgId) return 'Organizasyon seçin.'
@@ -32,8 +36,9 @@ export default function Etkinlikler({ api, etkinlikler, seciliId, onSec, onDegis
   function duzenle(e) {
     setHata(null)
     setBitirOnay(false)
-    setForm({ id: e.id, ad: e.ad, mekan: e.mekan ?? '', baslangic: yerelGirdi(e.baslangic), bitis: yerelGirdi(e.bitis),
-      orgId: e.orgId, durum: e.durum })
+    const tz = e.saatDilimi ?? VARSAYILAN_SAAT_DILIMI
+    const alanlar = { ad: e.ad, mekan: e.mekan ?? '', baslangic: isoDenDuvar(e.baslangic, tz), bitis: isoDenDuvar(e.bitis, tz) }
+    setForm({ id: e.id, ...alanlar, orgId: e.orgId, durum: e.durum, saatDilimi: tz, ilk: alanlar })
   }
 
   async function calistir(is) {
@@ -46,7 +51,7 @@ export default function Etkinlikler({ api, etkinlikler, seciliId, onSec, onDegis
       setBitirOnay(false)
       await onDegisti(sonuc?.id)
     } catch (h) {
-      setHata(hataMetni(h))
+      setHata(hataMetni(h, 'etkinlik'))
     } finally {
       setMesgul(false)
     }
@@ -56,8 +61,8 @@ export default function Etkinlikler({ api, etkinlikler, seciliId, onSec, onDegis
     ev.preventDefault()
     const yanlis = formDenetle(form, admin)
     if (yanlis) { setHata(yanlis); return }
-    const govde = { ad: form.ad.trim(), mekan: form.mekan.trim() || null,
-      baslangic: isoYap(form.baslangic), bitis: isoYap(form.bitis) }
+    const govde = etkinlikGovdesi(form, form.saatDilimi, form.ilk)
+    if (form.id && Object.keys(govde).length === 0) { setForm(null); setHata(null); return } // değişiklik yok
     calistir(() => (form.id
       ? api.etkinlikDegistir(form.id, govde)
       : api.etkinlikAc(admin ? { ...govde, orgId: form.orgId } : govde)))
@@ -105,11 +110,11 @@ export default function Etkinlikler({ api, etkinlikler, seciliId, onSec, onDegis
               onChange={(e) => yaz('mekan', e.target.value)} data-test="etkinlik-mekan" />
           </label>
           <div className="kisisec-alt">
-            <label className="kisisec-etiket">Başlangıç
+            <label className="kisisec-etiket">Başlangıç ({saatDilimiEtiketi(form.saatDilimi)})
               <input className="kisisec-girdi" type="datetime-local" value={form.baslangic}
                 onChange={(e) => yaz('baslangic', e.target.value)} data-test="etkinlik-baslangic" />
             </label>
-            <label className="kisisec-etiket">Bitiş
+            <label className="kisisec-etiket">Bitiş ({saatDilimiEtiketi(form.saatDilimi)})
               <input className="kisisec-girdi" type="datetime-local" value={form.bitis}
                 onChange={(e) => yaz('bitis', e.target.value)} data-test="etkinlik-bitis" />
             </label>

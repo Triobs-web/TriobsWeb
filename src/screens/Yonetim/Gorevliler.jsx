@@ -35,7 +35,7 @@ export function HesapListesi({ baslik, altBaslik, tur, yukle, ac, api, dataTest 
   const [mesgul, setMesgul] = useState(false)
   const [form, setForm] = useState(null) // null | {ad, eposta}
   const [onay, setOnay] = useState(null) // {id, eylem: 'sil' | 'sifirla'}
-  const [sifre, setSifre] = useState(null) // {kime, deger} — yalnız bu state'te
+  const [sifre, setSifre] = useState(null) // {id, kime, deger} — yalnız bu state'te
 
   const yukleRef = useRef(yukle) // yukle her çizimde yeni; organizasyon değişince bileşen key ile baştan kurulur
   yukleRef.current = yukle
@@ -68,7 +68,7 @@ export function HesapListesi({ baslik, altBaslik, tur, yukle, ac, api, dataTest 
     if (!ad || !eposta) return
     calistir(async () => {
       const cevap = await ac({ ad, eposta })
-      setSifre({ kime: cevap.kullanici?.ad ?? ad, deger: cevap.geciciSifre })
+      setSifre({ id: cevap.kullanici?.id ?? null, kime: cevap.kullanici?.ad ?? ad, deger: cevap.geciciSifre })
       setForm(null)
       await yenile()
     })
@@ -76,13 +76,13 @@ export function HesapListesi({ baslik, altBaslik, tur, yukle, ac, api, dataTest 
 
   const sifirla = (u) => calistir(async () => {
     const cevap = await api.sifreSifirla(u.id)
-    setSifre({ kime: u.ad, deger: cevap.geciciSifre })
+    setSifre({ id: u.id, kime: u.ad, deger: cevap.geciciSifre })
     await yenile()
   })
   const askiya = (u) => calistir(async () => { await api.askiya(u.id, !u.askida); await yenile() })
   const sil = (u) => calistir(async () => {
     await api.kullaniciSil(u.id)
-    if (sifre?.kime === u.ad) setSifre(null)
+    if (sifre?.id === u.id) setSifre(null)
     await yenile()
   })
 
