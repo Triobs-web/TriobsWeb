@@ -3,7 +3,7 @@
 // Yaka kartı API'sinde (VITE_API_KOK) her şey giriş kapısının (OturumKapisi) arkasında; menü ve rota
 // role göre (rolMenusu): görevli yalnız Kart Ver'i görür ve açabilir. API modu kapalıyken bugünkü gibi.
 import { useEffect } from 'react'
-import { useRota, sunumModuMu, sunumAdresi, kartVerAdresi } from './api/useRota.js'
+import { useRota, sunumModuMu, sunumAdresi, kartVerAdresi, YONETIM_ADRESI } from './api/useRota.js'
 import { useTema } from './api/useTema.js'
 import { sekmeler, izinliRota, sunumIzinli } from './api/rolMenusu.js'
 import TemaSecici from './components/TemaSecici.jsx'
@@ -43,13 +43,16 @@ function Uygulama() {
   const oturum = useOturum() // API modu kapalıyken null
   const apiModu = oturum !== null
   const rol = oturum?.kullanici?.rol ?? null
-  const rota = izinliRota(hamRota, rol, apiModu)
-  const yonlendir = apiModu && rota !== hamRota
-  const menu = sekmeler(rol, apiModu)
+  // Etkinlik seçmeden Yönetim'e girilmişse (organizatör/admin, OturumKapisi 'yonetim') yalnız Yönetim açılır.
+  const etkinlikVar = !oturum?.etkinliksiz
+  const rota = izinliRota(hamRota, rol, apiModu, { etkinlikVar })
+  const yonlendir = apiModu && rota !== hamRota ? rota : null
+  const menu = sekmeler(rol, apiModu, { etkinlikVar })
 
-  // Yazılan ya da varsayılan adres bu role kapalıysa (görevli: Kart Ver dışı her şey) Kart Ver'e.
+  // Yazılan ya da varsayılan adres bu role kapalıysa (görevli: Kart Ver dışı her şey) Kart Ver'e;
+  // etkinliksiz Yönetim'de her adres Yönetim'e.
   useEffect(() => {
-    if (yonlendir) window.location.replace(kartVerAdresi())
+    if (yonlendir) window.location.replace(yonlendir === 'yonetim' ? YONETIM_ADRESI : kartVerAdresi())
   }, [yonlendir])
 
   return (
@@ -70,14 +73,15 @@ function Uygulama() {
           </a>
         ))}
         <span className="uyg-nav-sag">
-          {sunumIzinli(rol, apiModu) && (
+          {sunumIzinli(rol, apiModu) && etkinlikVar && (
             <a className="uyg-nav-sunum" href={sunumAdresi()} target="_blank" rel="noreferrer"
               title="Salon ekranı için sade ağ görünümü (yeni sekmede)">Sunum modu ↗</a>
           )}
           {apiModu && (
             <>
               <NavDugmesi onClick={oturum.etkinlikDegistir} data-test="etkinlik-degistir"
-                title={oturum.etkinlik ? `Şu an: ${oturum.etkinlik.ad}` : undefined}>Etkinlik değiştir</NavDugmesi>
+                title={oturum.etkinlik ? `Şu an: ${oturum.etkinlik.ad}` : undefined}>
+                {etkinlikVar ? 'Etkinlik değiştir' : 'Etkinlik seç'}</NavDugmesi>
               <NavDugmesi onClick={oturum.cikis} data-test="cikis"
                 title={oturum.kullanici?.eposta}>Çıkış</NavDugmesi>
             </>

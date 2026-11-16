@@ -13,20 +13,24 @@ const KART_VER_SEKMESI = DORT_SEKME[1]
 
 const tamYetkili = (rol) => rol === 'organizator' || rol === 'admin'
 
-/** Menüdeki sekmeler. Bilinmeyen rol en dar yetkiyle (yalnız Kart Ver) ele alınır. */
-export function sekmeler(rol, apiModu) {
+/**
+ * Menüdeki sekmeler. Bilinmeyen rol en dar yetkiyle (yalnız Kart Ver) ele alınır. Etkinlik seçilmeden
+ * Yönetim'e girmiş organizatör/admin (etkinlikVar: false) yalnız Yönetim'i görür: öteki ekranlar etkinliğe bağlı.
+ */
+export function sekmeler(rol, apiModu, { etkinlikVar = true } = {}) {
   if (!apiModu) return DORT_SEKME.map((s) => ({ ...s }))
-  if (tamYetkili(rol)) return [...DORT_SEKME, YONETIM_SEKMESI].map((s) => ({ ...s }))
+  if (tamYetkili(rol)) return (etkinlikVar ? [...DORT_SEKME, YONETIM_SEKMESI] : [YONETIM_SEKMESI]).map((s) => ({ ...s }))
   return [{ ...KART_VER_SEKMESI }]
 }
 
 /**
  * Bu rolün açabileceği rota. Görevli (ya da bilinmeyen rol) Kart Ver dışındaki her rotadan Kart Ver'e
  * yönlenir. API modu kapalıyken rota aynen kalır; yalnız Yönetim (o yolda yok) bugünkü gibi Pano'dur.
+ * Etkinlik seçilmemişse (etkinlikVar: false) organizatör/admin her rotadan Yönetim'e.
  */
-export function izinliRota(rota, rol, apiModu) {
+export function izinliRota(rota, rol, apiModu, { etkinlikVar = true } = {}) {
   if (!apiModu) return rota === 'yonetim' ? 'pano' : rota
-  if (tamYetkili(rol)) return rota
+  if (tamYetkili(rol)) return etkinlikVar ? rota : 'yonetim'
   return 'kart-ver'
 }
 
@@ -63,10 +67,18 @@ export function secilebilirEtkinlikler(liste, rol) {
 export const sunumIzinli = (rol, apiModu) => !apiModu || tamYetkili(rol)
 
 /**
- * Giriş kapısının sıradaki adımı (GET /v1/me ve GET /v1/etkinlikler sonrasında):
- * 'sifre' (geçici şifre: başka hiçbir uç çalışmaz) | 'hazir' (kayıtlı etkinlik geçerli) | 'secim'.
+ * Etkinlik seçmeden Yönetim'e girilebilir mi: organizatör/admin (etkinliği olmayan yeni organizatör ilk
+ * etkinliğini, yeni sunucudaki admin ilk organizasyonu açabilsin). Görevli hayır; sunum modunda hayır.
  */
-export function kapiAsamasi(ben, liste, kayit) {
+export const yonetimeGirebilir = (rol, { sunum = false } = {}) => !sunum && tamYetkili(rol)
+
+/**
+ * Giriş kapısının sıradaki adımı (GET /v1/me ve GET /v1/etkinlikler sonrasında):
+ * 'sifre' (geçici şifre: başka hiçbir uç çalışmaz) | 'hazir' (kayıtlı etkinlik geçerli) |
+ * 'yonetim' (geçerli kayıt yok, Yönetim istendi — #/yonetim — ve rol girebilir: etkinliksiz Yönetim) | 'secim'.
+ */
+export function kapiAsamasi(ben, liste, kayit, { yonetim = false } = {}) {
   if (ben?.sifreDegistirmeli) return 'sifre'
-  return kayitliEtkinlikGecerli(kayit, ben, liste) ? 'hazir' : 'secim'
+  if (kayitliEtkinlikGecerli(kayit, ben, liste)) return 'hazir'
+  return yonetim && yonetimeGirebilir(ben?.rol) ? 'yonetim' : 'secim'
 }
