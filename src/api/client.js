@@ -9,11 +9,16 @@
 // veriyi SİLME) ve aynı kod bağımlılık eklemeden Node testlerinde koşar.
 import { sunucuRengi } from './renkler.js'
 import { kisiKartiMi } from './kartNo.js'
+import { yetkiliFetch, OturumHatasi, YetkiHatasi } from './oturum.js'
 
 // Sunucunun adresi — gerçek sunucuya geçişte değişen TEK değer (PLAN mimari kuralı 5).
 // Boş = aynı kaynak (üretimde pano.py'nin 8002'si, geliştirmede Vite proxy'si).
 // Masa, Kurulum ve Rapor katmanları da bunu kullanır (http.js adresTemizle).
-export const SUNUCU_ADRESI = ''
+// Yaka kartı API'sinde girişten ve etkinlik seçiminden sonra adresAyarla ile değişir
+// (ör. https://api…/v1/etkinlikler/{id}); varsayılan parametreler çağrı anında okuduğundan
+// ondan sonra kurulan bağlantılar yeni adresi kullanır.
+export let SUNUCU_ADRESI = ''
+export function adresAyarla(adres) { SUNUCU_ADRESI = adres }
 
 const ILK_BEKLEME_MS = 500
 const EN_UZUN_BEKLEME_MS = 10000
@@ -98,7 +103,7 @@ export class PanoBaglantisi {
 
     // Açılışta bir kez tam durum (brief §5): akış gecikirse ekran boş kalmasın.
     try {
-      const yanit = await fetch(`${this.adres}/state${this.sorgu}`)
+      const yanit = await yetkiliFetch(`${this.adres}/state${this.sorgu}`)
       if (yanit.ok) this.durumAyarla(await yanit.json())
     } catch {
       /* akış yine de denenir */
@@ -107,9 +112,19 @@ export class PanoBaglantisi {
     let deneme = 0
     while (this.calisiyor) {
       try {
+        // Akış en az bir mesajdan sonra temiz bittiyse (ör. API erişim jetonu bitince kapattı)
+        // beklemeden yeniden bağlan; ekran kopma görmez. Jeton gerekirse yetkiliFetch yeniler.
         await this.akisiDinle()
-      } catch {
+      } catch (hata) {
         if (!this.calisiyor) break
+        // 401/403: yeniden denemek işe yaramaz (giriş ekranı / yetki yok) — döngü durur.
+        if (hata instanceof OturumHatasi || hata instanceof YetkiHatasi) {
+          this.calisiyor = false
+          this.baglandi = false
+          this.hata = hata instanceof OturumHatasi ? 'oturum' : 'yetki'
+          this.bildir()
+          break
+        }
         if (this.sonBaglantiBasarili) { deneme = 0; this.sonBaglantiBasarili = false }
         this.baglandi = false
         this.hata = 'baglanti'
@@ -122,10 +137,12 @@ export class PanoBaglantisi {
   async akisiDinle() {
     const kontrol = new AbortController()
     this.iptal = kontrol
-    const yanit = await fetch(`${this.adres}/events${this.sorgu}`, {
+    const yanit = await yetkiliFetch(`${this.adres}/events${this.sorgu}`, {
       signal: kontrol.signal,
       headers: { Accept: 'text/event-stream' },
     })
+    if (yanit.status === 401) throw new OturumHatasi()
+    if (yanit.status === 403) throw new YetkiHatasi()
     if (!yanit.ok || !yanit.body) throw new Error('akış açılamadı')
     this.sonBaglantiBasarili = true
     this.baglandi = true
@@ -139,6 +156,7 @@ export class PanoBaglantisi {
     // Sessizlik gözcüsü: son mesajdan bu yana eşiği aşan süre geçerse akışı
     // iptal et; dış döngü bunu kopma sayıp yeniden bağlanır.
     let sonMesaj = Date.now()
+    let mesajSayisi = 0
     const gozcu = setInterval(() => {
       if (Date.now() - sonMesaj > this.sessizlikEsigiMs) kontrol.abort()
     }, Math.max(50, Math.min(1000, this.sessizlikEsigiMs / 2)))
@@ -146,7 +164,10 @@ export class PanoBaglantisi {
     try {
       for (;;) {
         const { value, done } = await okuyucu.read()
-        if (done) throw new Error('akış kapandı')
+        if (done) {
+          if (mesajSayisi > 0) return // temiz kapanış: dış döngü hemen yeniden bağlanır
+          throw new Error('akış kapandı') // hiç mesaj gelmeden kapandı: sıkı döngü olmasın, beklenir
+        }
         // SSE satır sonu \n, \r\n ya da \r olabilir (EventSource üçünü de kabul eder;
         // Python sunucuları çoğu zaman \r\n yollar). Tek biçime indir. Parçanın sonundaki
         // tek \r bekletilir: arkasından \n gelebilir, yoksa sahte olay sınırı doğar.
@@ -162,6 +183,7 @@ export class PanoBaglantisi {
             .join('')
           if (!veri) continue
           sonMesaj = Date.now()
+          mesajSayisi++
           try {
             this.durumAyarla(JSON.parse(veri))
           } catch {
@@ -187,7 +209,7 @@ export class PanoBaglantisi {
   }
 
   async komut(govde) {
-    const yanit = await fetch(`${this.adres}/control`, {
+    const yanit = await yetkiliFetch(`${this.adres}/control`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(govde),
@@ -199,7 +221,7 @@ export class PanoBaglantisi {
    *  (ör. kalibrasyon başlatılamadı: alıcı USB'de değil). Kart kalibrasyonu kullanır. */
   async komutSonuc(govde) {
     try {
-      const yanit = await fetch(`${this.adres}/control`, {
+      const yanit = await yetkiliFetch(`${this.adres}/control`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde),
       })
       let j = null
