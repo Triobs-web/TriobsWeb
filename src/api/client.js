@@ -78,6 +78,7 @@ export class PanoBaglantisi {
     this.calisiyor = false
     this.iptal = null
     this.sonBaglantiBasarili = false
+    this.kopmaZamanlayicisi = null
   }
 
   /** Anlık görüntüyü dinler; çağırınca aboneliği bırakan işlevi döndürür. */
@@ -115,7 +116,11 @@ export class PanoBaglantisi {
         // Akış en az bir mesajdan sonra temiz bittiyse (ör. API erişim jetonu bitince kapattı)
         // beklemeden yeniden bağlan; ekran kopma görmez. Jeton gerekirse yetkiliFetch yeniler.
         await this.akisiDinle()
+        // Yeniden bağlanma takılırsa (jeton yenilemesi ya da bağlantı asılı kaldı) donmuş veri
+        // "bağlı" görünmesin: eşik dolunca kopma gösterilir; bağlanınca kendiliğinden düzelir.
+        this.kopmaZamanlayicisiKur()
       } catch (hata) {
+        this.kopmaZamanlayicisiBirak()
         if (!this.calisiyor) break
         // 401/403: yeniden denemek işe yaramaz (giriş ekranı / yetki yok) — döngü durur.
         if (hata instanceof OturumHatasi || hata instanceof YetkiHatasi) {
@@ -134,27 +139,29 @@ export class PanoBaglantisi {
     }
   }
 
+  kopmaZamanlayicisiKur() {
+    this.kopmaZamanlayicisiBirak()
+    this.kopmaZamanlayicisi = setTimeout(() => {
+      this.kopmaZamanlayicisi = null
+      if (!this.calisiyor || !this.baglandi) return
+      this.baglandi = false
+      this.hata = 'baglanti'
+      this.bildir()
+    }, this.sessizlikEsigiMs)
+  }
+
+  kopmaZamanlayicisiBirak() {
+    clearTimeout(this.kopmaZamanlayicisi)
+    this.kopmaZamanlayicisi = null
+  }
+
   async akisiDinle() {
     const kontrol = new AbortController()
     this.iptal = kontrol
-    const yanit = await yetkiliFetch(`${this.adres}/events${this.sorgu}`, {
-      signal: kontrol.signal,
-      headers: { Accept: 'text/event-stream' },
-    })
-    if (yanit.status === 401) throw new OturumHatasi()
-    if (yanit.status === 403) throw new YetkiHatasi()
-    if (!yanit.ok || !yanit.body) throw new Error('akış açılamadı')
-    this.sonBaglantiBasarili = true
-    this.baglandi = true
-    this.hata = null
-    this.bildir()
-
-    const okuyucu = yanit.body.getReader()
-    const cozucu = new TextDecoder()
-    let tampon = ''
 
     // Sessizlik gözcüsü: son mesajdan bu yana eşiği aşan süre geçerse akışı
-    // iptal et; dış döngü bunu kopma sayıp yeniden bağlanır.
+    // iptal et; dış döngü bunu kopma sayıp yeniden bağlanır. Bağlanmadan ÖNCE kurulur:
+    // asılı kalan bağlantı kurulumu da (başlıklar hiç gelmez) aynı eşikle kesilir.
     let sonMesaj = Date.now()
     let mesajSayisi = 0
     const gozcu = setInterval(() => {
@@ -162,6 +169,23 @@ export class PanoBaglantisi {
     }, Math.max(50, Math.min(1000, this.sessizlikEsigiMs / 2)))
 
     try {
+      const yanit = await yetkiliFetch(`${this.adres}/events${this.sorgu}`, {
+        signal: kontrol.signal,
+        headers: { Accept: 'text/event-stream' },
+      })
+      if (yanit.status === 401) throw new OturumHatasi()
+      if (yanit.status === 403) throw new YetkiHatasi()
+      if (!yanit.ok || !yanit.body) throw new Error('akış açılamadı')
+      this.kopmaZamanlayicisiBirak()
+      this.sonBaglantiBasarili = true
+      this.baglandi = true
+      this.hata = null
+      this.bildir()
+
+      const okuyucu = yanit.body.getReader()
+      const cozucu = new TextDecoder()
+      let tampon = ''
+
       for (;;) {
         const { value, done } = await okuyucu.read()
         if (done) {
@@ -176,12 +200,19 @@ export class PanoBaglantisi {
         while ((sinir = tampon.indexOf('\n\n')) >= 0) {
           const blok = tampon.slice(0, sinir)
           tampon = tampon.slice(sinir + 2)
-          const veri = blok
-            .split('\n')
+          const satirlar = blok.split('\n')
+          const veri = satirlar
             .filter((satir) => satir.startsWith('data:'))
             .map((satir) => satir.slice(5).trimStart())
             .join('')
           if (!veri) continue
+          // Adlı olaylar durum değildir. API'nin `event: yenile`'si (erişim jetonu bitti, sunucu
+          // birazdan kapatır) canlılık sayılır: kapanış temiz yeniden bağlanma olur.
+          const olayAdi = satirlar.filter((satir) => satir.startsWith('event:')).map((satir) => satir.slice(6).trim()).pop()
+          if (olayAdi && olayAdi !== 'message') {
+            if (olayAdi === 'yenile') { sonMesaj = Date.now(); mesajSayisi++ }
+            continue
+          }
           sonMesaj = Date.now()
           mesajSayisi++
           try {
@@ -245,6 +276,7 @@ export class PanoBaglantisi {
 
   kapat() {
     this.calisiyor = false
+    this.kopmaZamanlayicisiBirak()
     this.iptal?.abort()
     this.dinleyiciler.clear()
   }

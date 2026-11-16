@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 import { durumIsle, PanoBaglantisi, adresAyarla, SUNUCU_ADRESI } from './client.js'
 import { PALET } from './renkler.js'
+import { girisYap, _testIcin } from './oturum.js'
 
 const ORNEK_DURUM = {
   people: [
@@ -370,4 +371,90 @@ test('bir data: sonrası temiz kapanış → dinleyici hiç baglandi:false / hat
   assert.ok(gorulen.length > 0)
   assert.ok(gorulen.every((a) => a.baglandi === true && a.hata === null), 'kopma hiç görünmez')
   baglanti.kapat(); sunucu.closeAllConnections(); sunucu.close()
+})
+
+test('adlı olaylar duruma yazılmaz; event: yenile canlılık sayılır, kapanış hemen yeniden bağlanır', async () => {
+  const kayit = { events: [] }
+  const sunucu = http.createServer((istek, yanit) => {
+    if (istek.url.startsWith('/state')) { yanit.writeHead(200, { 'Content-Type': 'application/json' }); yanit.end(JSON.stringify(ORNEK_DURUM)); return }
+    kayit.events.push(Date.now())
+    yanit.writeHead(200, { 'Content-Type': 'text/event-stream' })
+    if (kayit.events.length === 1) {
+      yanit.write(`event: baska\ndata: ${JSON.stringify({ ...ORNEK_DURUM, clock: 'YANLIS' })}\n\n`)
+      setTimeout(() => { kayit.kapanis = Date.now(); yanit.end('event: yenile\ndata: {}\n\n') }, 60)
+    } else yanit.write(`data: ${JSON.stringify(ORNEK_DURUM)}\n\n`)
+  })
+  await new Promise((c) => sunucu.listen(0, c))
+  const baglanti = new PanoBaglantisi({ adres: `http://localhost:${sunucu.address().port}`, bekleme: () => 1000 })
+  const yazilan = []
+  const eski = baglanti.durumAyarla.bind(baglanti)
+  baglanti.durumAyarla = (ham) => { yazilan.push(ham); eski(ham) }
+  baglanti.basla()
+  const sinir = Date.now() + 2000
+  while (kayit.events.length < 2 && Date.now() < sinir) await new Promise((c) => setTimeout(c, 5))
+  assert.equal(kayit.events.length, 2, 'yenile mesaj sayılır → temiz kapanış, hemen yeniden bağlanır')
+  assert.ok(kayit.events[1] - kayit.kapanis < 200)
+  assert.ok(yazilan.every((h) => Array.isArray(h.people) && h.clock !== 'YANLIS'), 'adlı olay durum olarak işlenmez')
+  baglanti.kapat(); sunucu.closeAllConnections(); sunucu.close()
+})
+
+test('temiz kapanıştan sonra yeniden bağlanma asılı kalırsa eşik dolunca kopma görünür', async () => {
+  const kayit = { events: 0 }
+  const sunucu = http.createServer((istek, yanit) => {
+    if (!istek.url.startsWith('/events')) { yanit.writeHead(404); yanit.end(); return }
+    if (++kayit.events > 1) return // başlıklar hiç gelmez
+    yanit.writeHead(200, { 'Content-Type': 'text/event-stream' })
+    yanit.write(`data: ${JSON.stringify(ORNEK_DURUM)}\n\n`)
+    setTimeout(() => yanit.end(), 60)
+  })
+  await new Promise((c) => sunucu.listen(0, c))
+  const baglanti = new PanoBaglantisi({ adres: `http://localhost:${sunucu.address().port}`, bekleme: () => 5000, sessizlikEsigiMs: 200 })
+  baglanti.basla()
+  await durumBekle(baglanti, (a) => a.baglandi === true)
+  const kopuk = await durumBekle(baglanti, (a) => a.baglandi === false, 1500)
+  assert.equal(kopuk.hata, 'baglanti')
+  assert.ok(kopuk.durum !== null, 'son veri korunur')
+  baglanti.kapat(); sunucu.closeAllConnections(); sunucu.close()
+})
+
+test('API: temiz kapanıştan sonra jeton yenilemesi asılı kalırsa eşik dolunca kopma görünür', async () => {
+  // Erişim jetonu hep 10 sn'lik → her istekten önce yenilenir; üçüncü yenileme (yeniden bağlanırken) asılı kalır.
+  const kayit = { events: 0, yenileme: 0 }
+  const sunucu = http.createServer((istek, yanit) => {
+    let ham = ''
+    istek.on('data', (p) => { ham += p })
+    istek.on('end', () => {
+      const ver = (n) => JSON.stringify({ erisim: `E${n}`, yenileme: `Y${n}`, erisimBitis: Math.floor(Date.now() / 1000) + 10,
+        sifreDegistirmeli: false, kullanici: { id: 'u1' } })
+      if (istek.url === '/v1/auth/login') { yanit.writeHead(200); yanit.end(ver(0)); return }
+      if (istek.url === '/v1/auth/refresh') {
+        if (++kayit.yenileme >= 3) return // asılı
+        yanit.writeHead(200); yanit.end(ver(kayit.yenileme)); return
+      }
+      if (istek.url.startsWith('/state')) { yanit.writeHead(200); yanit.end(JSON.stringify(ORNEK_DURUM)); return }
+      kayit.events++
+      yanit.writeHead(200, { 'Content-Type': 'text/event-stream' })
+      yanit.write(`data: ${JSON.stringify(ORNEK_DURUM)}\n\n`)
+      setTimeout(() => yanit.end('event: yenile\ndata: {}\n\n'), 60)
+    })
+  })
+  await new Promise((c) => sunucu.listen(0, c))
+  const adres = `http://localhost:${sunucu.address().port}`
+  const m = new Map()
+  globalThis.localStorage = { getItem: (a) => m.get(a) ?? null, setItem: (a, b) => m.set(a, String(b)), removeItem: (a) => m.delete(a) }
+  _testIcin.sifirla(); _testIcin.kokAyarla(adres); _testIcin.zamanAsimiAyarla(5000)
+  try {
+    await girisYap({ eposta: 'a@b.c', sifre: 'x' })
+    const baglanti = new PanoBaglantisi({ adres, bekleme: () => 5000, sessizlikEsigiMs: 200 })
+    baglanti.basla()
+    await durumBekle(baglanti, (a) => a.baglandi === true)
+    const kopuk = await durumBekle(baglanti, (a) => a.baglandi === false, 1500)
+    assert.equal(kopuk.hata, 'baglanti')
+    assert.equal(kayit.events, 1)
+    assert.equal(kayit.yenileme, 3, 'yeniden bağlanma yenilemede asılı')
+    baglanti.kapat()
+  } finally {
+    sunucu.closeAllConnections(); sunucu.close()
+    _testIcin.sifirla()
+  }
 })

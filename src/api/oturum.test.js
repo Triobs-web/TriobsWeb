@@ -48,6 +48,7 @@ async function apiSunucusu({ erisimSn = 900, yenilemeGecikmesiMs = 0 } = {}) {
       }
       if (i.url === '/v1/auth/refresh') {
         k.yenilemeGovdeleri.push(govde.yenileme)
+        if (k.yenilemeAsili) return // cevap hiç gelmez (asılı bağlantı)
         k.yenilemeKancasi?.(govde.yenileme)
         if (yenilemeGecikmesiMs) await new Promise((c) => setTimeout(c, yenilemeGecikmesiMs))
         if (k.yenilemeKodu === 429) { y.writeHead(429, { 'Retry-After': '7', 'Content-Type': 'application/json' }); y.end('{"hata":{"kod":"cok_istek","mesaj":"…"}}'); return }
@@ -299,5 +300,59 @@ test('dinleyici bırakılınca çağrılmaz', async () => {
   birak()
   await girisYap({ eposta: 'a@b.c', sifre: 'dogru-sifre' })
   assert.deepEqual(liste, [])
+  s.kapat()
+})
+
+test('yenileme asılı kalırsa zaman aşımı geçici sayılır: \'bitti\' yok, kilit bırakılır', async () => {
+  const s = await apiSunucusu()
+  s.k.gecerliYenileme.add('Y0')
+  depo.setItem('yk.oturum', JSON.stringify({ yenileme: 'Y0', kullanici: { id: 'u1' } }))
+  _testIcin.sifirla()
+  _testIcin.kokAyarla(s.adres)
+  _testIcin.zamanAsimiAyarla(100)
+  const o = olaylar()
+  s.k.yenilemeAsili = true
+  const bas = Date.now()
+  await assert.rejects(yetkiliFetch(s.adres + '/veri'), (e) => e.gecici === true)
+  assert.ok(Date.now() - bas < 1000, 'zaman aşımıyla kesilmeli')
+  assert.deepEqual(o, [])
+  assert.equal(oturumOku().yenileme, 'Y0')
+  s.k.yenilemeAsili = false
+  assert.equal(await yenile(), true, 'kilit bırakıldı, sonraki yenileme çalışır')
+  s.kapat()
+})
+
+test('cikisYap uçuştaki yenilemeyi bekler: çıkış geri alınmaz, yeni jetonun oturumu kapatılır', async () => {
+  const s = await apiSunucusu({ yenilemeGecikmesiMs: 80 })
+  _testIcin.kokAyarla(s.adres)
+  await girisYap({ eposta: 'a@b.c', sifre: 'dogru-sifre' })
+  const o = olaylar()
+  const yenileme = yenile()
+  await cikisYap()
+  assert.equal(await yenileme, true)
+  assert.deepEqual(s.k.cikisGovdeleri, [{ yenileme: 'Y2' }])
+  assert.equal(depo.getItem('yk.oturum'), null)
+  assert.deepEqual(yetkiBasligi(), {})
+  assert.equal(kullanici(), null)
+  assert.deepEqual(o, ['bitti'])
+  s.kapat()
+})
+
+test('yenileme sürerken başka sekmede çıkış → sonuç atılır, \'acik\' yok, yeni jetonun oturumu kapatılır', async () => {
+  const s = await apiSunucusu({ yenilemeGecikmesiMs: 80 })
+  _testIcin.kokAyarla(s.adres)
+  await girisYap({ eposta: 'a@b.c', sifre: 'dogru-sifre' })
+  const o = olaylar()
+  const yenileme = yenile()
+  await new Promise((c) => setTimeout(c, 20))
+  depo.removeItem('yk.oturum')
+  _testIcin.depoOlayi({ key: 'yk.oturum', newValue: null })
+  assert.equal(await yenileme, false)
+  const sinir = Date.now() + 1000
+  while (s.k.cikisGovdeleri.length === 0 && Date.now() < sinir) await new Promise((c) => setTimeout(c, 5))
+  assert.deepEqual(s.k.cikisGovdeleri, [{ yenileme: 'Y2' }])
+  assert.equal(depo.getItem('yk.oturum'), null)
+  assert.deepEqual(yetkiBasligi(), {})
+  assert.deepEqual(o, ['bitti'])
   s.kapat()
 })

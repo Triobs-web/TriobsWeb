@@ -13,6 +13,7 @@
 const OTURUM_ANAHTARI = 'yk.oturum'
 const ETKINLIK_ANAHTARI = 'yk.etkinlik'
 const ERKEN_YENILE_MS = 30000 // erişim jetonunun bitmesine bundan az kaldıysa istekten önce yenile
+const AUTH_ZAMAN_ASIMI_MS = 10000 // giriş/yenileme/çıkış isteği asılı kalmasın (yenileme sekmeler arası kilidi tutar)
 
 export class OturumHatasi extends Error {
   constructor(mesaj = 'oturum gerekli') { super(mesaj); this.name = 'OturumHatasi' }
@@ -29,6 +30,8 @@ let durum = null // 'acik' | 'bitti' | null (hiç oturum yok)
 let bekleyenYenileme = null
 let yenilemeBeklemeBitis = 0 // 429 Retry-After: bu ana kadar sunucuya yenileme gitmez
 let sonBekleSn = null
+let zamanAsimiMs = AUTH_ZAMAN_ASIMI_MS
+let nesil = 0 // oturum her bittiğinde artar: o sırada uçuştaki yenilemenin sonucu atılır
 const dinleyiciler = new Set()
 
 /** API'nin kök adresi (ör. https://api.ornek.com) ya da null (eski pano.py/mock yolu). */
@@ -86,6 +89,7 @@ export const kullanici = () => oturumOku()?.kullanici ?? null
 export const yetkiBasligi = () => (erisim ? { Authorization: `Bearer ${erisim}` } : {})
 
 function oturumBitti() {
+  nesil++
   erisim = null
   erisimBitis = 0
   bellekOturum = null
@@ -107,6 +111,7 @@ function depoOlayi(olay) {
   if (olay.key !== null && olay.key !== OTURUM_ANAHTARI) return
   const o = oturumOku()
   if (!o) {
+    nesil++
     erisim = null; erisimBitis = 0; bellekOturum = null
     durumAyarla('bitti')
     return
@@ -136,10 +141,12 @@ async function hataYap(yanit, varsayilan) {
 const jsonGonder = (govde, basliklar = {}) => ({
   method: 'POST', headers: { 'Content-Type': 'application/json', ...basliklar }, body: JSON.stringify(govde),
 })
+/** Auth uçları için: zaman aşımlı POST (asılı kalırsa AbortSignal.timeout ile kesilir). */
+const authGonder = (govde) => ({ ...jsonGonder(govde), signal: AbortSignal.timeout(zamanAsimiMs) })
 
 /** Giriş. Başarıda erişim jetonu bellekte, yenileme jetonu ve kullanıcı depoda; 'acik' bildirilir. */
 export async function girisYap({ eposta, sifre }) {
-  const yanit = await fetch(`${apiKoku()}/v1/auth/login`, jsonGonder({ eposta, sifre }))
+  const yanit = await fetch(`${apiKoku()}/v1/auth/login`, authGonder({ eposta, sifre }))
   if (!yanit.ok) throw await hataYap(yanit, 'giriş yapılamadı')
   const cevap = await yanit.json()
   jetonlariAl(cevap, cevap.kullanici)
@@ -155,24 +162,37 @@ export async function sifreDegistir(eski, yeni) {
 
 /** Çıkış: sunucuda oturumu kapatmayı dener (olmasa da), sonra yerelde her şeyi siler; 'bitti' bildirilir. */
 export async function cikisYap() {
+  // Uçuştaki yenileme bitmeden jeton okunursa yenileme döndüğünde oturumu geri yazardı
+  // (kullanıcı yeniden girmiş olurdu) ve sunucuda yeni jetonun oturumu açık kalırdı.
+  await bekleyenYenileme?.catch(() => {})
   const jeton = oturumOku()?.yenileme
-  if (apiModuMu() && jeton) {
-    try { await fetch(`${apiKoku()}/v1/auth/logout`, jsonGonder({ yenileme: jeton })) } catch { /* yerelde yine çıkılır */ }
-  }
   oturumBitti()
+  if (apiModuMu() && jeton) await sunucudaKapat(jeton)
+}
+
+async function sunucudaKapat(jeton) {
+  try { await fetch(`${apiKoku()}/v1/auth/logout`, authGonder({ yenileme: jeton })) } catch { /* yerelde yine çıkıldı */ }
 }
 
 /** Tek yenileme isteği: { ok } | { durum: 401 } | { gecici: true } */
 async function yenilemeIstegi(jeton) {
-  let yanit
+  const baslangicNesli = nesil
+  let yanit, cevap
   try {
-    yanit = await fetch(`${apiKoku()}/v1/auth/refresh`, jsonGonder({ yenileme: jeton }))
+    // Zaman aşımı (asılı bağlantı) da ağ hatası gibi geçicidir: oturum bitmez.
+    yanit = await fetch(`${apiKoku()}/v1/auth/refresh`, authGonder({ yenileme: jeton }))
+    if (yanit.ok) cevap = await yanit.json()
   } catch {
     return { gecici: true }
   }
   if (yanit.ok) {
+    // Bu arada çıkış yapıldı (bu ya da başka sekmede): sonuç yazılmaz, yeni jetonun oturumu kapatılır.
+    if (nesil !== baslangicNesli || !oturumOku()) {
+      sunucudaKapat(cevap.yenileme)
+      return { durum: 401 }
+    }
     // Kullanıcı bilgisi depodakinden (başka sekme yazmış olabilir), yoksa bellekten.
-    jetonlariAl(await yanit.json(), oturumOku()?.kullanici ?? bellekOturum?.kullanici ?? null)
+    jetonlariAl(cevap, oturumOku()?.kullanici ?? bellekOturum?.kullanici ?? null)
     return { ok: true }
   }
   if (yanit.status === 401) return { durum: 401 }
@@ -260,6 +280,7 @@ function sifirla() {
   bekleyenYenileme = null
   yenilemeBeklemeBitis = 0
   sonBekleSn = null
+  zamanAsimiMs = AUTH_ZAMAN_ASIMI_MS
   dinleyiciler.clear()
   bellekOturum = null
   bellekOturum = oturumOku()
@@ -271,5 +292,6 @@ sifirla()
 export const _testIcin = {
   sifirla,
   kokAyarla: (kok) => { kokOrtusu = kok },
+  zamanAsimiAyarla: (ms) => { zamanAsimiMs = ms },
   depoOlayi,
 }
