@@ -6,7 +6,7 @@ import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import {
-  apiKoku, apiModuMu, yetkiBasligi, girisYap, sifreDegistir, yenile, cikisYap, kullanici,
+  apiKoku, apiModuMu, kokNormalle, yetkiBasligi, girisYap, sifreDegistir, yenile, cikisYap, kullanici,
   oturumDinle, yetkiliFetch, _testIcin,
 } from './oturum.js'
 
@@ -92,6 +92,41 @@ function olaylar() {
 test('VITE_API_KOK yokken: apiKoku null, API modu kapalı', () => {
   assert.equal(apiKoku(), null)
   assert.equal(apiModuMu(), false)
+})
+
+test('kokNormalle: tanımsız → null (eski yol); boş → aynı kaynak; sondaki / ve /v1 atılır (tek /v1)', () => {
+  assert.equal(kokNormalle(undefined), null)
+  assert.equal(kokNormalle(null), null)
+  assert.equal(kokNormalle(''), '')
+  assert.equal(kokNormalle('/'), '')
+  assert.equal(kokNormalle('/v1'), '')
+  assert.equal(kokNormalle('/v1/'), '')
+  assert.equal(kokNormalle('http://localhost:5173'), 'http://localhost:5173')
+  assert.equal(kokNormalle('http://localhost:5173/'), 'http://localhost:5173')
+  assert.equal(kokNormalle('https://api.x.com/v1'), 'https://api.x.com')
+  assert.equal(kokNormalle('https://api.x.com/v1/'), 'https://api.x.com')
+  assert.equal(kokNormalle('https://api.x.com/v10'), 'https://api.x.com/v10', 'yalnız tam /v1 parçası atılır')
+})
+
+test('VITE_API_KOK boş (aynı kaynak, üretim Caddy arkası): API modu açık, giriş /v1/auth/login\'e gider', async () => {
+  const cagrilar = []
+  const asil = globalThis.fetch
+  globalThis.fetch = async (url) => { cagrilar.push(url); return new Response('{"hata":{"kod":"x","mesaj":"m"}}', { status: 401 }) }
+  try {
+    for (const kok of ['', '/v1', '/v1/']) {
+      _testIcin.kokAyarla(kok)
+      assert.equal(apiKoku(), '')
+      assert.equal(apiModuMu(), true)
+      await assert.rejects(girisYap({ eposta: 'a@b.c', sifre: 'x' }))
+    }
+    _testIcin.kokAyarla('https://api.x.com/v1')
+    await assert.rejects(girisYap({ eposta: 'a@b.c', sifre: 'x' }))
+  } finally {
+    globalThis.fetch = asil
+    _testIcin.kokAyarla(undefined)
+  }
+  assert.deepEqual(cagrilar, ['/v1/auth/login', '/v1/auth/login', '/v1/auth/login', 'https://api.x.com/v1/auth/login'])
+  assert.equal(apiKoku(), null, 'ortüsüz (VITE_API_KOK tanımsız): eski yol')
 })
 
 test('yetkiliFetch: jeton yokken başlık yok (bugünkü çağrı bayt bayt aynı)', async () => {

@@ -34,10 +34,19 @@ let zamanAsimiMs = AUTH_ZAMAN_ASIMI_MS
 let nesil = 0 // oturum her bittiğinde artar: o sırada uçuştaki yenilemenin sonucu atılır
 const dinleyiciler = new Set()
 
-/** API'nin kök adresi (ör. https://api.ornek.com) ya da null (eski pano.py/mock yolu). */
+/**
+ * VITE_API_KOK değerini API kökü yapar (istekler `${kok}/v1/...`). Tanımsız → null (eski yol).
+ * Boş ('') → '' = aynı kaynak (üretim: Caddy arkası). Sondaki '/' ve '/v1' atılır, böylece
+ * '/v1', 'https://api.ornek.com/v1' gibi değerler de tek /v1'e gider (/v1/v1 olmaz).
+ */
+export function kokNormalle(ham) {
+  if (ham === undefined || ham === null) return null
+  return String(ham).trim().replace(/\/+$/, '').replace(/\/v1$/, '').replace(/\/+$/, '')
+}
+
+/** API'nin kök adresi (ör. https://api.ornek.com, aynı kaynakta '') ya da null (eski pano.py/mock yolu). */
 export function apiKoku() {
-  const kok = kokOrtusu !== undefined ? kokOrtusu : (import.meta.env?.VITE_API_KOK ?? null)
-  return kok ? kok.replace(/\/$/, '') : null
+  return kokNormalle(kokOrtusu !== undefined ? kokOrtusu : import.meta.env?.VITE_API_KOK)
 }
 
 export const apiModuMu = () => apiKoku() !== null
