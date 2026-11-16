@@ -1,7 +1,10 @@
-// Etkinlik seçici (spec §10-4): süren etkinlikler önce, sonra gelecekler. Seçilince panel o etkinliğe
+// Etkinlik seçici (spec §10-4): süren, gelecek, sonra (organizatör/admin) biten etkinlikler — biten
+// etkinliğin Rapor'u okunabilsin diye. Seçilince panel o etkinliğe
 // bağlanır (OturumKapisi adresAyarla). Liste Kart Ver'in kişi listesi sınıflarıyla çizilir.
 import '../KartVer/KartVerEkrani.css'
 import '../Kurulum/KurulumEkrani.css'
+
+const DURUM_ETIKETI = { suruyor: 'Sürüyor', gelecek: 'Gelecek', bitti: 'Bitti' }
 
 function tarihAraligi(e) {
   const secenek = { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }
@@ -21,9 +24,9 @@ export default function EtkinlikSecici({ liste, kullanici, onSec, onYenile, onCi
         <p className="kartver-alt">{kullanici?.ad ? `${kullanici.ad} — ` : ''}panelin bağlanacağı etkinlik</p>
       </header>
       <section className="kurulum-kutu">
-        <h2 className="kurulum-baslik">Süren ve gelecek etkinlikler <span className="kartsec-sayi">{liste.length}</span></h2>
+        <h2 className="kurulum-baslik">Etkinlikler <span className="kartsec-sayi">{liste.length}</span></h2>
         {liste.length === 0 ? (
-          <p className="kartver-iskele" data-test="etkinlik-yok">Size açık, süren ya da gelecek etkinlik yok.</p>
+          <p className="kartver-iskele" data-test="etkinlik-yok">Size açık etkinlik yok.</p>
         ) : (
           <ul className="kisisec-liste">
             {liste.map((e) => (
@@ -32,8 +35,9 @@ export default function EtkinlikSecici({ liste, kullanici, onSec, onYenile, onCi
                   <span className="kisisec-ad">
                     <strong>{e.ad}</strong>
                     <span className="kisisec-durum">
-                      <span className={e.durum === 'suruyor' ? 'kisisec-etiket-durum' : 'kisisec-etiket-durum kisisec-etiket-durum--ayrildi'}>
-                        {e.durum === 'suruyor' ? 'Sürüyor' : 'Gelecek'}
+                      <span className={e.durum === 'suruyor' ? 'kisisec-etiket-durum' : 'kisisec-etiket-durum kisisec-etiket-durum--ayrildi'}
+                        data-test="etkinlik-durum">
+                        {DURUM_ETIKETI[e.durum] ?? e.durum}
                       </span>
                       {' · '}{tarihAraligi(e)}{e.mekan ? ` · ${e.mekan}` : ''}
                     </span>

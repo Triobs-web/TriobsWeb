@@ -130,7 +130,7 @@ function Kapi({ children }) {
     case 'sifre':
       return <SifreDegistirEkrani onTamam={denetle} onCikis={cikis} />
     case 'secim':
-      return <EtkinlikSecici liste={secilebilirEtkinlikler(durum.liste)} kullanici={durum.ben}
+      return <EtkinlikSecici liste={secilebilirEtkinlikler(durum.liste, durum.ben?.rol)} kullanici={durum.ben}
         onSec={sec} onYenile={denetle} onCikis={cikis} />
     case 'hata':
       return (

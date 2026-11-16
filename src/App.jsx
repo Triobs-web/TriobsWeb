@@ -44,6 +44,7 @@ function Uygulama() {
   const rol = oturum?.kullanici?.rol ?? null
   const rota = izinliRota(hamRota, rol, apiModu)
   const yonlendir = apiModu && rota !== hamRota
+  const menu = sekmeler(rol, apiModu)
 
   // Yazılan ya da varsayılan adres bu role kapalıysa (görevli: Kart Ver dışı her şey) Kart Ver'e.
   useEffect(() => {
@@ -52,8 +53,12 @@ function Uygulama() {
 
   return (
     <div className="uygulama">
-      <nav className="uyg-nav" aria-label="Ekranlar">
-        {sekmeler(rol, apiModu).map((s) => (
+      {/* Telefonda (≤600) menü 4 sütunlu ızgaradır (App.css); API modunda sekme sayısı değişir (görevli 1,
+          organizatör/admin 5): sütun sayısı sekme sayısına eşitlenir, sekmeler tek sırada kalır. Daha geniş
+          ekranda menü flex'tir, bu stil etkisizdir. Eski yolda stil yok (CSS aynen). */}
+      <nav className="uyg-nav" aria-label="Ekranlar"
+        style={apiModu ? { gridTemplateColumns: `repeat(${menu.length}, minmax(0, 1fr))` } : undefined}>
+        {menu.map((s) => (
           <a
             key={s.rota}
             href={s.yol}

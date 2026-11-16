@@ -47,39 +47,60 @@ test('izinliRota: apiModu kapalı → rota aynen; #/yonetim bugünkü gibi pano'
 })
 
 const KULLANICI = { id: 'u1', rol: 'organizator' }
+const ADMIN = { id: 'u1', rol: 'admin' }
+const GOREVLI = { id: 'u1', rol: 'gorevli' }
 const LISTE = [
-  { id: 'e1', arsiv: false, durum: 'suruyor', baslangic: '2026-11-16T09:00:00+03:00' },
-  { id: 'e2', arsiv: true, durum: 'suruyor', baslangic: '2026-11-16T08:00:00+03:00' },
-  { id: 'e3', arsiv: false, durum: 'bitti', baslangic: '2026-11-10T09:00:00+03:00' },
-  { id: 'e4', arsiv: false, durum: 'gelecek', baslangic: '2026-12-01T09:00:00+03:00' },
-  { id: 'e5', arsiv: false, durum: 'gelecek', baslangic: '2026-11-20T09:00:00+03:00' },
-  { id: 'e6', arsiv: false, durum: 'suruyor', baslangic: '2026-11-15T09:00:00+03:00' },
+  { id: 'e1', arsiv: false, durum: 'suruyor', baslangic: '2026-11-16T09:00:00+03:00', bitis: '2026-11-17T18:00:00+03:00' },
+  { id: 'e2', arsiv: true, durum: 'suruyor', baslangic: '2026-11-16T08:00:00+03:00', bitis: '2026-11-17T18:00:00+03:00' },
+  { id: 'e3', arsiv: false, durum: 'bitti', baslangic: '2026-11-10T09:00:00+03:00', bitis: '2026-11-10T18:00:00+03:00' },
+  { id: 'e4', arsiv: false, durum: 'gelecek', baslangic: '2026-12-01T09:00:00+03:00', bitis: '2026-12-01T18:00:00+03:00' },
+  { id: 'e5', arsiv: false, durum: 'gelecek', baslangic: '2026-11-20T09:00:00+03:00', bitis: '2026-11-20T18:00:00+03:00' },
+  { id: 'e6', arsiv: false, durum: 'suruyor', baslangic: '2026-11-15T09:00:00+03:00', bitis: '2026-11-18T18:00:00+03:00' },
+  { id: 'e7', arsiv: false, durum: 'bitti', baslangic: '2026-11-01T09:00:00+03:00', bitis: '2026-11-12T18:00:00+03:00' },
+  { id: 'e8', arsiv: true, durum: 'bitti', baslangic: '2026-11-02T09:00:00+03:00', bitis: '2026-11-14T18:00:00+03:00' },
 ]
 
-test('kayitliEtkinlikGecerli: bu kullanıcının ve listede süren/gelecek etkinlik → true', () => {
-  assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e1' }, KULLANICI, LISTE), true)
-  assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e4' }, KULLANICI, LISTE), true)
+test('kayitliEtkinlikGecerli: bu kullanıcının ve listede süren/gelecek etkinlik → true (her rol)', () => {
+  for (const k of [KULLANICI, ADMIN, GOREVLI]) {
+    assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e1' }, k, LISTE), true)
+    assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e4' }, k, LISTE), true)
+  }
 })
 
-test('kayitliEtkinlikGecerli: başka kullanıcı / listede yok / arşivli / bitmiş / kayıt yok → false', () => {
-  assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u2', etkinlikId: 'e1' }, KULLANICI, LISTE), false)
-  assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'yok' }, KULLANICI, LISTE), false)
-  assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e2' }, KULLANICI, LISTE), false)
-  assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e3' }, KULLANICI, LISTE), false)
-  assert.equal(kayitliEtkinlikGecerli(null, KULLANICI, LISTE), false)
+test('kayitliEtkinlikGecerli: biten etkinlik organizatör/admin için kalır (Rapor), görevli için geçersiz', () => {
+  assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e3' }, KULLANICI, LISTE), true)
+  assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e3' }, ADMIN, LISTE), true)
+  assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e3' }, GOREVLI, LISTE), false)
+})
+
+test('kayitliEtkinlikGecerli: başka kullanıcı / listede yok (404) / arşivli / kayıt yok → false (her rol)', () => {
+  for (const k of [KULLANICI, ADMIN, GOREVLI]) {
+    assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u2', etkinlikId: 'e1' }, k, LISTE), false)
+    assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'yok' }, k, LISTE), false)
+    assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e2' }, k, LISTE), false)
+    assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e8' }, k, LISTE), false)
+    assert.equal(kayitliEtkinlikGecerli(null, k, LISTE), false)
+    assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e1' }, k, null), false)
+  }
   assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e1' }, null, LISTE), false)
-  assert.equal(kayitliEtkinlikGecerli({ kullaniciId: 'u1', etkinlikId: 'e1' }, KULLANICI, null), false)
 })
 
-test('secilebilirEtkinlikler: süren önce, sonra gelecek (her biri başlangıca göre); arşivli ve biten yok', () => {
-  assert.deepEqual(secilebilirEtkinlikler(LISTE).map((e) => e.id), ['e6', 'e1', 'e5', 'e4'])
+test('secilebilirEtkinlikler: organizatör/admin → süren, gelecek, sonra biten (en son biten önce); arşivli yok', () => {
+  assert.deepEqual(secilebilirEtkinlikler(LISTE, 'organizator').map((e) => e.id), ['e6', 'e1', 'e5', 'e4', 'e7', 'e3'])
+  assert.deepEqual(secilebilirEtkinlikler(LISTE, 'admin').map((e) => e.id), ['e6', 'e1', 'e5', 'e4', 'e7', 'e3'])
 })
 
-test('kapiAsamasi: şifre değiştirmeli → sifre (etkinlik sorulmaz); geçerli kayıt → hazir; yoksa secim', () => {
+test('secilebilirEtkinlikler: görevli → yalnız süren ve gelecek', () => {
+  assert.deepEqual(secilebilirEtkinlikler(LISTE, 'gorevli').map((e) => e.id), ['e6', 'e1', 'e5', 'e4'])
+})
+
+test('kapiAsamasi: şifre değiştirmeli → sifre; geçerli kayıt → hazir (biten: organizatörde hazir, görevlide secim)', () => {
   const kayit = { kullaniciId: 'u1', etkinlikId: 'e1' }
   assert.equal(kapiAsamasi({ ...KULLANICI, sifreDegistirmeli: true }, LISTE, kayit), 'sifre')
   assert.equal(kapiAsamasi({ ...KULLANICI, sifreDegistirmeli: false }, LISTE, kayit), 'hazir')
-  assert.equal(kapiAsamasi({ ...KULLANICI, sifreDegistirmeli: false }, LISTE, { ...kayit, etkinlikId: 'e3' }), 'secim')
+  assert.equal(kapiAsamasi({ ...KULLANICI, sifreDegistirmeli: false }, LISTE, { ...kayit, etkinlikId: 'e3' }), 'hazir')
+  assert.equal(kapiAsamasi({ ...GOREVLI, sifreDegistirmeli: false }, LISTE, { ...kayit, etkinlikId: 'e3' }), 'secim')
+  assert.equal(kapiAsamasi({ ...KULLANICI, sifreDegistirmeli: false }, LISTE, { ...kayit, etkinlikId: 'e2' }), 'secim')
   assert.equal(kapiAsamasi({ ...KULLANICI, sifreDegistirmeli: false }, LISTE, null), 'secim')
 })
 

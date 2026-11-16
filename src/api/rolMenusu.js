@@ -30,23 +30,33 @@ export function izinliRota(rota, rol, apiModu) {
   return 'kart-ver'
 }
 
-const secilebilir = (e) => !e.arsiv && (e.durum === 'suruyor' || e.durum === 'gelecek')
+// Arşivli etkinlik hiç seçilmez. Biten etkinlik organizatör/admin için açık kalır (Rapor'u okunur);
+// görevli için yalnız süren ve gelecek.
+function secilebilir(e, rol) {
+  if (e.arsiv) return false
+  if (e.durum === 'suruyor' || e.durum === 'gelecek') return true
+  return e.durum === 'bitti' && tamYetkili(rol)
+}
 
 /**
  * Depodaki etkinlik seçimi ({kullaniciId, etkinlikId}) hâlâ geçerli mi: bu kullanıcının seçimi ve
- * etkinlik GET /v1/etkinlikler listesinde (görünür), arşivli değil, bitmemiş.
+ * etkinlik GET /v1/etkinlikler listesinde (görünür), arşivli değil; bitmişse yalnız organizatör/admin için.
  */
 export function kayitliEtkinlikGecerli(kayit, kullanici, liste) {
   if (!kayit || !kullanici || !Array.isArray(liste)) return false
   if (kayit.kullaniciId !== kullanici.id) return false
-  return liste.some((e) => e.id === kayit.etkinlikId && secilebilir(e))
+  return liste.some((e) => e.id === kayit.etkinlikId && secilebilir(e, kullanici.rol))
 }
 
-/** Seçicide gösterilecekler: süren önce, sonra gelecek; her grup başlangıca göre. */
-export function secilebilirEtkinlikler(liste) {
-  const sira = (e) => (e.durum === 'suruyor' ? 0 : 1)
-  return (liste ?? []).filter(secilebilir)
-    .sort((a, b) => sira(a) - sira(b) || Date.parse(a.baslangic) - Date.parse(b.baslangic))
+/**
+ * Seçicide gösterilecekler: süren, gelecek (ikisi de başlangıca göre), sonra (yalnız organizatör/admin)
+ * biten (en son biten önce).
+ */
+export function secilebilirEtkinlikler(liste, rol) {
+  const sira = { suruyor: 0, gelecek: 1, bitti: 2 }
+  return (liste ?? []).filter((e) => secilebilir(e, rol))
+    .sort((a, b) => sira[a.durum] - sira[b.durum]
+      || (a.durum === 'bitti' ? Date.parse(b.bitis) - Date.parse(a.bitis) : Date.parse(a.baslangic) - Date.parse(b.baslangic)))
 }
 
 /** Sunum modu (?clean=1) yalnız organizatör ve admin içindir; eski yolda herkes açar. */
