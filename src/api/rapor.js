@@ -1,14 +1,17 @@
 // Etkinlik raporu ve kişi zaman çizelgesi hesapları (brief §4.4, §7, §9-6). Saf fonksiyonlar.
 // Kaynak: kayıt defteri (/api/people — ayrılanlar dahil) + görüşme kayıtları (/api/sessions).
 // Oturum: { a, b, start, end } — a/b kişi kimliği (kisiId ya da kayıtsız "kart:N"),
-// start/end etkinlik saniyesi, sürmekte olanda end = null.
+// start/end etkinlik saniyesi, sürmekte olanda end = null (API modunda ayrıca liveEnd: o anki etkin bitiş).
 
 import { tamAd, kisaAd } from './ad.js'
 
 const KARSI = { investor: 'founder', founder: 'investor' }
 const karsiRolMu = (x, y) => KARSI[x?.rol] === y?.rol
 
-export const oturumSuresiSn = (o, simdi) => Math.max(0, (o.end ?? simdi) - o.start)
+// Görüşmenin (o ana kadarki) bitişi: kapalıysa end; sürüyorsa sunucunun liveEnd'i (API modu: Pano'yla aynı süre
+// formülü, alıcı filigranına kadar), o yoksa (eski pano.py/mock yolu) simdi.
+export const oturumBitisSn = (o, simdi) => o.end ?? o.liveEnd ?? simdi
+export const oturumSuresiSn = (o, simdi) => Math.max(0, oturumBitisSn(o, simdi) - o.start)
 
 // Kayıtsız kart için yer tutucu kişi ("kart:14" → "Kart 14 (kayıtsız)").
 export function kimlikKisisi(kimlik) {
@@ -228,7 +231,7 @@ export function gunIciYogunluk(oturumlar, simdi, { saat = null, elapsed = 0 } = 
   for (let b = ilk; b < simdi || dilimler.length === 0; b += dilimSn) {
     const d = { bas: b, son: b + dilimSn, adet: 0 }
     // Tam şimdi başlamış (sıfır süreli) görüşme de en az 1 sn yer kaplar; yoksa hiçbir dilime düşmez.
-    for (const o of oturumlar) if (o.start < d.son && Math.max(o.end ?? simdi, o.start + 1) > d.bas) d.adet++
+    for (const o of oturumlar) if (o.start < d.son && Math.max(oturumBitisSn(o, simdi), o.start + 1) > d.bas) d.adet++
     dilimler.push(d)
   }
   const enYogun = dilimler.reduce((en, d) => (d.adet > en.adet ? d : en), dilimler[0])
