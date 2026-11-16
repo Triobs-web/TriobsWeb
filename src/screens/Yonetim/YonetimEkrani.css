@@ -1,0 +1,37 @@
+/* Yönetim sayfası — yalnız yerleşim. Görünüş Kart Ver / Kurulum sınıflarından (kartver, kurulum-kutu,
+   kisisec-*, kartver-geri …); renkler yalnız mevcut tema değişkenleri. 375 px'te yatay kaydırma yok. */
+
+.yonetim { display: flex; flex-direction: column; gap: var(--aralik-4); }
+.yonetim .kartver-bas { margin-bottom: 0; }
+.yonetim-bolum { display: flex; flex-direction: column; gap: var(--aralik-3); }
+.yonetim-bolum > .kurulum-baslik, .yonetim-bolum > .kurulum-not { margin: 0; }
+.yonetim-form { margin-top: var(--aralik-1); }
+.yonetim-form > .kurulum-baslik { margin: 0; }
+
+/* Listeler sayfanın içinde kendi kaydırmasıyla; satırlar dar ekranda sarar. */
+.yonetim-liste { max-height: 420px; }
+.yonetim-liste > li { flex-shrink: 0; } /* kaydırılan sütunda satırlar ezilmesin (eylem düğmeleri görünür kalsın) */
+.yonetim-satir { cursor: default; flex-wrap: wrap; justify-content: space-between; }
+.yonetim-satir:hover { background: var(--zemin); border-color: var(--cizgi); }
+.yonetim-satir-ad { flex: 1 1 12em; overflow-wrap: anywhere; }
+.yonetim-eylemler { display: flex; flex-wrap: wrap; gap: var(--aralik-2); align-items: center; }
+.yonetim-eylemler .kartver-geri, .yonetim-eylemler .kural-sil-onay { min-height: 40px; }
+.yonetim-secili { border-color: var(--vurgu); box-shadow: inset 0 0 0 1px var(--vurgu); }
+.yonetim .kisisec-satir .kisisec-ad { overflow-wrap: anywhere; }
+
+.yonetim-kart-liste { max-height: 240px; overflow: auto; }
+.yonetim-kart-liste .stok-kart { padding: var(--aralik-1) var(--aralik-2); }
+
+.yonetim-db { width: 6em; padding: var(--aralik-2); }
+.yonetim-kucuk { min-height: 40px; padding: var(--aralik-2) var(--aralik-4); }
+
+.yonetim-sifre { display: flex; flex-direction: column; gap: var(--aralik-2); }
+.yonetim-sifre p { margin: 0; }
+.yonetim-sifre .kisisec-form-dugmeler { margin-top: 0; }
+.yonetim-sifre-satir { display: flex; gap: var(--aralik-2); align-items: stretch; }
+.yonetim-sifre-deger { flex: 1; min-width: 0; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+
+@media (max-width: 480px) {
+  .yonetim-satir { padding: var(--aralik-3); }
+  .yonetim .kisisec-alt input[type="datetime-local"] { min-width: 0; }
+}

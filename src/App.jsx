@@ -13,6 +13,7 @@ import KartVerEkrani from './screens/KartVer/KartVerEkrani.jsx'
 import KurulumEkrani from './screens/Kurulum/KurulumEkrani.jsx'
 import RaporEkrani from './screens/Rapor/RaporEkrani.jsx'
 import SunumEkrani from './screens/Sunum/SunumEkrani.jsx'
+import YonetimEkrani from './screens/Yonetim/YonetimEkrani.jsx'
 import './App.css'
 
 export default function App() {
@@ -88,19 +89,7 @@ function Uygulama() {
       {rota === 'kurulum' && <KurulumEkrani />}
       {rota === 'rapor' && <RaporEkrani />}
       {rota === 'pano' && <PanoEkrani />}
-      {rota === 'yonetim' && <YonetimYeri />}
+      {rota === 'yonetim' && <YonetimEkrani />}
     </div>
-  )
-}
-
-// Yönetim sayfası (spec §10-8) Görev 12'de dolar; şimdilik yer tutucu (yalnız organizatör/admin ulaşır).
-function YonetimYeri() {
-  return (
-    <main className="kartver" data-test="yonetim">
-      <header className="kartver-bas">
-        <h1>Yönetim</h1>
-        <p className="kartver-alt">Etkinlikler, kartlar ve görevliler</p>
-      </header>
-    </main>
   )
 }
