@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { usePano } from '../../api/usePano.js'
 import { useTema } from '../../api/useTema.js'
-import { ozetKutulari, veriCanli } from '../../api/durum.js'
+import { ozetKutulari, veriCanli, beklemeMetni } from '../../api/durum.js'
 import { isimsizMi, sunumAdresi, SUNUMDAN_CIKIS } from '../../api/useRota.js'
 import CanliGruplar from '../../components/CanliGruplar.jsx'
 import HataBantlari from '../../components/HataBantlari.jsx'
@@ -41,14 +41,14 @@ export default function SunumEkrani() {
     return (
       <main className="sunum sunum--bos">
         {araclar}
-        <p className="sunum-bilgi">{hata ? 'Sunucuya bağlanılamıyor, yeniden deneniyor…' : 'Veri bekleniyor…'}</p>
+        <p className="sunum-bilgi">{beklemeMetni(hata)}</p>
       </main>
     )
   }
 
   return (
     <main className={`sunum ${veriCanli(durum, baglandi) ? '' : 'sunum--soluk'}`} data-test="sunum">
-      <HataBantlari durum={durum} baglandi={baglandi} />
+      <HataBantlari durum={durum} baglandi={baglandi} hata={hata} />
       {araclar}
       <header className="sunum-ust">
         <div>

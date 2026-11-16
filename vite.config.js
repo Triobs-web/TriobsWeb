@@ -15,6 +15,8 @@ export default defineConfig({
       '/events': hedef,
       '/control': hedef,
       '/api': hedef,
+      // Yaka kartı API'si (VITE_API_KOK ile geliştirmede aynı kaynak): API_HEDEF ya da yerel 8080
+      '/v1': process.env.API_HEDEF || 'http://127.0.0.1:8080',
     },
   },
 })

@@ -17,7 +17,8 @@ import { BOS_SUZGEC } from '../../api/grupSuzgeci.js'
 import DetayPaneli from './DetayPaneli.jsx'
 import UyariPenceresi from './UyariPenceresi.jsx'
 import { kartVerAdresi, KURULUM_ADRESI } from '../../api/useRota.js'
-import { veriCanli } from '../../api/durum.js'
+import { veriCanli, beklemeMetni } from '../../api/durum.js'
+import { apiModuMu } from '../../api/oturum.js'
 import './PanoEkrani.css'
 
 export default function PanoEkrani() {
@@ -78,7 +79,7 @@ export default function PanoEkrani() {
     return (
       <main className="pano pano--bos">
         <p className="bilgi">
-          {hata ? 'Sunucuya bağlanılamıyor, yeniden deneniyor…' : 'Veri bekleniyor…'}
+          {beklemeMetni(hata)}
         </p>
       </main>
     )
@@ -94,9 +95,9 @@ export default function PanoEkrani() {
 
   return (
     <div className={`pano ${veriCanli(durum, baglandi) ? '' : 'pano--soluk'} ${buyuk ? 'pano--buyuk' : ''}`}>
-      <HataBantlari durum={durum} baglandi={baglandi} />
+      <HataBantlari durum={durum} baglandi={baglandi} hata={hata} />
       <UyariPenceresi alerts={durum.alerts} people={durum.people} onGoster={setVurgulanan} />
-      <UstSerit durum={durum} onSifirla={sifirlaIste} onEsikTikla={esikAc} />
+      <UstSerit durum={durum} onSifirla={apiModuMu() ? undefined : sifirlaIste} onEsikTikla={esikAc} />
 
       <nav className="pano-sekmeler" role="tablist" aria-label="Bölüm">
         {[['kisiler', 'Kişiler'], ['ag', 'Ağ'], ['bildirimler', 'Bildirimler']].map(([deger, etiket]) => (

@@ -4,13 +4,19 @@
 import { aliciBagli } from '../api/durum.js'
 import './HataBantlari.css'
 
-export default function HataBantlari({ durum, baglandi }) {
+export default function HataBantlari({ durum, baglandi, hata = null }) {
   const aliciYok = !aliciBagli(durum)
   if (baglandi && !aliciYok) return null
 
   return (
     <div className="hata-bantlari">
-      {!baglandi && (
+      {!baglandi && hata === 'yetki' && (
+        <p className="hata-bant" role="status" data-test="bant-yetki">
+          <span aria-hidden="true">⚠</span>
+          Bu ekran için yetkiniz yok <span className="hata-bant-not">veri güncellenmiyor</span>
+        </p>
+      )}
+      {!baglandi && hata !== 'yetki' && (
         <p className="hata-bant" role="status" data-test="bant-baglanti">
           <span aria-hidden="true">⚠</span>
           Sunucuya bağlanılamıyor, yeniden deneniyor… <span className="hata-bant-not">son veri gösteriliyor</span>

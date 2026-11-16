@@ -1,7 +1,7 @@
 // Durumdan türetilen küçük kararlar — JSX içinde hesap yok (temiz mimari).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { aliciBagli, durumCumlesi, gruplaRol, gorunenAd, atanmamisKartMi, siralaKisiler, ozetKutulari, etkinlikYuzde, kisiGorusmeleri, karsiRolYazisi, SIRALAMALAR, veriCanli } from './durum.js'
+import { aliciBagli, durumCumlesi, gruplaRol, gorunenAd, atanmamisKartMi, siralaKisiler, ozetKutulari, etkinlikYuzde, kisiGorusmeleri, karsiRolYazisi, SIRALAMALAR, veriCanli, beklemeMetni } from './durum.js'
 
 test('aliciBagli: taze veri geliyorsa bağlı', () => {
   assert.equal(aliciBagli({ receiverAge: 0.1 }), true)
@@ -199,4 +199,10 @@ test('siralaKisiler(ad / kurum): Türkçe alfabe; şirketsizler sonda, aynı şi
     { id: '3', name: 'Ceren', org: 'Atlas' }, { id: '4', name: 'Bora', org: 'Nova' }]
   assert.deepEqual(siralaKisiler(p, 'ad').map((k) => k.id), ['2', '4', '3', '1'])
   assert.deepEqual(siralaKisiler(p, 'kurum').map((k) => k.id), ['3', '4', '1', '2'])
+})
+
+test('beklemeMetni: veri yokken ekranın yazısı; 403 (yetki) yeniden denenmez, öyle de söylenir', () => {
+  assert.equal(beklemeMetni(null), 'Veri bekleniyor…')
+  assert.equal(beklemeMetni('baglanti'), 'Sunucuya bağlanılamıyor, yeniden deneniyor…')
+  assert.equal(beklemeMetni('yetki'), 'Bu ekran için yetkiniz yok.')
 })

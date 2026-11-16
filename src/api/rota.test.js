@@ -1,7 +1,7 @@
 // Hash yönlendirme: panodaki "Kişi ata" masayı o kartla açar.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { rotaAdi, rotaKart, kartVerAdresi, rotaParametresi, kartDegistirAdresi, kartIadeAdresi, sunumModuMu, isimsizMi, sunumAdresi, raporKisisi, kisiRaporuAdresi } from './useRota.js'
+import { YONETIM_ADRESI, rotaAdi, rotaKart, kartVerAdresi, rotaParametresi, kartDegistirAdresi, kartIadeAdresi, sunumModuMu, isimsizMi, sunumAdresi, raporKisisi, kisiRaporuAdresi } from './useRota.js'
 
 test('rotaAdi: kart-ver (parametreli ya da değil), kurulum; diğer her şey pano', () => {
   assert.equal(rotaAdi('#/kart-ver'), 'kart-ver')
@@ -51,4 +51,11 @@ test('kişiye özel rapor adresi: #/rapor?kisi=k3 → Rapor; kimlik ya da "yatir
   assert.equal(raporKisisi('#/rapor'), null)
   assert.equal(raporKisisi('#/rapor?kisi=<script>'), null)
   assert.equal(raporKisisi(kisiRaporuAdresi('k12')), 'k12')
+})
+
+test('yönetim adresi: #/yonetim → yonetim; bilinmeyenler bugünkü gibi pano', () => {
+  assert.equal(YONETIM_ADRESI, '#/yonetim')
+  assert.equal(rotaAdi('#/yonetim'), 'yonetim')
+  assert.equal(rotaAdi('#/yonetimx'), 'pano')
+  assert.equal(rotaAdi('#/baska'), 'pano')
 })

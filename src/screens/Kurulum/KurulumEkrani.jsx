@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePano } from '../../api/usePano.js'
 import { ciftSayisi } from '../../api/sinyal.js'
-import { veriCanli } from '../../api/durum.js'
+import { veriCanli, beklemeMetni } from '../../api/durum.js'
 import { KurulumApi } from '../../api/kurulumApi.js'
 import { useKartlar } from '../../api/useKartlar.js'
 import { useKalici } from '../../api/useKalici.js'
@@ -40,14 +40,14 @@ export default function KurulumEkrani() {
   if (!durum) {
     return (
       <main className="kurulum kurulum--bos">
-        <p className="kartver-iskele">{hata ? 'Sunucuya bağlanılamıyor, yeniden deneniyor…' : 'Veri bekleniyor…'}</p>
+        <p className="kartver-iskele">{beklemeMetni(hata)}</p>
       </main>
     )
   }
 
   return (
     <main className={`kurulum ${veriCanli(durum, baglandi) ? '' : 'kurulum--soluk'}`}>
-      <HataBantlari durum={durum} baglandi={baglandi} />
+      <HataBantlari durum={durum} baglandi={baglandi} hata={hata} />
       <header className="kurulum-bas">
         <h1>Kurulum</h1>
         <p className="kurulum-alt">Teknik ekran — eşik ayarı, sinyaller ve kart sağlığı. Etkinlik öncesi kullanılır.</p>
@@ -81,17 +81,21 @@ export default function KurulumEkrani() {
           </section>
         </div>
         <div className="kurulum-yan">
-          <section className="kurulum-kutu" aria-labelledby="k-kart-kal" data-test="kutu-kart-kalibrasyon">
-            <h2 id="k-kart-kal" className="kurulum-baslik">Kart kalibrasyonu — alıcıya göre</h2>
-            <p className="kurulum-not">Kartların yayın gücü ve kulağı birbirinden farklı. Her kartı alıcıya göre bir kez ölçün;
-              pano bundan sonra her ölçümü bu farka göre düzeltir, tek eşik bütün kartlara uyar.</p>
-            <KartKalibrasyonu kalibrasyon={durum.kalibrasyon} people={durum.people} onKomut={(g) => baglanti.komutSonuc(g)} />
-          </section>
-          <section className="kurulum-kutu" aria-labelledby="k-kalibrasyon" data-test="kutu-kalibrasyon">
-            <h2 id="k-kalibrasyon" className="kurulum-baslik">Kalibrasyon</h2>
-            <KalibrasyonSihirbazi signals={durum.signals} people={durum.people} esik={durum.threshold}
-              api={apiRef.current} onEsikGonder={(v) => baglanti.esikGonder(v)} />
-          </section>
+          {/* Yaka kartı API'si kalibrasyon göndermez (kalibrasyon: null, spec §10-5): iki bölüm çizilmez.
+              Eski yol (pano.py / mock) alanı gönderir, bölümler bugünkü gibi görünür. */}
+          {durum.kalibrasyon !== null && (<>
+            <section className="kurulum-kutu" aria-labelledby="k-kart-kal" data-test="kutu-kart-kalibrasyon">
+              <h2 id="k-kart-kal" className="kurulum-baslik">Kart kalibrasyonu — alıcıya göre</h2>
+              <p className="kurulum-not">Kartların yayın gücü ve kulağı birbirinden farklı. Her kartı alıcıya göre bir kez ölçün;
+                pano bundan sonra her ölçümü bu farka göre düzeltir, tek eşik bütün kartlara uyar.</p>
+              <KartKalibrasyonu kalibrasyon={durum.kalibrasyon} people={durum.people} onKomut={(g) => baglanti.komutSonuc(g)} />
+            </section>
+            <section className="kurulum-kutu" aria-labelledby="k-kalibrasyon" data-test="kutu-kalibrasyon">
+              <h2 id="k-kalibrasyon" className="kurulum-baslik">Kalibrasyon</h2>
+              <KalibrasyonSihirbazi signals={durum.signals} people={durum.people} esik={durum.threshold}
+                api={apiRef.current} onEsikGonder={(v) => baglanti.esikGonder(v)} />
+            </section>
+          </>)}
           <section className="kurulum-kutu" aria-labelledby="k-saglik" data-test="kutu-saglik">
             <h2 id="k-saglik" className="kurulum-baslik">Kart sağlığı</h2>
             <KartSagligi kartlar={kartlar} people={durum.people} />

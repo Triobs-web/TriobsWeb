@@ -1,7 +1,7 @@
 // Karşılama masası saf yardımcıları — kayıtlı kişi araması + form geçerliliği.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { katilimciAra, formGecerli, acikKartlar, kartOner, iadeAdaylari, geriAlinabilir, GERI_AL_DK, duzenlemeFarki, kisiDurumu, kartBekleyenler, bostakiKartlar, kayipKartlar, KAYIP_SN } from './masaYardim.js'
+import { katilimciAra, formGecerli, acikKartlar, kartOner, iadeAdaylari, geriAlinabilir, GERI_AL_DK, duzenlemeFarki, kisiDurumu, kartBekleyenler, bostakiKartlar, kayipKartlar, KAYIP_SN, acikEsikSn } from './masaYardim.js'
 
 const LISTE = [
   { kisiId: 'k1', ad: 'Ayşe Demir', kurum: 'Atlas Ventures', rol: 'investor' },
@@ -140,4 +140,13 @@ test('duzenlemeFarki profil: yalnız değişen profil alanları; aşama yalnız 
   assert.deepEqual(duzenlemeFarki(eski, form), { sektor: 'Sağlık', asama: 'mvp', eposta: 'can@nova.com', paylasim: true })
   const yatirimci = { ...eski, rol: 'investor', asama: '', sektor: 'Sağlık', paylasim: false }
   assert.deepEqual(duzenlemeFarki(yatirimci, { ...form, rol: 'investor', sektor: 'Sağlık', eposta: '', paylasim: false }), {})
+})
+
+test('açık kart eşiği: eski yol 8 sn, API modu (10 sn paket ritmi) 20 sn (spec §10-6)', () => {
+  const kartlar = [{ kart: '1', seenAgo: 5, atanan: null }, { kart: '2', seenAgo: 15, atanan: null }, { kart: '3', seenAgo: 25, atanan: null }]
+  assert.equal(acikEsikSn(false), 8)
+  assert.equal(acikEsikSn(true), 20)
+  assert.deepEqual(acikKartlar(kartlar).map((k) => k.kart), ['1'], 'varsayılan 8 sn (eski yol) değişmedi')
+  assert.deepEqual(acikKartlar(kartlar, acikEsikSn(true)).map((k) => k.kart), ['1', '2'], '15 açık, 25 değil')
+  assert.deepEqual(bostakiKartlar(kartlar, acikEsikSn(true)).map((k) => k.kart), ['1', '2'])
 })

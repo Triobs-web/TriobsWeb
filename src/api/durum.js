@@ -14,6 +14,12 @@ export function aliciBagli(durum) {
 // solar ama silinmez (brief §2 "eski veriyi canlıymış gibi gösterme", §11 "son veri soluk").
 export const veriCanli = (durum, baglandi) => Boolean(baglandi) && aliciBagli(durum)
 
+// Veri henüz yokken ekranın yazısı. 'yetki' (API 403) yeniden denenmez (client.js döngüyü durdurur).
+export function beklemeMetni(hata) {
+  if (hata === 'yetki') return 'Bu ekran için yetkiniz yok.'
+  return hata ? 'Sunucuya bağlanılamıyor, yeniden deneniyor…' : 'Veri bekleniyor…'
+}
+
 // Girişimcide kurum adı kişi adından önce gösterilir (brief §3). Kural tek yerde: api/ad.js.
 export const gorunenAd = tamAd
 

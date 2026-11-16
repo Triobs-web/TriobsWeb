@@ -32,9 +32,11 @@ export default function UstSerit({ durum, onSifirla, onEsikTikla }) {
             Eşik <strong className="sayi">{durum.threshold}</strong> dBm
           </button>
 
-          <button type="button" className="sifirla-dugme" onClick={onSifirla}>
-            Sıfırla
-          </button>
+          {onSifirla && (
+            <button type="button" className="sifirla-dugme" onClick={onSifirla}>
+              Sıfırla
+            </button>
+          )}
         </div>
       </div>
     </header>
