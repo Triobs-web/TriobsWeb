@@ -11,10 +11,14 @@ import AltSerit from './AltSerit.jsx'
 import HataBantlari from '../../components/HataBantlari.jsx'
 import EgoGorunumu from '../../components/EgoGorunumu.jsx'
 import CanliGruplar from '../../components/CanliGruplar.jsx'
+import GrupSuzgeci from './GrupSuzgeci.jsx'
+import { kurumlar } from '../../api/filtre.js'
+import { BOS_SUZGEC } from '../../api/grupSuzgeci.js'
 import DetayPaneli from './DetayPaneli.jsx'
 import UyariPenceresi from './UyariPenceresi.jsx'
 import { kartVerAdresi, KURULUM_ADRESI } from '../../api/useRota.js'
-import { veriCanli } from '../../api/durum.js'
+import { veriCanli, beklemeMetni } from '../../api/durum.js'
+import { apiModuMu } from '../../api/oturum.js'
 import './PanoEkrani.css'
 
 export default function PanoEkrani() {
@@ -29,6 +33,7 @@ export default function PanoEkrani() {
   const [agGorunum, setAgGorunum] = useKalici('pano.agGorunum', 'simdi')
   // "Büyük görünüm": kişi listesi ve bildirimler katlanır, figürler ekranın tamamında (Esc ile çıkılır).
   const [buyuk, setBuyuk] = useKalici('pano.buyuk', false)
+  const [grupSuzgec, setGrupSuzgec] = useKalici('pano.grupSuzgec', BOS_SUZGEC) // canlı grupların süzgeci; yenilemede korunur
   useEffect(() => {
     if (!buyuk) return
     const tus = (e) => { if (e.key === 'Escape') setBuyuk(false) }
@@ -74,7 +79,7 @@ export default function PanoEkrani() {
     return (
       <main className="pano pano--bos">
         <p className="bilgi">
-          {hata ? 'Sunucuya bağlanılamıyor, yeniden deneniyor…' : 'Veri bekleniyor…'}
+          {beklemeMetni(hata)}
         </p>
       </main>
     )
@@ -90,9 +95,9 @@ export default function PanoEkrani() {
 
   return (
     <div className={`pano ${veriCanli(durum, baglandi) ? '' : 'pano--soluk'} ${buyuk ? 'pano--buyuk' : ''}`}>
-      <HataBantlari durum={durum} baglandi={baglandi} />
+      <HataBantlari durum={durum} baglandi={baglandi} hata={hata} />
       <UyariPenceresi alerts={durum.alerts} people={durum.people} onGoster={setVurgulanan} />
-      <UstSerit durum={durum} onSifirla={sifirlaIste} onEsikTikla={esikAc} />
+      <UstSerit durum={durum} onSifirla={apiModuMu() ? undefined : sifirlaIste} onEsikTikla={esikAc} />
 
       <nav className="pano-sekmeler" role="tablist" aria-label="Bölüm">
         {[['kisiler', 'Kişiler'], ['ag', 'Ağ'], ['bildirimler', 'Bildirimler']].map(([deger, etiket]) => (
@@ -134,6 +139,9 @@ export default function PanoEkrani() {
               {buyuk ? '⤡ Küçült' : '⤢ Büyük görünüm'}
             </button>
           </div>
+          {agGorunum !== 'gun' && (
+            <GrupSuzgeci suzgec={grupSuzgec} onDegis={setGrupSuzgec} kurumListesi={kurumlar(durum.people)} />
+          )}
           {agGorunum === 'gun' ? (
             seciliKisi
               ? <EgoGorunumu kisi={seciliKisi} people={durum.people} edges={durum.edges} live={durum.live} onKisiSec={kisiSec} />
@@ -147,6 +155,7 @@ export default function PanoEkrani() {
               seciliId={seciliId}
               onKisiSec={kisiSec}
               onGrupSec={grupTikla}
+              suzgec={grupSuzgec}
             />
           )}
         </section>

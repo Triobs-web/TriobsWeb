@@ -47,9 +47,15 @@ export function duzenlemeFarki(kisi, form) {
     .filter(([alan, deger]) => deger !== (kisi[alan] ?? (typeof deger === 'boolean' ? false : ''))))
 }
 
+// "Açık kart" eşiği (sn): eski yolda kart ~1 sn'de bir duyulur → 8 sn. Yaka kartı API'sinde alıcı
+// paketleri 10 sn'lik ritimle gelir → 20 sn (spec §10-6). Varsayılan 8 kalır; API modunda çağıran 20 verir.
+export const ACIK_ESIK_SN = 8
+export const API_ACIK_ESIK_SN = 20
+export const acikEsikSn = (apiModu) => (apiModu ? API_ACIK_ESIK_SN : ACIK_ESIK_SN)
+
 // "Şu an açık" kartlar: yakın zamanda duyulanlar (brief §6.2 "yeşil nokta = açık"), kart numarasına göre
 // (kart numarayla verilir; "yaklaştır" yok, 07.10.2026).
-export function acikKartlar(kartlar, esikSn = 8) {
+export function acikKartlar(kartlar, esikSn = ACIK_ESIK_SN) {
   return kartlar
     .filter((k) => k.seenAgo != null && k.seenAgo <= esikSn)
     .sort((a, b) => Number(a.kart) - Number(b.kart))
@@ -82,7 +88,7 @@ export function geriAlinabilir(atama, simdi = Date.now(), pencereDk = GERI_AL_DK
 
 // Boştaki kartlar (brief §6.4): açık (yakın zamanda duyulan) ama kimseye atanmamış
 // kartlar — masadaki yedekler, stok takibi. Numaraya göre sıralı (zıplamaz).
-export function bostakiKartlar(kartlar, esikSn = 8) {
+export function bostakiKartlar(kartlar, esikSn = ACIK_ESIK_SN) {
   return kartlar
     .filter((k) => !k.atanan && k.seenAgo != null && k.seenAgo <= esikSn)
     .sort((a, b) => Number(a.kart) - Number(b.kart))

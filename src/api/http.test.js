@@ -44,3 +44,51 @@ test('jsonIstek: hata yanıtındaki sunucu metni hataya eklenir (form gösterir)
       (e) => e.hata === 'kim: en az bir kişi seçin' && e.durum === 400)
   } finally { sunucu.close() }
 })
+
+// Yaka kartı API'si (VITE_API_KOK): jsonIstek erişim jetonunu yollar, 401'de bir kez yenileyip yeniden dener.
+async function apiliSunucu() {
+  const k = { basliklar: [], gecerli: new Set(), n: 0 }
+  const s = http.createServer((i, y) => {
+    let ham = ''
+    i.on('data', (p) => { ham += p })
+    i.on('end', () => {
+      const ver = () => { k.n++; k.gecerli.add(`E${k.n}`); return { erisim: `E${k.n}`, yenileme: `Y${k.n}`, erisimBitis: Math.floor(Date.now() / 1000) + 900 } }
+      const json = (kod, g) => { y.writeHead(kod, { 'Content-Type': 'application/json' }); y.end(JSON.stringify(g)) }
+      if (i.url === '/v1/auth/login') return json(200, { ...ver(), sifreDegistirmeli: false, kullanici: { id: 'u1' } })
+      if (i.url === '/v1/auth/refresh') return JSON.parse(ham).yenileme === `Y${k.n}` ? json(200, ver()) : json(401, {})
+      k.basliklar.push(i.headers.authorization ?? null)
+      if (!k.gecerli.has((i.headers.authorization ?? '').slice(7))) return json(401, { ok: false, hata: 'oturum' })
+      json(200, { ok: true })
+    })
+  })
+  await new Promise((c) => s.listen(0, c))
+  return { k, adres: `http://localhost:${s.address().port}`, kapat: () => { s.closeAllConnections(); s.close() } }
+}
+
+async function apiOturumu() {
+  const { girisYap, _testIcin } = await import('./oturum.js')
+  const m = new Map()
+  globalThis.localStorage = { getItem: (a) => m.get(a) ?? null, setItem: (a, b) => m.set(a, String(b)), removeItem: (a) => m.delete(a) }
+  _testIcin.sifirla()
+  const s = await apiliSunucu()
+  _testIcin.kokAyarla(s.adres)
+  await girisYap({ eposta: 'a@b.c', sifre: 'x' })
+  return { s, bitir: () => { _testIcin.kokAyarla(undefined); _testIcin.sifirla(); s.kapat() } }
+}
+
+test('jsonIstek Authorization başlığı yollar', async () => {
+  const { s, bitir } = await apiOturumu()
+  try {
+    assert.deepEqual(await jsonIstek(s.adres, '/api/people'), { ok: true })
+    assert.deepEqual(s.k.basliklar, ['Bearer E1'])
+  } finally { bitir() }
+})
+
+test('jsonIstek 401 → yenileme sonrası başarı', async () => {
+  const { s, bitir } = await apiOturumu()
+  try {
+    s.k.gecerli.clear()
+    assert.deepEqual(await jsonIstek(s.adres, '/api/people', 'POST', { a: 1 }), { ok: true })
+    assert.deepEqual(s.k.basliklar, ['Bearer E1', 'Bearer E2'])
+  } finally { bitir() }
+})

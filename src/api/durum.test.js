@@ -1,7 +1,7 @@
 // Durumdan türetilen küçük kararlar — JSX içinde hesap yok (temiz mimari).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { aliciBagli, durumCumlesi, gruplaRol, gorunenAd, atanmamisKartMi, siralaKisiler, ozetKutulari, etkinlikYuzde, kisiGorusmeleri, karsiRolYazisi, SIRALAMALAR, veriCanli } from './durum.js'
+import { aliciBagli, durumCumlesi, gruplaRol, gorunenAd, atanmamisKartMi, siralaKisiler, ozetKutulari, etkinlikYuzde, kisiGorusmeleri, karsiRolYazisi, SIRALAMALAR, veriCanli, beklemeMetni } from './durum.js'
 
 test('aliciBagli: taze veri geliyorsa bağlı', () => {
   assert.equal(aliciBagli({ receiverAge: 0.1 }), true)
@@ -177,7 +177,7 @@ test('siralaKisiler(yildiz): yıldız azalan, yıldızsızlar sunucu sırasında
 
 test('siralaKisiler: bilinmeyen ölçüt (ör. eski localStorage değeri) → durum sıralaması', () => {
   assert.deepEqual(ids(siralaKisiler(SIRA_KISILER, 'yok')), ids(siralaKisiler(SIRA_KISILER)))
-  assert.deepEqual(SIRALAMALAR.map((s) => s.deger), ['durum', 'sure', 'yalniz', 'yildiz'])
+  assert.deepEqual(SIRALAMALAR.map((s) => s.deger), ['durum', 'sure', 'yalniz', 'yildiz', 'ad', 'kurum'])
 })
 
 test('siralaKisiler(sure): süre sırası değişmedikçe satır yer değiştirmez (sakin hareket)', () => {
@@ -192,4 +192,17 @@ test('veriCanli: sunucu bağlı ve alıcı taze → canlı; alıcı kopuk (recei
   assert.equal(veriCanli({ receiverAge: 12 }, true), false)
   assert.equal(veriCanli({ receiverAge: null }, true), false)
   assert.equal(veriCanli({ receiverAge: 0.4 }, false), false)
+})
+
+test('siralaKisiler(ad / kurum): Türkçe alfabe; şirketsizler sonda, aynı şirkette isme göre', () => {
+  const p = [{ id: '1', name: 'Çağla', org: 'Nova' }, { id: '2', name: 'Ali', org: '' },
+    { id: '3', name: 'Ceren', org: 'Atlas' }, { id: '4', name: 'Bora', org: 'Nova' }]
+  assert.deepEqual(siralaKisiler(p, 'ad').map((k) => k.id), ['2', '4', '3', '1'])
+  assert.deepEqual(siralaKisiler(p, 'kurum').map((k) => k.id), ['3', '4', '1', '2'])
+})
+
+test('beklemeMetni: veri yokken ekranın yazısı; 403 (yetki) yeniden denenmez, öyle de söylenir', () => {
+  assert.equal(beklemeMetni(null), 'Veri bekleniyor…')
+  assert.equal(beklemeMetni('baglanti'), 'Sunucuya bağlanılamıyor, yeniden deneniyor…')
+  assert.equal(beklemeMetni('yetki'), 'Bu ekran için yetkiniz yok.')
 })

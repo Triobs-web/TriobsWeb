@@ -3,6 +3,7 @@
 // Gövde varsayılan JSON; `tur` verilirse (ör. CSV) metin olduğu gibi gider.
 // 2xx dışı yanıt → istisna (çağıran hatayı kullanıcıya anlatır).
 import { SUNUCU_ADRESI } from './client.js'
+import { yetkiliFetch } from './oturum.js'
 
 export async function jsonIstek(adres, yol, yontem = 'GET', govde, tur) {
   const secenek = { method: yontem, headers: {} }
@@ -10,7 +11,7 @@ export async function jsonIstek(adres, yol, yontem = 'GET', govde, tur) {
     secenek.headers['Content-Type'] = tur ?? 'application/json'
     secenek.body = tur ? govde : JSON.stringify(govde)
   }
-  const yanit = await fetch(adres + yol, secenek)
+  const yanit = await yetkiliFetch(adres + yol, secenek)
   if (!yanit.ok) {
     // Sunucunun açıklaması ({ok:false, hata}) varsa hataya eklenir: form kullanıcıya gösterebilir.
     const hata = new Error(`${yontem} ${yol} → ${yanit.status}`)
@@ -29,7 +30,7 @@ export async function jsonIstek(adres, yol, yontem = 'GET', govde, tur) {
 const demoOnbellek = new Map()
 export function demoVarMi(adres) {
   if (!demoOnbellek.has(adres)) {
-    const soru = fetch(adres + '/api/demo').then((y) => y.ok, () => { demoOnbellek.delete(adres); return false })
+    const soru = yetkiliFetch(adres + '/api/demo').then((y) => y.ok, () => { demoOnbellek.delete(adres); return false })
     demoOnbellek.set(adres, soru)
   }
   return demoOnbellek.get(adres)

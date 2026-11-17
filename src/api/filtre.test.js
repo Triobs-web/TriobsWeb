@@ -69,3 +69,23 @@ test('FILTRELER listesi UI için sıralı ve etiketli', () => {
     ['tumu', 'investor', 'founder', 'guest', 'talking', 'idle', 'away', 'yalniz', 'gorusmemis'],
   )
 })
+
+test('yıldız: en az N yıldızlı (yalnız yatırımcıda yıldız var), 0 = hepsi', () => {
+  const p = [{ id: '1', role: 'investor', tier: 5, name: 'A', org: 'X' }, { id: '2', role: 'investor', tier: 2, name: 'B', org: 'Y' },
+    { id: '3', role: 'founder', tier: 0, name: 'C', org: 'X' }]
+  assert.deepEqual(idler(filtreleKisiler(p, { enAzYildiz: 3 })), ['1'])
+  assert.deepEqual(idler(filtreleKisiler(p, { enAzYildiz: 2 })), ['1', '2'])
+  assert.deepEqual(idler(filtreleKisiler(p, { enAzYildiz: 0 })), ['1', '2', '3'])
+})
+
+test('şirket: tam ad eşleşmesi, boş = hepsi; diğer süzgeçlerle birlikte', () => {
+  assert.deepEqual(idler(filtreleKisiler(KISILER, { kurum: 'Nova Robotik' })), ['12'])
+  assert.deepEqual(idler(filtreleKisiler(KISILER, { kurum: 'Nova' })), [], 'parça eşleşmez; parça için arama kutusu')
+  assert.deepEqual(idler(filtreleKisiler(KISILER, { kurum: 'Atlas Ventures', filtre: 'founder' })), [])
+})
+
+test('kurumlar: tekrarsız, boşlar yok, Türkçe alfabe sırası', async () => {
+  const { kurumlar } = await import('./filtre.js')
+  assert.deepEqual(kurumlar([...KISILER, { org: 'Atlas Ventures' }, { org: '  ' }, { org: 'Çınar' }]),
+    ['Atlas Ventures', 'Bitki Teknoloji', 'Boğaz Capital', 'Çınar', 'Nova Robotik', 'Peak Enerji'])
+})

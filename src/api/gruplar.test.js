@@ -17,14 +17,21 @@ const KISILER = [
 ]
 const LIVE = [{ a: '2', b: '3' }, { a: '3', b: '4' }, { a: '5', b: '6' }, { a: '6', b: '101' }]
 
-test('zincirlenen çiftler tek grup; üyeler yatırımcı → girişimci → misafir sırasında', () => {
+test('zincir tek grup DEĞİL: 2–3 ve 3–4 birlikte ama 2–4 değilse iki ayrı grup, 3 ikisinde de', () => {
   const gruplar = canliGruplar(KISILER, LIVE)
+  assert.deepEqual(gruplar.map((g) => g.uyeler.map((u) => u.id)), [['2', '3'], ['3', '4'], ['5', '6']])
+  assert.deepEqual(gruplar.map((g) => g.anahtar), ['2-3', '3-4', '5-6'])
+})
+
+test('herkes birbiriyle birlikteyse tek grup; üyeler yatırımcı → girişimci → misafir sırasında', () => {
+  const ucgen = [...LIVE, { a: '2', b: '4' }]
+  const gruplar = canliGruplar(KISILER, ucgen)
   assert.deepEqual(gruplar.map((g) => g.uyeler.map((u) => u.id)), [['2', '3', '4'], ['5', '6']])
   assert.deepEqual(gruplar.map((g) => g.anahtar), ['2-3-4', '5-6'])
 })
 
 test('karma grup: içinde hem yatırımcı hem girişimci var; süre en uzun görüşen üyenin', () => {
-  const [karma, yatirimcilar] = canliGruplar(KISILER, LIVE)
+  const [karma, yatirimcilar] = canliGruplar(KISILER, [...LIVE, { a: '2', b: '4' }])
   assert.equal(karma.karma, true)
   assert.equal(karma.dakika, 4.2)
   assert.equal(yatirimcilar.karma, false)
@@ -44,11 +51,11 @@ test('boştakiler: önce yalnız kalan önemli yatırımcı, sonra en uzun boşt
 })
 
 test('daireler yerinde kalır: grup büyüyünce ya da küçülünce aynı yerde, yeni grup boş yere', () => {
-  let { yerler, atama } = yerlestir([], canliGruplar(KISILER, LIVE))
+  let { yerler, atama } = yerlestir([], canliGruplar(KISILER, [...LIVE, { a: '2', b: '4' }]))
   assert.deepEqual([...atama], [['2-3-4', 0], ['5-6', 1]])
 
-  // 2-3-4 dağıldı (3 gitti), 5-6'ya 7 katıldı, 8 ile 9 yeni grup
-  const sonra = [{ a: '2', b: '4' }, { a: '5', b: '6' }, { a: '6', b: '7' }, { a: '8', b: '9' }]
+  // 2-3-4 dağıldı (3 gitti), 5-6'ya 7 katıldı (herkesle), 8 ile 9 yeni grup
+  const sonra = [{ a: '2', b: '4' }, { a: '5', b: '6' }, { a: '6', b: '7' }, { a: '5', b: '7' }, { a: '8', b: '9' }]
   const kisiler = KISILER.map((x) => ({ ...x, status: 'talking' }))
   ;({ yerler, atama } = yerlestir(yerler, canliGruplar(kisiler, sonra)))
   assert.deepEqual(Object.fromEntries(atama), { '2-4': 0, '5-6-7': 1, '8-9': 2 })

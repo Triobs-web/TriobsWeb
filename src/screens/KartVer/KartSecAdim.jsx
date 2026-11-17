@@ -1,7 +1,8 @@
 // Adım 2: kartı seç — kartın üstündeki numara yazılır (Şevval kararı 07.10.2026: "yaklaştır ve tanı" yok, yalnız
 // numara). Yazarken şu an açık (duyulan) kartlar önerilir; duyulmayan numara da seçilebilir, uyarıyla.
 import { useEffect, useState } from 'react'
-import { acikKartlar, kartOner } from '../../api/masaYardim.js'
+import { acikKartlar, acikEsikSn, kartOner } from '../../api/masaYardim.js'
+import { apiModuMu } from '../../api/oturum.js'
 import { kartNoCoz, KART_EN_BUYUK } from '../../api/kartNo.js'
 
 const YOKLAMA_MS = 1000
@@ -18,7 +19,7 @@ export default function KartSecAdim({ api, seciliKisi, onKartSec, onGeri }) {
     return () => { iptal = true; clearInterval(z) }
   }, [api])
 
-  const acik = kartlar ? acikKartlar(kartlar) : []
+  const acik = kartlar ? acikKartlar(kartlar, acikEsikSn(apiModuMu())) : []
   const oneriler = kartOner(acik, girdi)
   const kartNo = kartNoCoz(girdi) // "007" → "7"; 0, 100+ (dinleyici) → null
   const girdiAcik = kartNo != null && acik.some((k) => k.kart === kartNo)

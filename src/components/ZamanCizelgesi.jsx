@@ -3,7 +3,7 @@
 // uçlu ve "birlikte" renginde (yeşil yalnız şu an birlikte olan için). Sıra
 // başlangıca göre sabit — yeni görüşme alta eklenir, satırlar zıplamaz.
 import { RolSekli } from './KisiRozeti.jsx'
-import { cizelgeAraligi, cizelgeYuzde, etkinlikSaati, raporAdi, kisaAd } from '../api/rapor.js'
+import { cizelgeAraligi, cizelgeYuzde, etkinlikSaati, oturumBitisSn, raporAdi, kisaAd } from '../api/rapor.js'
 import { sureYazisi } from '../api/format.js'
 import './ZamanCizelgesi.css'
 
@@ -19,7 +19,7 @@ export default function ZamanCizelgesi({ oturumlar, simdi, saat }) {
       <ol className="zc-liste">
         {oturumlar.map((o, i) => {
           const sol = cizelgeYuzde(o.start, aralik)
-          const gen = Math.max(1.5, cizelgeYuzde(o.end ?? simdi, aralik) - sol)
+          const gen = Math.max(1.5, cizelgeYuzde(oturumBitisSn(o, simdi), aralik) - sol)
           return (
             <li key={`${o.start}-${i}`} className="zc-satir" data-test="zc-satir" data-suruyor={o.suruyor || undefined}>
               <span className="zc-ad" title={raporAdi(o.karsi)}>

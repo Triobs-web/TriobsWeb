@@ -6,8 +6,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
-import { durumIsle, PanoBaglantisi } from './client.js'
+import { durumIsle, PanoBaglantisi, adresAyarla, SUNUCU_ADRESI } from './client.js'
 import { PALET } from './renkler.js'
+import { girisYap, _testIcin } from './oturum.js'
 
 const ORNEK_DURUM = {
   people: [
@@ -32,7 +33,7 @@ const ORNEK_DURUM = {
 
 /** Test sunucusu: /state, /events (SSE) ve /control'ü taklit eder. */
 function testSunucusu(secenekler = {}) {
-  const { stateHatasi = false, sseKapat = 0, satirSonu = '\n' } = secenekler
+  const { stateHatasi = false, sseKapat = 0, sseKopar = 0, satirSonu = '\n' } = secenekler
   const olay = (d) => `data: ${JSON.stringify(d)}${satirSonu}${satirSonu}`
   const durum = structuredClone(ORNEK_DURUM)
   const kayit = { stateIstek: 0, eventsIstek: 0, kontrolGovdeleri: [], adresler: [] }
@@ -51,6 +52,8 @@ function testSunucusu(secenekler = {}) {
       yanit.write(olay(durum))
       istemciler.add(yanit)
       if (kayit.eventsIstek <= sseKapat) setTimeout(() => { istemciler.delete(yanit); yanit.end() }, 60)
+      // Ani kopuş (soket düşer, akış temiz bitmez): ör. ağ gitti, sunucu çöktü.
+      if (kayit.eventsIstek <= sseKopar) setTimeout(() => { istemciler.delete(yanit); yanit.destroy() }, 60)
     } else if (istek.url === '/control') {
       let govde = ''
       istek.on('data', (p) => { govde += p })
@@ -176,7 +179,7 @@ test('\\r\\n parçalar arasında bölünse de tek olay sayılır (sahte olay sı
 })
 
 test('bağlantı kopunca hata bildirilir ama son veri silinmez', async () => {
-  const s = testSunucusu({ sseKapat: 1 })
+  const s = testSunucusu({ sseKopar: 1 })
   const adres = await s.baslat()
   const baglanti = new PanoBaglantisi({ adres, bekleme: () => 20 })
   baglanti.basla()
@@ -297,4 +300,161 @@ test('grafik istemeyen bağlantı /state ve /events için ?grafik=0 ister; varsa
   await akisAcildi(2)
   tam.kapat(); s.kapat()
   assert.deepEqual(s.kayit.adresler, ['/state?grafik=0', '/events?grafik=0', '/state', '/events'])
+})
+
+test('adresAyarla sonrası yeni PanoBaglantisi yeni adresi kullanır', async () => {
+  const s = testSunucusu()
+  const adres = await s.baslat()
+  assert.equal(SUNUCU_ADRESI, '')
+  adresAyarla(adres + '/')
+  try {
+    assert.equal(SUNUCU_ADRESI, adres + '/', 'canlı bağ: içe aktaranlar yeni değeri görür')
+    const baglanti = new PanoBaglantisi()
+    assert.equal(baglanti.adres, adres)
+    baglanti.basla()
+    const anlik = await durumBekle(baglanti, (a) => a.durum !== null)
+    assert.equal(anlik.durum.clock, '09:22:53')
+    baglanti.kapat()
+  } finally { adresAyarla(''); s.kapat() }
+})
+
+/** /state ve /events hep aynı kodla cevap veren sunucu (401 oturum yok, 403 yetki yok). */
+async function kodSunucusu(kod) {
+  const kayit = { eventsIstek: 0 }
+  const sunucu = http.createServer((istek, yanit) => {
+    if (istek.url.startsWith('/events')) kayit.eventsIstek++
+    yanit.writeHead(kod, { 'Content-Type': 'application/json' })
+    yanit.end('{"ok":false,"hata":"…"}')
+  })
+  await new Promise((c) => sunucu.listen(0, c))
+  return { kayit, adres: `http://localhost:${sunucu.address().port}`, kapat: () => sunucu.close() }
+}
+
+for (const [kod, hata] of [[401, 'oturum'], [403, 'yetki']]) {
+  test(`SSE ${kod} → döngü durur, hata '${hata}', ikinci istek yok`, async () => {
+    const s = await kodSunucusu(kod)
+    const baglanti = new PanoBaglantisi({ adres: s.adres, bekleme: () => 10 })
+    baglanti.basla()
+    const anlik = await durumBekle(baglanti, (a) => a.hata !== null)
+    assert.equal(anlik.hata, hata)
+    assert.equal(anlik.baglandi, false)
+    await new Promise((c) => setTimeout(c, 150))
+    assert.equal(s.kayit.eventsIstek, 1, 'yeniden denenmez')
+    assert.equal(baglanti.anlik().hata, hata)
+    baglanti.kapat(); s.kapat()
+  })
+}
+
+test('bir data: sonrası temiz kapanış → dinleyici hiç baglandi:false / hata:\'baglanti\' görmez, 200 ms içinde ikinci /events isteği', async () => {
+  // Yeni API erişim jetonu bitince `event: yenile` yollayıp akışı kapatır; panel hemen yeniden bağlanır.
+  const kayit = { events: [] }
+  const sunucu = http.createServer((istek, yanit) => {
+    if (!istek.url.startsWith('/events')) { yanit.writeHead(404); yanit.end(); return }
+    kayit.events.push(Date.now())
+    yanit.writeHead(200, { 'Content-Type': 'text/event-stream' })
+    yanit.write(`data: ${JSON.stringify(ORNEK_DURUM)}\n\n`)
+    if (kayit.events.length === 1) {
+      setTimeout(() => { kayit.kapanis = Date.now(); yanit.end('event: yenile\ndata: {}\n\n') }, 60)
+    }
+  })
+  await new Promise((c) => sunucu.listen(0, c))
+  const baglanti = new PanoBaglantisi({ adres: `http://localhost:${sunucu.address().port}`, bekleme: () => 1000 })
+  const gorulen = []
+  let baglandiMi = false
+  baglanti.dinle((a) => { if (a.baglandi) baglandiMi = true; if (baglandiMi) gorulen.push(a) })
+  baglanti.basla()
+  const sinir = Date.now() + 2000
+  while (kayit.events.length < 2 && Date.now() < sinir) await new Promise((c) => setTimeout(c, 5))
+  assert.equal(kayit.events.length, 2, 'yeniden bağlanmalı')
+  assert.ok(kayit.events[1] - kayit.kapanis < 200, `ikinci istek ${kayit.events[1] - kayit.kapanis} ms sonra`)
+  await new Promise((c) => setTimeout(c, 50))
+  assert.ok(gorulen.length > 0)
+  assert.ok(gorulen.every((a) => a.baglandi === true && a.hata === null), 'kopma hiç görünmez')
+  baglanti.kapat(); sunucu.closeAllConnections(); sunucu.close()
+})
+
+test('adlı olaylar duruma yazılmaz; event: yenile canlılık sayılır, kapanış hemen yeniden bağlanır', async () => {
+  const kayit = { events: [] }
+  const sunucu = http.createServer((istek, yanit) => {
+    if (istek.url.startsWith('/state')) { yanit.writeHead(200, { 'Content-Type': 'application/json' }); yanit.end(JSON.stringify(ORNEK_DURUM)); return }
+    kayit.events.push(Date.now())
+    yanit.writeHead(200, { 'Content-Type': 'text/event-stream' })
+    if (kayit.events.length === 1) {
+      yanit.write(`event: baska\ndata: ${JSON.stringify({ ...ORNEK_DURUM, clock: 'YANLIS' })}\n\n`)
+      setTimeout(() => { kayit.kapanis = Date.now(); yanit.end('event: yenile\ndata: {}\n\n') }, 60)
+    } else yanit.write(`data: ${JSON.stringify(ORNEK_DURUM)}\n\n`)
+  })
+  await new Promise((c) => sunucu.listen(0, c))
+  const baglanti = new PanoBaglantisi({ adres: `http://localhost:${sunucu.address().port}`, bekleme: () => 1000 })
+  const yazilan = []
+  const eski = baglanti.durumAyarla.bind(baglanti)
+  baglanti.durumAyarla = (ham) => { yazilan.push(ham); eski(ham) }
+  baglanti.basla()
+  const sinir = Date.now() + 2000
+  while (kayit.events.length < 2 && Date.now() < sinir) await new Promise((c) => setTimeout(c, 5))
+  assert.equal(kayit.events.length, 2, 'yenile mesaj sayılır → temiz kapanış, hemen yeniden bağlanır')
+  assert.ok(kayit.events[1] - kayit.kapanis < 200)
+  assert.ok(yazilan.every((h) => Array.isArray(h.people) && h.clock !== 'YANLIS'), 'adlı olay durum olarak işlenmez')
+  baglanti.kapat(); sunucu.closeAllConnections(); sunucu.close()
+})
+
+test('temiz kapanıştan sonra yeniden bağlanma asılı kalırsa eşik dolunca kopma görünür', async () => {
+  const kayit = { events: 0 }
+  const sunucu = http.createServer((istek, yanit) => {
+    if (!istek.url.startsWith('/events')) { yanit.writeHead(404); yanit.end(); return }
+    if (++kayit.events > 1) return // başlıklar hiç gelmez
+    yanit.writeHead(200, { 'Content-Type': 'text/event-stream' })
+    yanit.write(`data: ${JSON.stringify(ORNEK_DURUM)}\n\n`)
+    setTimeout(() => yanit.end(), 60)
+  })
+  await new Promise((c) => sunucu.listen(0, c))
+  const baglanti = new PanoBaglantisi({ adres: `http://localhost:${sunucu.address().port}`, bekleme: () => 5000, sessizlikEsigiMs: 200 })
+  baglanti.basla()
+  await durumBekle(baglanti, (a) => a.baglandi === true)
+  const kopuk = await durumBekle(baglanti, (a) => a.baglandi === false, 1500)
+  assert.equal(kopuk.hata, 'baglanti')
+  assert.ok(kopuk.durum !== null, 'son veri korunur')
+  baglanti.kapat(); sunucu.closeAllConnections(); sunucu.close()
+})
+
+test('API: temiz kapanıştan sonra jeton yenilemesi asılı kalırsa eşik dolunca kopma görünür', async () => {
+  // Erişim jetonu hep 10 sn'lik → her istekten önce yenilenir; üçüncü yenileme (yeniden bağlanırken) asılı kalır.
+  const kayit = { events: 0, yenileme: 0 }
+  const sunucu = http.createServer((istek, yanit) => {
+    let ham = ''
+    istek.on('data', (p) => { ham += p })
+    istek.on('end', () => {
+      const ver = (n) => JSON.stringify({ erisim: `E${n}`, yenileme: `Y${n}`, erisimBitis: Math.floor(Date.now() / 1000) + 10,
+        sifreDegistirmeli: false, kullanici: { id: 'u1' } })
+      if (istek.url === '/v1/auth/login') { yanit.writeHead(200); yanit.end(ver(0)); return }
+      if (istek.url === '/v1/auth/refresh') {
+        if (++kayit.yenileme >= 3) return // asılı
+        yanit.writeHead(200); yanit.end(ver(kayit.yenileme)); return
+      }
+      if (istek.url.startsWith('/state')) { yanit.writeHead(200); yanit.end(JSON.stringify(ORNEK_DURUM)); return }
+      kayit.events++
+      yanit.writeHead(200, { 'Content-Type': 'text/event-stream' })
+      yanit.write(`data: ${JSON.stringify(ORNEK_DURUM)}\n\n`)
+      setTimeout(() => yanit.end('event: yenile\ndata: {}\n\n'), 60)
+    })
+  })
+  await new Promise((c) => sunucu.listen(0, c))
+  const adres = `http://localhost:${sunucu.address().port}`
+  const m = new Map()
+  globalThis.localStorage = { getItem: (a) => m.get(a) ?? null, setItem: (a, b) => m.set(a, String(b)), removeItem: (a) => m.delete(a) }
+  _testIcin.sifirla(); _testIcin.kokAyarla(adres); _testIcin.zamanAsimiAyarla(5000)
+  try {
+    await girisYap({ eposta: 'a@b.c', sifre: 'x' })
+    const baglanti = new PanoBaglantisi({ adres, bekleme: () => 5000, sessizlikEsigiMs: 200 })
+    baglanti.basla()
+    await durumBekle(baglanti, (a) => a.baglandi === true)
+    const kopuk = await durumBekle(baglanti, (a) => a.baglandi === false, 1500)
+    assert.equal(kopuk.hata, 'baglanti')
+    assert.equal(kayit.events, 1)
+    assert.equal(kayit.yenileme, 3, 'yeniden bağlanma yenilemede asılı')
+    baglanti.kapat()
+  } finally {
+    sunucu.closeAllConnections(); sunucu.close()
+    _testIcin.sifirla()
+  }
 })

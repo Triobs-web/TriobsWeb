@@ -220,3 +220,25 @@
 .grafik-vurus { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; }
 .grafik-etiket { cursor: default; }
 .grafik-ipucu-kart { color: var(--metin-soluk); font-weight: 400; }
+
+/* --- Kart kalibrasyonu (alıcıya göre) --- */
+.kkal { display: flex; flex-direction: column; gap: var(--aralik-3); }
+.kkal-adimlar { margin: 0; padding-left: 1.3em; color: var(--metin-2); font-size: var(--punto-kucuk); display: flex; flex-direction: column; gap: 2px; }
+.kkal-calistir { display: flex; align-items: flex-end; gap: var(--aralik-3); flex-wrap: wrap; }
+.kkal-calistir .perspektif-etiket { flex: 1; min-width: 220px; flex-direction: column; align-items: stretch; }
+.kkal-calistir select { max-width: none; }
+.kkal-ilerleme { height: 8px; border-radius: var(--kose-tam); background: var(--yuzey-2); overflow: hidden; }
+.kkal-ilerleme > div { height: 100%; background: var(--vurgu); transition: width 300ms linear; }
+.kkal-mesaj { margin: 0; font-weight: 600; font-size: var(--punto-kucuk); padding: var(--aralik-2) var(--aralik-3); border-radius: var(--kose); }
+.kkal-mesaj--surer { background: var(--vurgu-zemin); color: var(--metin); }
+.kkal-mesaj--tamam { background: var(--olumlu-zemin); color: var(--olumlu); }
+.kkal-mesaj--uyari { background: var(--uyari-zemin); color: var(--uyari); }
+.kkal-mesaj--hata { background: var(--ciddi-zemin); color: var(--ciddi); }
+.kkal-zaman { color: var(--metin-soluk); white-space: nowrap; }
+.kkal-sil { font: inherit; font-size: 12px; color: var(--ciddi); background: none; border: 1px solid var(--ciddi); border-radius: var(--kose-tam); padding: 1px 10px; cursor: pointer; }
+.kkal-sil:hover { background: var(--ciddi-zemin); }
+.kkal-uygula { display: flex; align-items: center; gap: var(--aralik-2); font-weight: 600; }
+.kkal-uygula input { width: 18px; height: 18px; accent-color: var(--vurgu); }
+
+
+.ayar-grup-baslik { margin: var(--aralik-2) 0 0; font-size: var(--punto-kucuk); text-transform: uppercase; letter-spacing: 0.04em; color: var(--metin-2); }

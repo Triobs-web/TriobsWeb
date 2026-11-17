@@ -8,6 +8,7 @@ import { useKartlar } from '../../api/useKartlar.js'
 import { useKalici } from '../../api/useKalici.js'
 import { rotaKart, rotaParametresi, kartVerAdresi } from '../../api/useRota.js'
 import { geriAlinabilir, GERI_AL_DK, kayipKartlar } from '../../api/masaYardim.js'
+import { apiModuMu, kullanici } from '../../api/oturum.js'
 import KisiSecAdim from './KisiSecAdim.jsx'
 import KartSecAdim from './KartSecAdim.jsx'
 import KontrolOnayAdim from './KontrolOnayAdim.jsx'
@@ -29,7 +30,11 @@ export default function KartVerEkrani() {
   if (apiRef.current === null) apiRef.current = new MasaApi()
   const api = apiRef.current
 
-  const [mod, setMod] = useKalici('masa.mod', 'ver') // 'ver' | 'iade' — yenilemede korunur (brief §11)
+  const [kayitliMod, setMod] = useKalici('masa.mod', 'ver') // 'ver' | 'iade' | 'uyari' — yenilemede korunur (brief §11)
+  // Uyarı kuralları görevliye kapalı (API'de /api/rules görevliye 403): kip ve geçişi gösterilmez;
+  // depoda 'uyari' kalmışsa (aynı tablette organizatör açmıştı) Kart ver açılır.
+  const kurallarAcik = !(apiModuMu() && kullanici()?.rol === 'gorevli')
+  const mod = !kurallarAcik && kayitliMod === 'uyari' ? 'ver' : kayitliMod
   const [adim, setAdim] = useState(1)
   const [seciliKisi, setSeciliKisi] = useState(null)
   const [seciliKart, setSeciliKart] = useState(null)
@@ -219,10 +224,12 @@ export default function KartVerEkrani() {
           aria-pressed={mod === 'iade'} onClick={() => modDegistir('iade')} data-test="mod-iade">
           Kart iadesi
         </button>
-        <button type="button" className={`kartsec-mod-dugme ${mod === 'uyari' ? 'kartsec-mod-dugme--secili' : ''}`}
-          aria-pressed={mod === 'uyari'} onClick={() => modDegistir('uyari')} data-test="mod-uyari">
-          Uyarılar
-        </button>
+        {kurallarAcik && (
+          <button type="button" className={`kartsec-mod-dugme ${mod === 'uyari' ? 'kartsec-mod-dugme--secili' : ''}`}
+            aria-pressed={mod === 'uyari'} onClick={() => modDegistir('uyari')} data-test="mod-uyari">
+            Uyarılar
+          </button>
+        )}
       </div>
 
       {sonAtama && (

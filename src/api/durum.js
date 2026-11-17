@@ -14,6 +14,12 @@ export function aliciBagli(durum) {
 // solar ama silinmez (brief §2 "eski veriyi canlıymış gibi gösterme", §11 "son veri soluk").
 export const veriCanli = (durum, baglandi) => Boolean(baglandi) && aliciBagli(durum)
 
+// Veri henüz yokken ekranın yazısı. 'yetki' (API 403) yeniden denenmez (client.js döngüyü durdurur).
+export function beklemeMetni(hata) {
+  if (hata === 'yetki') return 'Bu ekran için yetkiniz yok.'
+  return hata ? 'Sunucuya bağlanılamıyor, yeniden deneniyor…' : 'Veri bekleniyor…'
+}
+
 // Girişimcide kurum adı kişi adından önce gösterilir (brief §3). Kural tek yerde: api/ad.js.
 export const gorunenAd = tamAd
 
@@ -55,6 +61,8 @@ export const SIRALAMALAR = [
   { deger: 'sure', etiket: 'En uzun görüşen' },
   { deger: 'yalniz', etiket: 'En yalnız' },
   { deger: 'yildiz', etiket: 'Yıldız' },
+  { deger: 'ad', etiket: 'İsim (A–Z)' },
+  { deger: 'kurum', etiket: 'Şirket (A–Z)' },
 ]
 const DURUM_ONCELIK = { talking: 0, idle: 1, away: 2 }
 const KARSILASTIR = {
@@ -62,6 +70,10 @@ const KARSILASTIR = {
   sure: (a, b) => (b.min ?? 0) - (a.min ?? 0),
   yalniz: (a, b) => (a.min ?? 0) - (b.min ?? 0) || (a.invPeers ?? 0) - (b.invPeers ?? 0),
   yildiz: (a, b) => (b.tier ?? 0) - (a.tier ?? 0),
+  ad: (a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'tr'),
+  // şirketi olmayanlar sona; aynı şirkette isme göre
+  kurum: (a, b) => (!a.org - !b.org) || (a.org ?? '').localeCompare(b.org ?? '', 'tr')
+    || (a.name ?? '').localeCompare(b.name ?? '', 'tr'),
 }
 export function siralaKisiler(people, olcut = 'durum') {
   const karsilastir = KARSILASTIR[olcut] ?? KARSILASTIR.durum

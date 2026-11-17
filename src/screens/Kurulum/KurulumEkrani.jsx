@@ -4,11 +4,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePano } from '../../api/usePano.js'
 import { ciftSayisi } from '../../api/sinyal.js'
-import { veriCanli } from '../../api/durum.js'
+import { veriCanli, beklemeMetni } from '../../api/durum.js'
 import { KurulumApi } from '../../api/kurulumApi.js'
 import { useKartlar } from '../../api/useKartlar.js'
-import { useSeyrekDurum } from '../../api/useSeyrek.js'
-import { onceYazisi } from '../../api/format.js'
 import { useKalici } from '../../api/useKalici.js'
 import HataBantlari from '../../components/HataBantlari.jsx'
 import EsikAyari from './EsikAyari.jsx'
@@ -17,12 +15,10 @@ import SinyalGrafigi from './SinyalGrafigi.jsx'
 import PerspektifSecici from './PerspektifSecici.jsx'
 import KalibrasyonSihirbazi from './KalibrasyonSihirbazi.jsx'
 import KartSagligi from './KartSagligi.jsx'
+import KartKalibrasyonu from './KartKalibrasyonu.jsx'
 import './KurulumEkrani.css'
 
-// Grafik ve çift tablosu dakikada bir birlikte tazelenir (Şevval kararı, 2026-10: hızlı değişen ekran okunmuyor).
-// Kaydırıcı, eşik çizgisi ve "şu an N çift eşiğin üstünde" sayısı anında kalır (kalibrasyon geri bildirimi).
-// Beklemek istemeyen "Şimdi güncelle"ye basar.
-const TAZELEME_MS = 60000
+// Grafik ve çift tablosu canlıdır (Muhittin, 2026-10-08): kalibrasyonda kart oynatılınca sonuç hemen görünsün.
 
 export default function KurulumEkrani() {
   const { durum, baglandi, hata, baglanti } = usePano({ grafik: true }) // sinyal grafiği yalnız burada
@@ -31,10 +27,6 @@ export default function KurulumEkrani() {
   const apiRef = useRef(null)
   if (apiRef.current === null) apiRef.current = new KurulumApi()
   const { kartlar } = useKartlar(apiRef.current)
-  const [yenile, setYenile] = useState(0)
-  const { deger: anlik, zaman: tazelendi } = useSeyrekDurum(
-    durum && { history: durum.history, people: durum.people, signals: durum.signals }, TAZELEME_MS, true, yenile,
-  )
   // Eşik + grafik paneli tam ekrana açılabilir (kalibrasyonda laptop ya da salon ekranı).
   const sinyalRef = useRef(null)
   const [tamEkran, setTamEkran] = useState(false)
@@ -48,14 +40,14 @@ export default function KurulumEkrani() {
   if (!durum) {
     return (
       <main className="kurulum kurulum--bos">
-        <p className="kartver-iskele">{hata ? 'Sunucuya bağlanılamıyor, yeniden deneniyor…' : 'Veri bekleniyor…'}</p>
+        <p className="kartver-iskele">{beklemeMetni(hata)}</p>
       </main>
     )
   }
 
   return (
     <main className={`kurulum ${veriCanli(durum, baglandi) ? '' : 'kurulum--soluk'}`}>
-      <HataBantlari durum={durum} baglandi={baglandi} />
+      <HataBantlari durum={durum} baglandi={baglandi} hata={hata} />
       <header className="kurulum-bas">
         <h1>Kurulum</h1>
         <p className="kurulum-alt">Teknik ekran — eşik ayarı, sinyaller ve kart sağlığı. Etkinlik öncesi kullanılır.</p>
@@ -65,12 +57,7 @@ export default function KurulumEkrani() {
       <section className="kurulum-kutu kurulum-sinyal" ref={sinyalRef} aria-labelledby="k-grafik" data-test="kutu-grafik">
         <div className="kurulum-sinyal-bas">
           <h2 id="k-grafik" className="kurulum-baslik">Eşik ve canlı sinyal (son {durum.chartSeconds} sn)</h2>
-          <p className="kurulum-tazeleme" data-test="kurulum-tazeleme">
-            Son güncelleme: {onceYazisi((Date.now() - tazelendi) / 1000)} · dakikada bir
-          </p>
-          <button type="button" className="kartver-geri grafik-dugme" onClick={() => setYenile((n) => n + 1)} data-test="kurulum-simdi">
-            Şimdi güncelle
-          </button>
+          <p className="kurulum-tazeleme" data-test="kurulum-tazeleme">Canlı · saniyede iki kez</p>
           {document.fullscreenEnabled && (
             <button type="button" className="kartver-geri grafik-dugme" onClick={tamEkranDegistir} data-test="grafik-tam-ekran">
               {tamEkran ? 'Tam ekrandan çık' : 'Tam ekran'}
@@ -81,24 +68,34 @@ export default function KurulumEkrani() {
           <EsikAyari esik={durum.threshold} signals={durum.signals} onGonder={(v) => baglanti.esikGonder(v)} onTaslak={setTaslakEsik} />
         </div>
         <PerspektifSecici signals={durum.signals} people={durum.people} secili={perspektif} onSec={setPerspektif} />
-        <SinyalGrafigi history={anlik.history} people={anlik.people} signals={anlik.signals} esik={taslakEsik ?? durum.threshold}
+        <SinyalGrafigi history={durum.history} people={durum.people} signals={durum.signals} esik={taslakEsik ?? durum.threshold}
           pencere={durum.chartSeconds} kisiId={perspektif} tamEkran={tamEkran} />
       </section>
 
       <div className="kurulum-govde">
         <div className="kurulum-ana">
           <section className="kurulum-kutu" aria-labelledby="k-ciftler" data-test="kutu-ciftler">
-            <h2 id="k-ciftler" className="kurulum-baslik">Çiftler <span className="kartsec-sayi">{ciftSayisi(anlik.signals, perspektif)}</span></h2>
-            <p className="kurulum-not" data-test="tablo-seyrek">Tablo grafikle birlikte dakikada bir güncellenir. Bir kişiye odaklanmak için adına tıklayın.</p>
-            <CiftTablosu signals={anlik.signals} people={anlik.people} kisiId={perspektif} onKisiSec={setPerspektif} />
+            <h2 id="k-ciftler" className="kurulum-baslik">Çiftler <span className="kartsec-sayi">{ciftSayisi(durum.signals, perspektif)}</span></h2>
+            <p className="kurulum-not" data-test="tablo-canli">Tablo canlı güncellenir (saniyede iki kez). Bir kişiye odaklanmak için adına tıklayın.</p>
+            <CiftTablosu signals={durum.signals} people={durum.people} kisiId={perspektif} onKisiSec={setPerspektif} />
           </section>
         </div>
         <div className="kurulum-yan">
-          <section className="kurulum-kutu" aria-labelledby="k-kalibrasyon" data-test="kutu-kalibrasyon">
-            <h2 id="k-kalibrasyon" className="kurulum-baslik">Kalibrasyon</h2>
-            <KalibrasyonSihirbazi signals={durum.signals} people={durum.people} esik={durum.threshold}
-              api={apiRef.current} onEsikGonder={(v) => baglanti.esikGonder(v)} />
-          </section>
+          {/* Yaka kartı API'si kalibrasyon göndermez (kalibrasyon: null, spec §10-5): iki bölüm çizilmez.
+              Eski yol (pano.py / mock) alanı gönderir, bölümler bugünkü gibi görünür. */}
+          {durum.kalibrasyon !== null && (<>
+            <section className="kurulum-kutu" aria-labelledby="k-kart-kal" data-test="kutu-kart-kalibrasyon">
+              <h2 id="k-kart-kal" className="kurulum-baslik">Kart kalibrasyonu — alıcıya göre</h2>
+              <p className="kurulum-not">Kartların yayın gücü ve kulağı birbirinden farklı. Her kartı alıcıya göre bir kez ölçün;
+                pano bundan sonra her ölçümü bu farka göre düzeltir, tek eşik bütün kartlara uyar.</p>
+              <KartKalibrasyonu kalibrasyon={durum.kalibrasyon} people={durum.people} onKomut={(g) => baglanti.komutSonuc(g)} />
+            </section>
+            <section className="kurulum-kutu" aria-labelledby="k-kalibrasyon" data-test="kutu-kalibrasyon">
+              <h2 id="k-kalibrasyon" className="kurulum-baslik">Kalibrasyon</h2>
+              <KalibrasyonSihirbazi signals={durum.signals} people={durum.people} esik={durum.threshold}
+                api={apiRef.current} onEsikGonder={(v) => baglanti.esikGonder(v)} />
+            </section>
+          </>)}
           <section className="kurulum-kutu" aria-labelledby="k-saglik" data-test="kutu-saglik">
             <h2 id="k-saglik" className="kurulum-baslik">Kart sağlığı</h2>
             <KartSagligi kartlar={kartlar} people={durum.people} />

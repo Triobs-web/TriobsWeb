@@ -1,7 +1,7 @@
 // Rapor: kişi/çift toplamları, girişimci → yatırımcı, en uzunlar, ayrılanlar, saat.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { raporHesapla, kisiOturumlari, oturumSuresiSn, etkinlikSaati, raporAdi, kisaAd, kisiDurumYazisi, cizelgeAraligi, cizelgeYuzde, yatirimciMatrisi, kisiRaporu, ilgiEslesir,
+import { raporHesapla, kisiOturumlari, oturumSuresiSn, oturumBitisSn, etkinlikSaati, raporAdi, kisaAd, kisiDurumYazisi, cizelgeAraligi, cizelgeYuzde, yatirimciMatrisi, kisiRaporu, ilgiEslesir,
   gunIciYogunluk, gucluEslesmeler, onerilenTanistirmalar, takipListesi } from './rapor.js'
 
 const K = [
@@ -23,6 +23,31 @@ const SIMDI = 1600
 test('oturumSuresiSn: sürmekte olan şimdiye kadar', () => {
   assert.equal(oturumSuresiSn(O[0], SIMDI), 300)
   assert.equal(oturumSuresiSn(O[2], SIMDI), 600)
+})
+
+// API modunda sunucu açık görüşmeye liveEnd verir (Pano'nun süre formülü: filigrana kadar). Rapor onu kullanır,
+// duvar saatini (simdi = /state.elapsed) değil; böylece Rapor'un dakikaları Pano'yla aynı (e2e D2).
+const O_API = O.map((o) => (o.end === null ? { ...o, liveEnd: 1557.2 } : o)) // filigran 42.8 sn geride
+
+test('oturumBitisSn / oturumSuresiSn: açıkta sunucunun liveEnd\'i, yoksa (eski yol) şimdi', () => {
+  assert.equal(oturumBitisSn(O_API[0], SIMDI), 400)
+  assert.equal(oturumBitisSn(O_API[2], SIMDI), 1557.2)
+  assert.equal(oturumBitisSn(O[2], SIMDI), SIMDI)
+  assert.equal(oturumSuresiSn(O_API[2], SIMDI), 557.2)
+})
+
+test('raporHesapla / kisiOturumlari API modunda liveEnd ile sayar (Pano edges.min ile aynı)', () => {
+  const r = raporHesapla(K, O_API, SIMDI)
+  const eski = raporHesapla(K, O, SIMDI)
+  assert.equal(r.ozet.suren, 1, 'liveEnd olsa da görüşme sürüyor sayılır')
+  assert.equal(r.ozet.karmaSn, eski.ozet.karmaSn - 42.8)
+  const k1 = kisiOturumlari('k1', O_API, K, SIMDI).find((o) => o.suruyor)
+  assert.equal(k1.sureSn, 557.2)
+  assert.equal(k1.suruyor, true)
+  // Pano'daki edges.min (k1–k3, dakika) = (liveEnd − start) / 60
+  const panoMin = (1557.2 - 1000) / 60
+  const cift = r.ciftler.find((c) => c.a.kisiId === 'k1' && c.b.kisiId === 'k3')
+  assert.ok(Math.abs(cift.toplamSn / 60 - panoMin) < 1e-9)
 })
 
 test('raporHesapla: özet; ayrılan kişi raporda; hiç görüşmeyen de listede', () => {
@@ -151,6 +176,12 @@ test('gunIciYogunluk: dilim başına süren görüşme sayısı; en yoğun dilim
     [[100, 400, 3], [400, 700, 0], [700, 1000, 1], [1000, 1300, 1], [1300, 1600, 1]])
   assert.deepEqual(y.enYogun, { bas: 100, son: 400, adet: 3 })
   assert.deepEqual(gunIciYogunluk([], 50), { dilimSn: 300, dilimler: [], enYogun: null })
+})
+
+test('gunIciYogunluk: açık görüşme liveEnd\'de biter (API modu)', () => {
+  const y = gunIciYogunluk([{ a: 'k1', b: 'k3', start: 1000, end: null, liveEnd: 1250 }], 1600)
+  assert.ok(y.dilimler.length >= 2)
+  for (const d of y.dilimler) assert.equal(d.adet, d.bas < 1250 ? 1 : 0, `dilim ${d.bas}: liveEnd sonrası sayılmaz`)
 })
 
 test('gunIciYogunluk: dilimler saatin katlarına hizalanır; uzun etkinlikte dilim büyür', () => {

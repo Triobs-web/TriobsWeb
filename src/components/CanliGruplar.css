@@ -132,3 +132,6 @@ button.figur:hover, .figur--secili { border-color: var(--vurgu); background: var
 
 /* Konum notu (ego görünümüyle ortak): yerler salondaki yeri göstermez. */
 .ag-not { margin: 0; color: var(--metin-soluk); font-size: var(--punto-kucuk); text-align: center; }
+
+/* Süzgeç: dairede süzgece uymayan kişi soluk */
+.figur--soluk { opacity: 0.28; }
