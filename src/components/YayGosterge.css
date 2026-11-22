@@ -1,0 +1,8 @@
+/* Yay gösterge — yalnız token. Dolu kısım tek sıcak vurgu (turuncu). */
+.yay { position: relative; flex: none; }
+.yay svg { display: block; }
+.yay-ray { stroke: var(--cizgi); }
+.yay-tarama { stroke: var(--cizgi-koyu); stroke-width: 2.2; stroke-linecap: round; }
+.yay-dolu { stroke: var(--sicak); }
+.yay-top { fill: var(--metin-ters); }
+.yay-icerik { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }

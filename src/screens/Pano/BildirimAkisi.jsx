@@ -7,6 +7,7 @@ import { memo, useState } from 'react'
 import { ONEM_SUZGECLERI, GORUNEN_VARSAYILAN, onemSayilari, gorunenBildirimler } from '../../api/bildirim.js'
 import { useKalici } from '../../api/useKalici.js'
 import BildirimIkon from './bildirimIkonlari.jsx'
+import KartBasligi from '../../components/KartBasligi.jsx'
 import './BildirimAkisi.css'
 
 function ayniKisiler(a, b) {
@@ -45,9 +46,7 @@ export default function BildirimAkisi({ alerts, vurgulanan = [], onBildirimTikla
 
   return (
     <div className="bildirim-akisi">
-      <h2 className="bildirim-baslik">
-        Bildirimler <span className="bildirim-sayi sayi">{alerts.length}</span>
-      </h2>
+      <KartBasligi simge="zil" baslik="Bildirimler" sayi={alerts.length} />
 
       <div className="bildirim-suzgec" role="group" aria-label="Önem">
         {ONEM_SUZGECLERI.map((s) => (

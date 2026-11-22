@@ -2,7 +2,7 @@
 .rapor { max-width: 1040px; margin: 0 auto; padding: var(--aralik-5) var(--aralik-4); display: flex; flex-direction: column; gap: var(--aralik-5); }
 .rp-bos { color: var(--metin-soluk); }
 .rp-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--aralik-4); flex-wrap: wrap; }
-.rp-ust { margin: 0; text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--punto-kucuk); color: var(--metin-2); font-weight: 700; }
+.rp-ust { margin: 0; font-size: var(--punto-kucuk); color: var(--metin-2); font-weight: 700; }
 .rp-bas h1 { margin: var(--aralik-1) 0; font-size: var(--punto-dev); }
 .rp-alt { margin: 0; color: var(--metin-2); }
 .rp-araclar { display: flex; gap: var(--aralik-2); flex-wrap: wrap; }

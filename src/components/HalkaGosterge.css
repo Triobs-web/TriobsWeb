@@ -1,8 +1,0 @@
-/* Halka gösterge — yalnız token. */
-.halka { position: relative; flex: none; }
-.halka svg { display: block; }
-.halka-ic-dolgu { fill: var(--halka-zemin); }
-.halka-ray { stroke: var(--cam-kenar); }
-.halka-dolu { stroke: var(--vurgu-basili); transition: stroke-dasharray var(--gecis-yavas); }
-.halka-icerik { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
-@media (prefers-reduced-motion: reduce) { .halka-dolu { transition: none; } }

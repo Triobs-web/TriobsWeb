@@ -1,7 +1,7 @@
 // Alt şerit: özet sayılar + etkinlik ilerleme çubuğu. Değerler/biçim api/durum.js'te; burada yalnız görüntü.
-// Mobildeki Özet ekranının diliyle: büyük sayılı cam kartlar (ilki vurgulu), oran halka göstergeyle.
+// Mobildeki Özet ekranının diliyle: büyük sayılı cam kartlar (ilki vurgulu), oran yay göstergeyle.
 import { ozetKutulari, etkinlikYuzde } from '../../api/durum.js'
-import HalkaGosterge from '../../components/HalkaGosterge.jsx'
+import YayGosterge from '../../components/YayGosterge.jsx'
 import './AltSerit.css'
 
 export default function AltSerit({ durum }) {
@@ -15,7 +15,8 @@ export default function AltSerit({ durum }) {
           if (k.oran === undefined) {
             return (
               <div key={k.ad} className={`alt-kutu ${i === 0 ? 'alt-kutu--vurgulu' : ''}`}>
-                <span className="alt-deger sayi">{k.deger}</span>
+                {/* Uzun değer ("22 sa 22 dk") karta sığsın diye küçük yazılır. */}
+                <span className={`alt-deger sayi ${k.deger.length > 7 ? 'alt-deger--uzun' : ''}`}>{k.deger}</span>
                 <span className="alt-ad">{k.ad}</span>
               </div>
             )
@@ -23,9 +24,9 @@ export default function AltSerit({ durum }) {
           const [pay, payda] = k.deger.split('/')
           return (
             <div key={k.ad} className="alt-kutu alt-kutu--halka">
-              <HalkaGosterge boyut={84} oran={k.oran}>
+              <YayGosterge boyut={112} oran={k.oran}>
                 <span className="alt-halka-deger sayi">{pay}<small>/{payda}</small></span>
-              </HalkaGosterge>
+              </YayGosterge>
               <span className="alt-ad">{k.ad}</span>
             </div>
           )

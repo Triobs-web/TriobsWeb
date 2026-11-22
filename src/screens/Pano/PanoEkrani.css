@@ -69,8 +69,6 @@
   color: var(--metin-soluk);
   font-size: var(--punto-kucuk);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /* Sekme çubuğu — yalnız telefonda (≤600px) görünür */

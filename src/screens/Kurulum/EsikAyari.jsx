@@ -1,9 +1,9 @@
-// Eşik kaydırıcısı (brief §8): -95…-35 dBm. Görünüm mobildeki eşik bölümüyle aynı: altı açık halka içinde büyük
-// değer (halka eşik sıkılaştıkça dolar), yanında eşiğin üstündeki çift sayısı; altında − / kaydırıcı / +.
+// Eşik kaydırıcısı (brief §8): -95…-35 dBm. Görünüm mobildeki eşik bölümüyle aynı: altı açık yay göstergenin içinde
+// büyük değer (yay eşik sıkılaştıkça dolar), yanında eşiğin üstündeki çift sayısı; altında − / kaydırıcı / +.
 // Sürüklerken gönderilmez; bırakınca ~250 ms sonra tek istek. Hata olursa sunucudaki değere döner.
 import { useEffect, useRef, useState } from 'react'
 import { ESIK_ALT, ESIK_UST, esikSinirla, gecikmeliGonderici, esikUstuCiftSayisi } from '../../api/esik.js'
-import HalkaGosterge from '../../components/HalkaGosterge.jsx'
+import YayGosterge from '../../components/YayGosterge.jsx'
 
 // onTaslak: sürüklenen değer (ya da null) — grafik eşik çizgisini anında taşısın diye.
 export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
@@ -55,12 +55,12 @@ export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
   return (
     <div className="esik">
       <div className="esik-ust">
-        <HalkaGosterge boyut={148} oran={oran} kalinlik={7} aciklik={0.75}>
+        <YayGosterge boyut={168} oran={oran}>
           <p className="esik-deger" aria-live="polite">
             <span className="sayi" data-test="esik-deger">{gosterilen}</span>
             <span className="esik-birim">dBm</span>
           </p>
-        </HalkaGosterge>
+        </YayGosterge>
         <div className="esik-yan">
           <span className="esik-kicker">Eşik</span>
           <p className="esik-baglam">

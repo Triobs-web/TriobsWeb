@@ -1,5 +1,5 @@
 /* Uygulama kabuğu + menü. Yalnız token.
-   Menü mobil alt menüyle aynı dildedir: yüzen koyu lacivert hap, seçili sekme beyaz hap. */
+   Menü mobil alt menüyle aynı dildedir: yüzen koyu lacivert hap, seçili sekme turuncu hap (tek sıcak vurgu). */
 
 .uyg-nav {
   display: flex;
@@ -35,8 +35,8 @@
 .uyg-nav-bag:hover { background: var(--menu-uzerinde); }
 .uyg-nav-bag--secili,
 .uyg-nav-bag--secili:hover {
-  background: var(--secili);
-  color: var(--vurgu);
+  background: var(--sicak);
+  color: var(--metin-ters);
 }
 
 /* Sağdaki eylemler (sunum modu, etkinlik değiştir, çıkış): cam hap düğmeler */
@@ -58,7 +58,7 @@
 .uyg-nav-sunum:hover { background: var(--cam-parlak); }
 
 /* Telefon (≤600): menü ekranın altında yüzer (mobil uygulamadaki gibi). Seçili olmayan sekmeler beyaz yuvarlak
-   simge düğmesi, seçili sekme simgeli ve yazılı beyaz hap. İçerik menünün arkasında kalmasın diye altta boşluk. */
+   simge düğmesi, seçili sekme simgeli ve yazılı turuncu hap. İçerik menünün arkasında kalmasın diye altta boşluk. */
 @media (max-width: 600px) {
   .uygulama { padding-bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px + var(--aralik-3)); }
   .uyg-nav { padding: var(--aralik-2) var(--aralik-3) 0; }
@@ -84,7 +84,7 @@
   }
   .uyg-nav-bag:hover { background: var(--secili); }
   .uyg-nav-etiket { display: none; }
-  .uyg-nav-bag--secili { flex: 0 1 auto; width: auto; min-width: 0; padding: 0 18px; }
+  .uyg-nav-bag--secili, .uyg-nav-bag--secili:hover { flex: 0 1 auto; width: auto; min-width: 0; padding: 0 18px; background: var(--sicak); color: var(--metin-ters); }
   .uyg-nav-bag--secili .uyg-nav-etiket { display: inline; overflow: hidden; text-overflow: ellipsis; }
   .uyg-nav-sag { margin-left: 0; width: 100%; }
 }

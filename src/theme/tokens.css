@@ -6,6 +6,8 @@
    - Açık zeminde beyaz yazı okunmaz: yazılar laciverttir; beyaz yazı yalnız lacivert ya da
      renkli dolgunun üstündedir (--metin-ters).
    - Yeşil: "şu an birlikte" ve olumlu bildirim (mobille aynı; --birlikte, --olumlu).
+   - Turuncu (--sicak) tek sıcak vurgudur: seçili sekme, gösterge, grafik çubuğu. Başka anlamda kullanılmaz.
+   - Büyük harfli, aralıklı üst etiket kullanılmaz: bölüm başlıkları cümle düzeninde 18 px'tir.
    - Kişi renkleri kimliği tek başına taşımaz; yanında ad + rol şekli olur.
    - Kişi paleti bu zeminde yeniden adımlandı (her renk zemin ve kartta ≥3:1, tüm çiftler
      OKLab ΔE ≥15, yeşile ≥15); #199e70 yine petrole eşlenir.
@@ -31,7 +33,7 @@
   --secili: rgba(255, 255, 255, 0.95);     /* seçili çip / sekme: beyaz dolgu, üstünde --vurgu */
   --menu-cam: rgba(20, 50, 77, 0.95);      /* yüzen menünün koyu lacivert dolgusu */
   --menu-uzerinde: rgba(255, 255, 255, 0.14); /* menüde üzerine gelinen sekme */
-  --halka-zemin: rgba(255, 255, 255, 0.5); /* halka göstergenin iç dolgusu */
+  --halka-zemin: rgba(255, 255, 255, 0.5); /* açık etiket dolgusu (kart etiketi) */
   --girinti: rgba(20, 50, 77, 0.07);       /* cam üstünde ikincil dolgu (bilgi kutusu, boş durum) */
   --sayfa-cam: rgba(234, 241, 247, 0.92);  /* yan panel ve pencere: bulanık, az saydam (yazı rahat okunsun) */
   --cam-yapiskan: rgba(214, 226, 239, 0.82); /* kayan içeriğin üstünde duran yapışkan çubuk (bulanık) */
@@ -48,6 +50,11 @@
   --vurgu-basili: #24496b;
   --vurgu-zemin: #d3dbe2;
 
+  /* --- Tek sıcak vurgu (turuncu; mobille aynı, 18.11.2026): seçili sekme, göstergenin dolu kısmı, grafik
+         çubukları. Süs için kullanılmaz; üstündeki yazı beyazdır (--metin-ters, 4,7:1). --- */
+  --sicak: #c94a12;
+  --sicak-zemin: rgba(201, 74, 18, 0.2);   /* çubuk ve göstergenin boş kısmının açık tonu */
+
   /* --- Durumlar: her zaman ikon + yazı ile birlikte kullanılır --- */
   --birlikte: #0b5e3f;         /* YEŞİL = "şu an birlikte" */
   --birlikte-zemin: #c8dbd8;
@@ -61,11 +68,11 @@
   --pasif-zemin: #dbe1e8;
   --yildiz: #0f2236;           /* yatırımcı yıldızları: mobildeki gibi adın rengiyle (yeşil değil) */
 
-  /* --- Görüşme süresi (salon figürleri): gri → mavi → turuncu → pembe. Her zaman yazılı süre +
-     açıklamayla birlikte. --- */
+  /* --- Görüşme süresi (salon figürleri): gri → mavi → mor → pembe. Turuncu uygulamanın vurgusu olduğu için
+     10–20 dk mordur (mobille aynı). Her zaman yazılı süre + açıklamayla birlikte. --- */
   --sure-1: #8496ab;           /* 1–5 dk */
   --sure-5: #2a84c4;           /* 5–10 dk */
-  --sure-10: #cf7425;          /* 10–20 dk */
+  --sure-10: #6f4fb8;          /* 10–20 dk */
   --sure-20: #d23f64;          /* 20 dk+ */
 
   /* --- Uyarı kuralı (organizatörün kuralı; açılır pencere) --- */

@@ -32,6 +32,8 @@ for (const [tema, t] of TEMALAR) {
       assert.ok(kontrast(t['metin-2'], t[yzy]) >= 4.5, `metin-2/${yzy}: ${kontrast(t['metin-2'], t[yzy]).toFixed(2)} < 4.5`)
     }
     assert.ok(kontrast(t['metin-ters'], t.vurgu) >= 4.5, `metin-ters/vurgu: ${kontrast(t['metin-ters'], t.vurgu).toFixed(2)}`)
+    // Sıcak vurgunun (turuncu: seçili sekme) üstündeki beyaz yazı.
+    assert.ok(kontrast(t['metin-ters'], t.sicak) >= 4.5, `metin-ters/sicak: ${kontrast(t['metin-ters'], t.sicak).toFixed(2)}`)
   })
 
   test(`${tema}: durum renkleri kendi zemininde ve yüzeyde okunur`, () => {
