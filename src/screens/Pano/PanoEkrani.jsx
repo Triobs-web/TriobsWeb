@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { usePano } from '../../api/usePano.js'
 import { useKalici } from '../../api/useKalici.js'
 import UstSerit from './UstSerit.jsx'
+import Selam from './Selam.jsx'
+import { useOturum } from '../Giris/OturumKapisi.jsx'
 import KisiListesi from './KisiListesi.jsx'
 import BildirimAkisi from './BildirimAkisi.jsx'
 import AltSerit from './AltSerit.jsx'
@@ -28,6 +30,7 @@ export default function PanoEkrani() {
   // Satıra/düğüme tıklayınca açılan detay paneli (tek panel).
   const [seciliId, setSeciliId] = useState(null)
   // Telefonda (≤600px) tek bölge gösterilir; son sekme korunur (brief §11).
+  const oturum = useOturum() // API modu kapalıyken null: selam satırı çizilmez
   const [sekme, setSekme] = useKalici('pano.sekme', 'kisiler')
   // Orta bölge: "Şimdi" canlı gruplar (varsayılan), "Gün boyu" seçili kişinin gün boyu görüştükleri (ego).
   const [agGorunum, setAgGorunum] = useKalici('pano.agGorunum', 'simdi')
@@ -73,6 +76,12 @@ export default function PanoEkrani() {
   // Eşik rozeti → Kurulum sayfası (eşik ayarı, Faz 3).
   const esikAc = useCallback(() => { window.location.hash = KURULUM_ADRESI }, [])
 
+  // Selam satırındaki zil: bildirimler bölümüne götürür (telefonda o sekmeyi açar).
+  const bildirimlereGit = useCallback(() => {
+    setSekme('bildirimler')
+    requestAnimationFrame(() => document.querySelector('[data-bolge="sag"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }, [setSekme])
+
   const seciliKisi = durum?.people.find((k) => k.id === seciliId)
 
   if (!durum) {
@@ -97,6 +106,7 @@ export default function PanoEkrani() {
     <div className={`pano ${veriCanli(durum, baglandi) ? '' : 'pano--soluk'} ${buyuk ? 'pano--buyuk' : ''}`}>
       <HataBantlari durum={durum} baglandi={baglandi} hata={hata} />
       <UyariPenceresi alerts={durum.alerts} people={durum.people} onGoster={setVurgulanan} />
+      <Selam kullanici={oturum?.kullanici} bildirimSayisi={durum.alerts.length} onBildirimler={bildirimlereGit} />
       <UstSerit durum={durum} onSifirla={apiModuMu() ? undefined : sifirlaIste} onEsikTikla={esikAc} />
 
       <nav className="pano-sekmeler" role="tablist" aria-label="Bölüm">

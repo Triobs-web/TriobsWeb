@@ -47,6 +47,7 @@ test('--giris: hesaplarla giriş, yanlış şifre 401, me ve etkinlikler', async
   const o = await gir('deneme@lumeet.app')
   const ben = await (await al('/v1/me', o.erisim)).json()
   assert.equal(ben.rol, 'organizator')
+  assert.equal(ben.orgAd, 'Deneme Organizasyonu')
   assert.equal(ben.sifreDegistirmeli, false)
   const liste = await (await al('/v1/etkinlikler', o.erisim)).json()
   assert.deepEqual(liste.map((e) => e.durum).sort(), ['bitti', 'gelecek', 'suruyor'])

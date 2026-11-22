@@ -1,0 +1,21 @@
+/* Selam satırı — yalnız token. */
+.selam { display: flex; align-items: center; gap: var(--aralik-3); padding: 0 var(--aralik-1); }
+.selam-rozet {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--vurgu); color: var(--metin-ters);
+  font-family: var(--yazi-baslik); font-size: 16px; font-weight: 600;
+}
+.selam-metin { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.selam-metin strong { font-size: var(--punto-orta); font-weight: 600; line-height: 1.25; }
+.selam-metin span { color: var(--metin-2); font-size: var(--punto-kucuk); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selam-zil {
+  position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px;
+  background: var(--cam); border: 1px solid var(--cam-kenar); border-radius: 50%; color: var(--metin); cursor: pointer;
+  transition: background var(--gecis);
+}
+.selam-zil:hover { background: var(--cam-parlak); }
+.selam-zil-sayi {
+  position: absolute; top: -4px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px;
+  display: grid; place-items: center; border-radius: var(--kose-tam);
+  background: var(--sicak); color: var(--metin-ters); font-size: 11px; font-weight: 600; line-height: 1;
+}

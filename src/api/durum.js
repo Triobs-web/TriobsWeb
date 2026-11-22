@@ -96,6 +96,14 @@ export function ozetKutulari(durum) {
   ]
 }
 
+// Aktif kart özeti (mobildeki "Aktif kart" göstergesi): kişiye verilmiş kartlardan son 30 sn içinde duyulanlar.
+// "Duyulmuyor" kararını sunucu verir (status 'away'); kayıtsız kartlar (kişiye verilmemiş) sayılmaz.
+export function aktifKartOzeti(durum) {
+  const verilmis = (durum.people ?? []).filter((k) => !atanmamisKartMi(k))
+  const aktif = verilmis.filter((k) => k.status !== 'away').length
+  return { aktif, toplam: verilmis.length, oran: verilmis.length ? aktif / verilmis.length : 0 }
+}
+
 // Bir kişinin bugün kiminle ne kadar görüştüğü (edges'ten), süreye göre azalan.
 export function kisiGorusmeleri(kisiId, edges, people) {
   const harita = new Map(people.map((k) => [k.id, k]))

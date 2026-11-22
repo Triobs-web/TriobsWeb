@@ -1,7 +1,7 @@
 // Durumdan türetilen küçük kararlar — JSX içinde hesap yok (temiz mimari).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { aliciBagli, durumCumlesi, gruplaRol, gorunenAd, atanmamisKartMi, siralaKisiler, ozetKutulari, etkinlikYuzde, kisiGorusmeleri, karsiRolYazisi, SIRALAMALAR, veriCanli, beklemeMetni } from './durum.js'
+import { aliciBagli, durumCumlesi, gruplaRol, gorunenAd, atanmamisKartMi, siralaKisiler, ozetKutulari, aktifKartOzeti, etkinlikYuzde, kisiGorusmeleri, karsiRolYazisi, SIRALAMALAR, veriCanli, beklemeMetni } from './durum.js'
 
 test('aliciBagli: taze veri geliyorsa bağlı', () => {
   assert.equal(aliciBagli({ receiverAge: 0.1 }), true)
@@ -208,4 +208,16 @@ test('beklemeMetni: veri yokken ekranın yazısı; 403 (yetki) yeniden denenmez,
   assert.equal(beklemeMetni(null), 'Veri bekleniyor…')
   assert.equal(beklemeMetni('baglanti'), 'Sunucuya bağlanılamıyor, yeniden deneniyor…')
   assert.equal(beklemeMetni('yetki'), 'Bu ekran için yetkiniz yok.')
+})
+
+test('aktifKartOzeti: kişiye verilmiş kartlardan duyulanlar; kayıtsız kart sayılmaz, boşta 0', () => {
+  const people = [
+    { id: '1', name: 'Ayşe', role: 'investor', status: 'talking' },
+    { id: '2', name: 'Can', role: 'founder', status: 'idle' },
+    { id: '3', name: 'Ece', role: 'guest', status: 'away' },
+    { id: '14', name: 'Kart 14', role: 'guest', status: 'idle' }, // kişiye verilmemiş
+  ]
+  assert.deepEqual(aktifKartOzeti({ people }), { aktif: 2, toplam: 3, oran: 2 / 3 })
+  assert.deepEqual(aktifKartOzeti({ people: [] }), { aktif: 0, toplam: 0, oran: 0 })
+  assert.deepEqual(aktifKartOzeti({}), { aktif: 0, toplam: 0, oran: 0 })
 })

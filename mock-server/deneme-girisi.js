@@ -45,7 +45,8 @@ export function denemeGirisi({ json, govdeOku, simdi = () => Date.now() }) {
   const hata = (yanit, kod, hataKodu, mesaj) => { json(yanit, kod, { hata: { kod: hataKodu, mesaj } }); return true }
   const yetkiYok = (yanit) => hata(yanit, 403, 'yetki_yok', 'bu işlem için yetkiniz yok')
   const jeton = () => randomBytes(18).toString('base64url')
-  const disari = ({ sifre, ...u }) => u
+  // Gerçek API gibi organizasyon adı da döner (orgAd; mobil "kurum" diye gösterir).
+  const disari = ({ sifre, ...u }) => ({ ...u, orgAd: organizasyonlar.find((o) => o.id === u.orgId)?.ad ?? null })
   const durumu = (e) => {
     const an = simdi()
     return an < Date.parse(e.baslangic) ? 'gelecek' : an > Date.parse(e.bitis) ? 'bitti' : 'suruyor'
