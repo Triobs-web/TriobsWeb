@@ -29,6 +29,8 @@
   --cam-parlak: rgba(255, 255, 255, 0.7);  /* vurgulu (daha beyaz) cam */
   --ic-ayrac: rgba(20, 50, 77, 0.12);      /* cam kart içindeki satır ayracı */
   --secili: rgba(255, 255, 255, 0.95);     /* seçili çip / sekme: beyaz dolgu, üstünde --vurgu */
+  --menu-cam: rgba(20, 50, 77, 0.95);      /* yüzen menünün koyu lacivert dolgusu */
+  --menu-uzerinde: rgba(255, 255, 255, 0.14); /* menüde üzerine gelinen sekme */
   --girinti: rgba(20, 50, 77, 0.07);       /* cam üstünde ikincil dolgu (bilgi kutusu, boş durum) */
   --sayfa-cam: rgba(234, 241, 247, 0.92);  /* yan panel ve pencere: bulanık, az saydam (yazı rahat okunsun) */
   --cam-yapiskan: rgba(214, 226, 239, 0.82); /* kayan içeriğin üstünde duran yapışkan çubuk (bulanık) */
@@ -103,6 +105,7 @@
   --kose-buyuk: 26px;     /* büyük kart, form gövdesi */
   --kose-tam: 999px;      /* düğme, çip, etiket: hap */
   --golge: 0 1px 3px rgba(20, 50, 77, 0.1), 0 6px 18px rgba(20, 50, 77, 0.1);   /* yumuşak lacivert gölge */
+  --golge-menu: 0 10px 28px rgba(20, 50, 77, 0.2);    /* yüzen menünün gölgesi */
   --golge-isilti: 0 6px 18px rgba(20, 50, 77, 0.18);  /* birincil düğme ve seçili öğe: yalnız "önemli ya da etkin" olanda */
   --golge-panel: -8px 0 40px rgba(20, 50, 77, 0.2);
   --yari-saydam: rgba(255, 255, 255, 0.35);

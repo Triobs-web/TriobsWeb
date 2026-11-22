@@ -5,6 +5,7 @@
 import { useEffect } from 'react'
 import { useRota, sunumModuMu, sunumAdresi, kartVerAdresi, YONETIM_ADRESI } from './api/useRota.js'
 import { sekmeler, izinliRota, sunumIzinli } from './api/rolMenusu.js'
+import Simge from './components/Simge.jsx'
 import OturumKapisi, { useOturum } from './screens/Giris/OturumKapisi.jsx'
 import PanoEkrani from './screens/Pano/PanoEkrani.jsx'
 import KartVerEkrani from './screens/KartVer/KartVerEkrani.jsx'
@@ -26,6 +27,9 @@ function Sunum() {
   }
   return <SunumEkrani />
 }
+
+// Menü sekmesinin simgesi (mobil alt menüyle aynı simge dili).
+const SEKME_SIMGESI = { pano: 'pano', 'kart-ver': 'kart', kurulum: 'kurulum', rapor: 'rapor', yonetim: 'kisi' }
 
 // Bağlantı görünümünde düğme (menüdeki "Sunum modu ↗" ile aynı sınıf).
 function NavDugmesi({ onClick, children, ...ozellik }) {
@@ -54,21 +58,23 @@ function Uygulama() {
 
   return (
     <div className="uygulama">
-      {/* Telefonda (≤600) menü 4 sütunlu ızgaradır (App.css); API modunda sekme sayısı değişir (görevli 1,
-          organizatör/admin 5): sütun sayısı sekme sayısına eşitlenir, sekmeler tek sırada kalır. Daha geniş
-          ekranda menü flex'tir, bu stil etkisizdir. Eski yolda stil yok (CSS aynen). */}
-      <nav className="uyg-nav" aria-label="Ekranlar"
-        style={apiModu ? { gridTemplateColumns: `repeat(${menu.length}, minmax(0, 1fr))` } : undefined}>
-        {menu.map((s) => (
-          <a
-            key={s.rota}
-            href={s.yol}
-            className={`uyg-nav-bag ${rota === s.rota ? 'uyg-nav-bag--secili' : ''}`}
-            aria-current={rota === s.rota ? 'page' : undefined}
-          >
-            {s.etiket}
-          </a>
-        ))}
+      {/* Menü: yüzen koyu lacivert hap (mobil alt menüyle aynı dil). Geniş ekranda üstte, her sekme simgeli ve
+          yazılı; telefonda (≤600) ekranın altında yüzer, seçili olmayan sekmeler yalnız simgedir (adı aria-label). */}
+      <nav className="uyg-nav" aria-label="Ekranlar">
+        <div className="uyg-menu">
+          {menu.map((s) => (
+            <a
+              key={s.rota}
+              href={s.yol}
+              className={`uyg-nav-bag ${rota === s.rota ? 'uyg-nav-bag--secili' : ''}`}
+              aria-current={rota === s.rota ? 'page' : undefined}
+              aria-label={s.etiket}
+            >
+              <Simge ad={SEKME_SIMGESI[s.rota]} boyut={22} />
+              <span className="uyg-nav-etiket">{s.etiket}</span>
+            </a>
+          ))}
+        </div>
         <span className="uyg-nav-sag">
           {sunumIzinli(rol, apiModu) && etkinlikVar && (
             <a className="uyg-nav-sunum" href={sunumAdresi()} target="_blank" rel="noreferrer"
