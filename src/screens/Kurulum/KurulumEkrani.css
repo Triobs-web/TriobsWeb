@@ -263,3 +263,8 @@
 
 
 .ayar-grup-baslik { margin: var(--aralik-2) 0 0; font-size: 15px; color: var(--metin); font-family: var(--yazi-baslik); font-weight: 600; letter-spacing: -0.3px; line-height: 1.3; }
+
+/* Dokunmatik (≤1024): küçük "×" (kartı çıkar / kaydı sil) düğmesi parmakla basılacak boyda. */
+@media (max-width: 1024px) {
+  .kkal-sil { min-width: 36px; min-height: 36px; display: inline-grid; place-items: center; padding: 0 10px; font-size: var(--punto-kucuk); }
+}
