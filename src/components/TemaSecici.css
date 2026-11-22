@@ -3,9 +3,9 @@
 .tema-secici {
   display: inline-flex;
   padding: 2px;
-  border: 1px solid var(--cizgi);
+  border: 1px solid var(--cam-kenar);
   border-radius: var(--kose-tam);
-  background: var(--yuzey-2);
+  background: var(--cam);
 }
 .tema-secici-dugme {
   font: inherit;
@@ -19,9 +19,9 @@
   cursor: pointer;
 }
 .tema-secici-dugme[aria-pressed="true"] {
-  color: var(--metin);
-  background: var(--yuzey);
-  box-shadow: var(--golge);
+  color: var(--vurgu);
+  background: var(--secili);
+  box-shadow: var(--golge-isilti);
 }
 .tema-secici-dugme:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
 

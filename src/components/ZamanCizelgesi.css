@@ -12,7 +12,7 @@
 }
 .zc-ad { grid-area: ad; display: flex; align-items: center; gap: var(--aralik-1); min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zc-renk { width: 9px; height: 9px; flex: none; border-radius: var(--kose-tam); box-shadow: inset 0 0 0 2px var(--cizgi-koyu); }
-.zc-yol { grid-area: yol; position: relative; height: 10px; background: var(--yuzey-2); border-radius: var(--kose-tam); }
+.zc-yol { grid-area: yol; position: relative; height: 10px; background: var(--ic-ayrac); border-radius: var(--kose-tam); }
 .zc-cubuk { position: absolute; top: 0; bottom: 0; background: var(--metin-2); border-radius: var(--kose-tam); }
 /* sürmekte olan: şu an birlikte → yeşil, sağ ucu açık */
 .zc-cubuk--suruyor { background: var(--birlikte); border-top-right-radius: 0; border-bottom-right-radius: 0; }

@@ -17,7 +17,8 @@ const TEMALAR = Object.entries(temaTokenlari())
 for (const [tema, t] of TEMALAR) {
   test(`${tema}: temel token seti tanımlı`, () => {
     const gerekli = [
-      'zemin', 'zemin-ust', 'yuzey', 'yuzey-2', 'cizgi', 'metin', 'metin-2', 'metin-ters', 'vurgu',
+      // (--cizgi saydam lacivert olduğu için hex okuyucuda görünmez; burada aranmaz.)
+      'zemin', 'zemin-ust', 'yuzey', 'yuzey-2', 'metin', 'metin-2', 'metin-ters', 'vurgu',
       'birlikte', 'birlikte-zemin', 'olumlu', 'olumlu-zemin',
       'uyari', 'uyari-zemin', 'ciddi', 'ciddi-zemin', ...KISI_PALETI,
     ]

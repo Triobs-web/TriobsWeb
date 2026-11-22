@@ -12,7 +12,7 @@
 .yonetim-liste { max-height: 420px; }
 .yonetim-liste > li { flex-shrink: 0; } /* kaydırılan sütunda satırlar ezilmesin (eylem düğmeleri görünür kalsın) */
 .yonetim-satir { cursor: default; flex-wrap: wrap; justify-content: space-between; }
-.yonetim-satir:hover { background: var(--zemin); border-color: var(--cizgi); }
+.yonetim-satir:hover { background: var(--cam); border-color: var(--cizgi); }
 .yonetim-satir-ad { flex: 1 1 12em; overflow-wrap: anywhere; }
 .yonetim-eylemler { display: flex; flex-wrap: wrap; gap: var(--aralik-2); align-items: center; }
 .yonetim-eylemler .kartver-geri, .yonetim-eylemler .kural-sil-onay { min-height: 40px; }

@@ -5,8 +5,9 @@
   width: min(560px, calc(100vw - 2 * var(--aralik-4)));
   display: grid; grid-template-columns: auto 1fr; gap: var(--aralik-2) var(--aralik-3);
   padding: var(--aralik-4); border-radius: var(--kose);
-  background: var(--yuzey); border: 2px solid var(--kural); border-left-width: 8px; box-shadow: var(--golge-panel);
+  background: var(--sayfa-cam); border: 2px solid var(--kural); border-left-width: 8px; box-shadow: var(--golge-panel);
   animation: uyari-gir 0.35s ease-out;
+  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
 }
 @keyframes uyari-gir { from { opacity: 0; transform: translate(-50%, -12px); } }
 @media (prefers-reduced-motion: reduce) { .uyari-pencere { animation: none; } }

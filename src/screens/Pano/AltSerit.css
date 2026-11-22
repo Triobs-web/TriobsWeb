@@ -26,7 +26,7 @@
 .alt-ilerleme-cubuk {
   flex: 1;
   height: 8px;
-  background: var(--yuzey-2);
+  background: var(--ic-ayrac);
   border-radius: var(--kose-tam);
   overflow: hidden;
 }

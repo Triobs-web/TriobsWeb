@@ -15,7 +15,7 @@
   border-radius: var(--kose) var(--kose) 0 0;
   border: 1px solid transparent;
 }
-.uyg-nav-bag:hover { background: var(--yuzey-2); }
+.uyg-nav-bag:hover { background: var(--cam-parlak); }
 .uyg-nav-bag--secili {
   color: var(--metin);
   background: var(--yuzey);

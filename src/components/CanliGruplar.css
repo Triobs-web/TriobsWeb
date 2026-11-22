@@ -6,7 +6,7 @@
 /* Salon: zemin alta doğru koyulaşır (oda hissi); üstte kümeler, altta kenarda boştakiler. */
 .salon {
   border-radius: var(--kose);
-  background: linear-gradient(180deg, transparent, var(--yuzey-2));
+  background: linear-gradient(180deg, transparent, var(--girinti));
   padding: var(--aralik-3) var(--aralik-3) var(--aralik-2);
 }
 
@@ -35,7 +35,7 @@
   display: flex; flex-direction: column; align-items: center;
   padding: var(--aralik-1) var(--aralik-2) var(--aralik-2);
   border-radius: var(--kose);
-  background: radial-gradient(ellipse 50% 22% at 50% 84%, var(--yuzey-2) 0 70%, transparent 72%);
+  background: radial-gradient(ellipse 50% 22% at 50% 84%, var(--girinti) 0 70%, transparent 72%);
 }
 .grup--karma .grup-sahne { background: radial-gradient(ellipse 50% 22% at 50% 84%, var(--birlikte-zemin) 0 70%, transparent 72%); }
 .gruplar:not(.gruplar--sunum) .grup-sahne { cursor: pointer; }
@@ -57,7 +57,7 @@
 }
 .gruplar--sade .figur { width: calc(var(--fig) + 2px); padding: 0; }
 button.figur { cursor: pointer; }
-button.figur:hover, .figur--secili { border-color: var(--vurgu); background: var(--yuzey); }
+button.figur:hover, .figur--secili { border-color: var(--vurgu); background: var(--cam-parlak); }
 .figur--vurgulu { border-color: var(--vurgu); background: var(--vurgu-zemin); }
 .siluet { width: var(--fig); height: calc(var(--fig) * 1.66); display: block; transition: color var(--gecis); }
 .figur-ad {
@@ -90,7 +90,7 @@ button.figur:hover, .figur--secili { border-color: var(--vurgu); background: var
   font: inherit; font-size: 10px; line-height: 1.15; color: var(--metin-2);
   border: 1px solid transparent; border-radius: var(--kose); background: none; padding: 2px 0; cursor: pointer;
 }
-.bosta-kisi:hover { border-color: var(--cizgi-koyu); background: var(--yuzey); }
+.bosta-kisi:hover { border-color: var(--cizgi-koyu); background: var(--cam-parlak); }
 .siluet--bosta { width: 20px; height: 33px; animation: none; opacity: 0.8; }
 .bosta-ad { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bosta-kisi--yalniz { color: var(--uyari); border-color: var(--uyari); background: var(--uyari-zemin); }

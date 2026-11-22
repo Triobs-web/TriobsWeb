@@ -7,10 +7,10 @@
   gap: var(--aralik-5);
   flex-wrap: wrap;
   padding: var(--aralik-3) var(--aralik-4);
-  background: var(--yuzey);
-  border: 1px solid var(--cizgi);
-  border-radius: var(--kose);
-  box-shadow: var(--golge);
+  background: var(--cam);
+  border: 1px solid var(--cam-kenar);
+  border-radius: var(--kose-kart);
+  box-shadow: none;
 }
 
 .us-ad {
@@ -56,8 +56,9 @@
   letter-spacing: 0.02em;
 }
 .alici-rozet--bagli {
-  background: var(--pasif-zemin);
+  background: var(--cam);
   color: var(--metin);
+  border: 1px solid var(--cam-kenar);
 }
 .alici-rozet--yok {
   background: var(--ciddi-zemin);
@@ -70,15 +71,15 @@
   font: inherit;
   cursor: pointer;
   border-radius: var(--kose-tam);
-  border: 1px solid var(--cizgi-koyu);
-  background: var(--yuzey);
+  border: 1px solid var(--cam-kenar);
+  background: var(--cam);
   color: var(--metin);
   padding: 4px var(--aralik-3);
   transition: background var(--gecis);
 }
 .esik-chip { font-size: var(--punto-kucuk); }
 .esik-chip:hover,
-.sifirla-dugme:hover { background: var(--yuzey-2); }
+.sifirla-dugme:hover { background: var(--cam-parlak); }
 
 .sifirla-dugme {
   font-size: var(--punto-kucuk);

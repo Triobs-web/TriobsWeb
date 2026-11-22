@@ -37,8 +37,8 @@
   display: flex;
   flex-direction: column;
   padding: var(--aralik-3) var(--aralik-4);
-  background: var(--yuzey);
-  border: 1px solid var(--cizgi);
+  background: var(--cam);
+  border: 1px solid var(--cam-kenar);
   border-radius: var(--kose);
 }
 .sunum-deger { font-size: clamp(26px, 2.6vw, 48px); font-weight: 800; line-height: 1.1; }
@@ -67,7 +67,7 @@
   padding: var(--aralik-1) var(--aralik-3);
   border: 1px solid var(--cizgi);
   border-radius: var(--kose-tam);
-  background: var(--yuzey-2);
+  background: var(--girinti);
 }
 .sunum-cikis:hover { color: var(--metin); }
 

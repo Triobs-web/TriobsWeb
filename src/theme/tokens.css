@@ -22,13 +22,17 @@
   /* --- Yüzeyler --- */
   --yuzey: #f2f6fa;        /* kartın opak karşılığı: girdi, açılır liste, pencere */
   --yuzey-2: #d5e1ec;      /* girinti, ikincil dolgu */
-  --cizgi: #d7dee5;        /* ince ayırıcı (kartta lacivert %12) */
-  --cizgi-koyu: #b4bfca;   /* belirgin kenarlık (lacivert %28) */
+  --cizgi: rgba(20, 50, 77, 0.12);         /* ince ayırıcı: cam kartın içinde de görünsün diye saydam lacivert */
+  --cizgi-koyu: rgba(20, 50, 77, 0.28);    /* belirgin kenarlık (girdi, açılır liste) */
   --cam: rgba(255, 255, 255, 0.35);        /* cam kart dolgusu */
   --cam-kenar: rgba(255, 255, 255, 0.6);   /* cam kartın kenarı */
   --cam-parlak: rgba(255, 255, 255, 0.7);  /* vurgulu (daha beyaz) cam */
   --ic-ayrac: rgba(20, 50, 77, 0.12);      /* cam kart içindeki satır ayracı */
   --secili: rgba(255, 255, 255, 0.95);     /* seçili çip / sekme: beyaz dolgu, üstünde --vurgu */
+  --girinti: rgba(20, 50, 77, 0.07);       /* cam üstünde ikincil dolgu (bilgi kutusu, boş durum) */
+  --sayfa-cam: rgba(234, 241, 247, 0.92);  /* yan panel ve pencere: bulanık, az saydam (yazı rahat okunsun) */
+  --cam-yapiskan: rgba(214, 226, 239, 0.82); /* kayan içeriğin üstünde duran yapışkan çubuk (bulanık) */
+  --cam-opak: #dae5f1;     /* camın opak karşılığı: yapışkan tablo hücreleri */
 
   /* --- Metin (lacivert) --- */
   --metin: #0f2236;        /* ana metin  (≥7:1) */
@@ -93,11 +97,13 @@
   --aralik-4: 16px;
   --aralik-5: 24px;
   --aralik-6: 32px;
-  --kose-kucuk: 8px;
-  --kose: 12px;
-  --kose-buyuk: 20px;
-  --kose-tam: 999px;
+  --kose-kucuk: 10px;
+  --kose: 16px;           /* girdi, liste satırı */
+  --kose-kart: 22px;      /* cam kart */
+  --kose-buyuk: 26px;     /* büyük kart, form gövdesi */
+  --kose-tam: 999px;      /* düğme, çip, etiket: hap */
   --golge: 0 1px 3px rgba(20, 50, 77, 0.1), 0 6px 18px rgba(20, 50, 77, 0.1);   /* yumuşak lacivert gölge */
+  --golge-isilti: 0 6px 18px rgba(20, 50, 77, 0.18);  /* birincil düğme ve seçili öğe: yalnız "önemli ya da etkin" olanda */
   --golge-panel: -8px 0 40px rgba(20, 50, 77, 0.2);
   --yari-saydam: rgba(255, 255, 255, 0.35);
 
@@ -136,6 +142,9 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
+
+/* Form öğeleri tarayıcının siyahını değil sayfanın lacivert yazı rengini ve yazı tipini kullanır. */
+button, input, select, textarea { font-family: inherit; color: inherit; }
 
 /* Başlıklar Space Grotesk, hafif sıkı harf aralığı. */
 h1, h2, h3 { font-family: var(--yazi-baslik); letter-spacing: -0.025em; }

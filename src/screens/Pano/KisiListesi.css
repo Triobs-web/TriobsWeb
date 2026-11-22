@@ -11,7 +11,8 @@
   flex-direction: column;
   gap: var(--aralik-2);
   padding-bottom: var(--aralik-2);
-  background: var(--yuzey);
+  background: var(--cam-yapiskan);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 .filtre-arama {
   font: inherit;
@@ -19,7 +20,7 @@
   padding: var(--aralik-2) var(--aralik-3);
   border: 1px solid var(--cizgi-koyu);
   border-radius: var(--kose-tam);
-  background: var(--zemin);
+  background: var(--cam);
   color: var(--metin);
 }
 .filtre-arama::placeholder { color: var(--metin-soluk); }
@@ -31,18 +32,19 @@
   font-size: var(--punto-kucuk);
   cursor: pointer;
   padding: 3px var(--aralik-3);
-  border: 1px solid var(--cizgi-koyu);
+  border: 1px solid var(--cam-kenar);
   border-radius: var(--kose-tam);
-  background: var(--zemin);
+  background: var(--cam);
   color: var(--metin-2);
   transition: background var(--gecis), color var(--gecis);
 }
-.filtre-dugme:hover { background: var(--yuzey-2); }
+.filtre-dugme:hover { background: var(--cam-parlak); }
 .filtre-dugme--secili {
-  background: var(--vurgu);
-  border-color: var(--vurgu);
-  color: var(--metin-ters);
+  background: var(--secili);
+  border-color: var(--secili);
+  color: var(--vurgu);
   font-weight: 600;
+  box-shadow: var(--golge-isilti);
 }
 
 .filtre-secimler { display: flex; flex-wrap: wrap; gap: var(--aralik-2) var(--aralik-4); }
@@ -53,7 +55,7 @@
 }
 .filtre-sirala select {
   font: inherit; font-weight: 600; color: var(--metin);
-  background: var(--zemin); border: 1px solid var(--cizgi-koyu); border-radius: var(--kose-kucuk);
+  background: var(--cam); border: 1px solid var(--cizgi-koyu); border-radius: var(--kose-kucuk);
   padding: 2px var(--aralik-2);
 }
 .filtre-sirala select:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 1px; }
@@ -71,7 +73,7 @@
   color: var(--metin-2);
 }
 .kisi-grup-sayi {
-  background: var(--yuzey-2);
+  background: var(--cam-parlak);
   color: var(--metin-2);
   border-radius: var(--kose-tam);
   padding: 0 var(--aralik-2);
@@ -96,7 +98,7 @@
   row-gap: 2px;
   align-items: center;
   padding: var(--aralik-3);
-  background: var(--zemin);
+  background: var(--cam);
   border: 1px solid var(--cizgi);
   border-left: 3px solid var(--cizgi);
   border-radius: var(--kose);
@@ -126,7 +128,7 @@
   border-left-color: var(--birlikte);   /* YEŞİL = şu an birlikte */
 }
 .kisi-satiri[data-durum='away'] {
-  background: var(--yuzey-2);
+  background: var(--girinti);
   border-left-color: var(--pasif);
 }
 .kisi-satiri[data-atanmamis] {
