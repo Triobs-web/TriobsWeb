@@ -1,7 +1,7 @@
 // Sunucunun koyu-zemin kişi paleti (brief §10) → temanın kişi rengi token'ı.
 // Renk kişiyi takip eder: eşleme sabittir, sıraya bakmaz. Dönen değer bir CSS
-// değişkenidir (var(--kisi-*)), böylece açık/koyu temada aynı kişi aynı renk
-// ailesinde kalır ve değer tema değişince kendiliğinden güncellenir.
+// değişkenidir (var(--kisi-*)), böylece aynı kişi her ekranda aynı renk ailesinde
+// kalır ve değer temanın zemininde doğrulanmış tondur.
 // #199e70 özel durum: yeşil yalnız "birlikte" demek olduğundan petrole
 // eşlenir (PLAN B.1 kararının sunucudan-gelen-renk ayağı).
 

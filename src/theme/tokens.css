@@ -1,79 +1,92 @@
 /* ============================================================
-   SICAK KARŞILAMA — token setleri (açık varsayılan + koyu)
-   Krem zemin, pastel vurgular, yuvarlak hatlar. (PLAN Bölüm 1 kararı;
-   Golden Hour / Desert Rose temalarının sıcaklığı temel alındı.)
-   Kurallar (brief §10):
-   - Yeşil YALNIZ "şu an birlikte" demektir (--birlikte).
+   PUS MAVİSİ — mobil uygulamayla aynı görsel dil (22.11.2026; kaynak: saasBridgeMobil
+   docs/tasarim/PUS.md ve lib/tema/). Tek tema vardır ve açıktır: yukarıdan aşağı puslu mavi
+   zemin, beyaz yarı saydam cam kartlar, lacivert yazı, koyu lacivert birincil öğeler.
+   Kurallar:
+   - Açık zeminde beyaz yazı okunmaz: yazılar laciverttir; beyaz yazı yalnız lacivert ya da
+     renkli dolgunun üstündedir (--metin-ters).
+   - Yeşil: "şu an birlikte" ve olumlu bildirim (mobille aynı; --birlikte, --olumlu).
    - Kişi renkleri kimliği tek başına taşımaz; yanında ad + rol şekli olur.
-   - Kişi paleti brief'in koyu paletinin açık zeminde doğrulanmış
-     uyarlamasıdır; #199e70 çıkarıldı (yeşil "birlikte"ye ayrıldı).
-   - Koyu tema (Faz 5): <html data-tema="koyu">; aynı token adları, koyu
-     yüzeyde doğrulanmış değerler. Yazdırma her zaman açık temayla olur.
-   - Tüm değerler kontrast testiyle denetlenir: kontrast.test.js (iki tema)
+   - Kişi paleti bu zeminde yeniden adımlandı (her renk zemin ve kartta ≥3:1, tüm çiftler
+     OKLab ΔE ≥15, yeşile ≥15); #199e70 yine petrole eşlenir.
+   - Tüm değerler kontrast testiyle denetlenir: kontrast.test.js
    ============================================================ */
 
 :root {
-  /* --- Yüzeyler (krem katmanları) --- */
-  --zemin: #f7f2e9;        /* sayfa zemini */
-  --yuzey: #fffdf8;        /* kart / panel */
-  --yuzey-2: #efe7d8;      /* girinti, ikincil dolgu */
-  --cizgi: #e2d8c4;        /* ince ayırıcı */
-  --cizgi-koyu: #cfc2a9;   /* belirgin kenarlık */
+  color-scheme: light;
 
-  /* --- Metin (sıcak kahve tonları) --- */
-  --metin: #3b332c;        /* ana metin  (≥7:1) */
-  --metin-2: #6b6156;      /* ikincil    (≥4.5:1) */
-  --metin-soluk: #92897c;  /* ipucu; yalnız büyük punto */
-  --metin-ters: #fffdf8;   /* koyu dolgu üstü metin */
+  /* --- Zemin: yukarıdan aşağı --zemin-ust → --zemin (body::before; ışık lekesi, parlama yok) --- */
+  --zemin: #c6d7ea;        /* geçişin altı ve düz zemin */
+  --zemin-ust: #b4c7db;    /* geçişin üstü */
 
-  /* --- Vurgu (etkileşim: düğme, bağlantı, seçim) --- */
-  --vurgu: #9a6512;
-  --vurgu-zemin: #f5e8cf;
+  /* --- Yüzeyler --- */
+  --yuzey: #f2f6fa;        /* kartın opak karşılığı: girdi, açılır liste, pencere */
+  --yuzey-2: #d5e1ec;      /* girinti, ikincil dolgu */
+  --cizgi: #d7dee5;        /* ince ayırıcı (kartta lacivert %12) */
+  --cizgi-koyu: #b4bfca;   /* belirgin kenarlık (lacivert %28) */
+  --cam: rgba(255, 255, 255, 0.35);        /* cam kart dolgusu */
+  --cam-kenar: rgba(255, 255, 255, 0.6);   /* cam kartın kenarı */
+  --cam-parlak: rgba(255, 255, 255, 0.7);  /* vurgulu (daha beyaz) cam */
+  --ic-ayrac: rgba(20, 50, 77, 0.12);      /* cam kart içindeki satır ayracı */
+  --secili: rgba(255, 255, 255, 0.95);     /* seçili çip / sekme: beyaz dolgu, üstünde --vurgu */
+
+  /* --- Metin (lacivert) --- */
+  --metin: #0f2236;        /* ana metin  (≥7:1) */
+  --metin-2: #3a536c;      /* ikincil    (≥4.5:1) */
+  --metin-soluk: #42576d;  /* ipucu */
+  --metin-ters: #ffffff;   /* lacivert ya da renkli dolgu üstü metin */
+
+  /* --- Vurgu (koyu lacivert: birincil düğme, menü çerçevesi, seçim) --- */
+  --vurgu: #14324d;
+  --vurgu-basili: #24496b;
+  --vurgu-zemin: #d3dbe2;
 
   /* --- Durumlar: her zaman ikon + yazı ile birlikte kullanılır --- */
-  --birlikte: #1b7a4e;         /* YEŞİL = yalnız "şu an birlikte" */
-  --birlikte-zemin: #e0f2e4;
-  --olumlu: #856000;           /* anlaşma/olumlu: altın (yeşil DEĞİL) */
-  --olumlu-zemin: #f6ead0;
-  --uyari: #b4470e;            /* yalnız kaldı vb. */
-  --uyari-zemin: #fbe6d9;
-  --ciddi: #b02a25;            /* kart kayboldu, alıcı yok */
-  --ciddi-zemin: #f9e2e0;
-  --pasif: #6d675e;            /* görünmüyor/boşta gri */
-  --pasif-zemin: #eeeae1;
+  --birlikte: #0b5e3f;         /* YEŞİL = "şu an birlikte" */
+  --birlikte-zemin: #c8dbd8;
+  --olumlu: #0b5e3f;           /* anlaşma / olumlu bildirim: mobildeki gibi yeşil */
+  --olumlu-zemin: #c8dbd8;
+  --uyari: #6e4604;            /* amber: yalnız kaldı vb. */
+  --uyari-zemin: #e0ddd8;
+  --ciddi: #a3263d;            /* kart kayboldu, alıcı yok, yıkıcı eylem */
+  --ciddi-zemin: #e7d9e0;
+  --pasif: #4f6276;            /* görünmüyor / boşta */
+  --pasif-zemin: #dbe1e8;
+  --yildiz: #0f2236;           /* yatırımcı yıldızları: mobildeki gibi adın rengiyle (yeşil değil) */
 
-  /* --- Görüşme süresi (Pano siluetleri): ısınan ölçek, Şevval kararı 2026-10-06. Her zaman yazılı süre +
-     açıklamayla birlikte; açılır uyarılar kendi çerçevesiyle gelir (bu renklerle karışmaz). --- */
-  --sure-1: #7a7369;           /* 1–5 dk: gri */
-  --sure-5: #2a7fd0;           /* 5–10 dk: mavi (Şevval 06.10.2026: gri-mavi-turuncu-kırmızı) */
-  --sure-10: #d2621a;          /* 10–20 dk: turuncu */
-  --sure-20: #c42d28;          /* 20 dk+: kırmızı */
+  /* --- Görüşme süresi (salon figürleri): gri → mavi → turuncu → pembe. Her zaman yazılı süre +
+     açıklamayla birlikte. --- */
+  --sure-1: #8496ab;           /* 1–5 dk */
+  --sure-5: #2a84c4;           /* 5–10 dk */
+  --sure-10: #cf7425;          /* 10–20 dk */
+  --sure-20: #d23f64;          /* 20 dk+ */
 
-  /* --- Uyarı kuralı (organizatörün kuralı; açılır pencere): süre renkleriyle ve uyarılarla karışmayan lacivert --- */
-  --kural: #2b5797;
-  --kural-zemin: #e3ebf7;
+  /* --- Uyarı kuralı (organizatörün kuralı; açılır pencere) --- */
+  --kural: #1b5299;
+  --kural-zemin: #d4dfec;
 
-  /* --- Kişi paleti (Faz 5: dataviz doğrulayıcısıyla yeniden adımlandı; sıra sunucu paletiyle eş)
-         Açık yüzeyde: her renk ≥3:1; normal görüşte tüm çiftler OKLab ΔE ≥15;
-         renk körlüğünde (protan/deutan) sıra komşuları ≥8. kontrast.test.js denetler. --- */
-  --kisi-mavi: #1245af;
-  --kisi-turuncu: #854412;
-  --kisi-hardal: #968403;
-  --kisi-pembe: #920f6d;
-  --kisi-mor: #895cd2;
-  --kisi-mercan: #cc646f;
-  --kisi-petrol: #248fb2; /* sunucudan #199e70 gelirse buna eşlenir */
-  --kisi-gri: #302f2e;
+  /* --- Kişi paleti (sıra sunucu paletiyle eş). Zemin ve kartta her renk ≥3:1; normal görüşte tüm
+         çiftler OKLab ΔE ≥15; renk körlüğünde (protan/deutan) sıra komşuları ≥8. kontrast.test.js denetler. --- */
+  --kisi-mavi: #040d93;
+  --kisi-turuncu: #692700;
+  --kisi-hardal: #8a7504;
+  --kisi-pembe: #9c0281;
+  --kisi-mor: #874eff;
+  --kisi-mercan: #e61b1d;
+  --kisi-petrol: #03709e; /* sunucudan #199e70 gelirse buna eşlenir */
+  --kisi-gri: #0e1216;
 
-  /* --- Yazı (çevrimdışı kural: yalnız sistem fontları) --- */
-  --yazi: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* --- Yazı: gövde Inter, başlık ve rakamlar Space Grotesk. İkisi de pakete gömülüdür
+         (@fontsource-variable; main.jsx): etkinlik yerinde internet olmayabilir. --- */
+  --yazi: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --yazi-baslik: "Space Grotesk Variable", "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --punto-kucuk: 13px;
   --punto: 15px;
   --punto-orta: 17px;
   --punto-buyuk: 22px;
   --punto-dev: 30px;      /* 2–3 metreden okunacak değerler */
 
-  /* --- Boşluk ve biçim (yuvarlak hatlar) --- */
+  /* --- Boşluk ve biçim --- */
   --aralik-1: 4px;
   --aralik-2: 8px;
   --aralik-3: 12px;
@@ -84,71 +97,13 @@
   --kose: 12px;
   --kose-buyuk: 20px;
   --kose-tam: 999px;
-  --golge: 0 1px 3px rgba(59, 51, 44, 0.08), 0 4px 16px rgba(59, 51, 44, 0.06);
-  --golge-panel: -8px 0 24px rgba(59, 51, 44, 0.12);
+  --golge: 0 1px 3px rgba(20, 50, 77, 0.1), 0 6px 18px rgba(20, 50, 77, 0.1);   /* yumuşak lacivert gölge */
+  --golge-panel: -8px 0 40px rgba(20, 50, 77, 0.2);
   --yari-saydam: rgba(255, 255, 255, 0.35);
 
   /* --- Sakin hareket (brief: zıplama yok, yumuşak geçiş) --- */
   --gecis: 300ms ease;
   --gecis-yavas: 600ms ease;
-}
-
-/* ============================================================
-   KOYU TEMA — salonda / laptopta uzun süre açık kalan ekran (brief §10).
-   Sıcak koyu kahve yüzeyler; yeşil yine yalnız "birlikte".
-   Yalnız ekranda: yazdırma/PDF her zaman açık temayla basılır.
-   ============================================================ */
-@media screen {
-  :root[data-tema="koyu"] {
-    color-scheme: dark;
-
-    --zemin: #181614;
-    --yuzey: #221f1b;
-    --yuzey-2: #2c2823;
-    --cizgi: #3a342d;
-    --cizgi-koyu: #51493f;
-
-    --metin: #f2ebe0;
-    --metin-2: #c5b9a8;
-    --metin-soluk: #968b7c;
-    --metin-ters: #181614;
-
-    --vurgu: #e2a852;
-    --vurgu-zemin: #3b2f1c;
-
-    --birlikte: #4cc38a;
-    --birlikte-zemin: #16301f;
-    --olumlu: #dcb54a;
-    --olumlu-zemin: #352b12;
-    --uyari: #f08c52;
-    --uyari-zemin: #3d2316;
-    --ciddi: #f2726a;
-    --ciddi-zemin: #3f1c1a;
-    --pasif: #a69c8f;
-    --pasif-zemin: #2d2925;
-
-    --sure-1: #b3aa9d;
-    --sure-5: #5fa4e6;
-    --sure-10: #f38d45;
-    --sure-20: #f2675f;
-    --kural: #7fa8ea;
-    --kural-zemin: #1b2638;
-
-    /* Kişi paleti koyu yüzeyde: her renk ≥3:1; normal görüşte tüm çiftler ΔE ≥15;
-       renk körlüğünde sıra komşuları ≥8. */
-    --kisi-mavi: #3f65ee;
-    --kisi-turuncu: #d8772c;
-    --kisi-hardal: #827205;
-    --kisi-pembe: #a15b88;
-    --kisi-mor: #ad74ee;
-    --kisi-mercan: #ea2052;
-    --kisi-petrol: #3397be;
-    --kisi-gri: #c2aea5;
-
-    --golge: 0 1px 3px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.3);
-    --golge-panel: -8px 0 24px rgba(0, 0, 0, 0.5);
-    --yari-saydam: rgba(0, 0, 0, 0.25);
-  }
 }
 
 /* --- Kırılma noktaları (tek yerde; bileşen CSS'leri bu değerleri kullanır) ---
@@ -159,11 +114,22 @@
 /* --- Temel --- */
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Zemin: sayfa kayarken yerinde duran puslu mavi geçiş. background-attachment: fixed iOS'ta
+   güvenilir olmadığı için sabit bir katmanla çizilir; body'nin kendi dolgusu yoktur. */
+html { background: var(--zemin); }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, var(--zemin-ust) 5%, var(--zemin) 85%);
+}
+@media print { body::before { display: none; } }
+
 body {
   margin: 0;
   /* Çentikli telefonlarda içerik güvenli alanda kalsın (viewport-fit=cover) */
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: var(--zemin);
   color: var(--metin);
   font-family: var(--yazi);
   font-size: var(--punto);
@@ -171,8 +137,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Sayı sütunları titremesin (saat, süre) */
-.sayi { font-variant-numeric: tabular-nums; }
+/* Başlıklar Space Grotesk, hafif sıkı harf aralığı. */
+h1, h2, h3 { font-family: var(--yazi-baslik); letter-spacing: -0.025em; }
+
+/* Rakamlar Space Grotesk ve eşit genişlikli: sayı sütunları titremesin (saat, süre) */
+.sayi { font-family: var(--yazi-baslik); font-variant-numeric: tabular-nums; }
 
 /* Yalnız ekran okuyucu için metin (görsel olarak gizli). */
 .gorunmez {

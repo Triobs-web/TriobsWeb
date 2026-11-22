@@ -4,9 +4,7 @@
 // role göre (rolMenusu): görevli yalnız Kart Ver'i görür ve açabilir. API modu kapalıyken bugünkü gibi.
 import { useEffect } from 'react'
 import { useRota, sunumModuMu, sunumAdresi, kartVerAdresi, YONETIM_ADRESI } from './api/useRota.js'
-import { useTema } from './api/useTema.js'
 import { sekmeler, izinliRota, sunumIzinli } from './api/rolMenusu.js'
-import TemaSecici from './components/TemaSecici.jsx'
 import OturumKapisi, { useOturum } from './screens/Giris/OturumKapisi.jsx'
 import PanoEkrani from './screens/Pano/PanoEkrani.jsx'
 import KartVerEkrani from './screens/KartVer/KartVerEkrani.jsx'
@@ -39,7 +37,6 @@ function NavDugmesi({ onClick, children, ...ozellik }) {
 
 function Uygulama() {
   const hamRota = useRota()
-  const [tema, setTema] = useTema()
   const oturum = useOturum() // API modu kapalıyken null
   const apiModu = oturum !== null
   const rol = oturum?.kullanici?.rol ?? null
@@ -86,7 +83,6 @@ function Uygulama() {
                 title={oturum.kullanici?.eposta}>Çıkış</NavDugmesi>
             </>
           )}
-          <TemaSecici tema={tema} onDegis={setTema} />
         </span>
       </nav>
       {rota === 'kart-ver' && <KartVerEkrani />}

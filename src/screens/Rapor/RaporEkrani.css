@@ -138,7 +138,7 @@
 .rp-tamam--notr { color: var(--metin-2); font-weight: 400; }
 .rp-ok { color: var(--metin-soluk); }
 .rp-etiket { margin-left: auto; font-size: 12px; color: var(--kural); background: var(--kural-zemin); border-radius: var(--kose-tam); padding: 1px 8px; }
-.rp-yildiz { color: var(--olumlu); font-size: 12px; letter-spacing: -1px; }
+.rp-yildiz { color: var(--yildiz); font-size: 12px; letter-spacing: -1px; }
 
 .rp-eslesmeler { list-style: none; margin: 0; padding: 0; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--kose); }
 .rp-eslesmeler li { display: grid; grid-template-columns: 2rem minmax(0, 1.6fr) minmax(80px, 1fr) 8.5rem 6.5rem; align-items: center;

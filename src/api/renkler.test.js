@@ -1,6 +1,6 @@
 // Sunucu, kişilere brief §10'daki KOYU paletten renk atar. Arayüzde bu renkler
 // temanın kişi rengi token'larına eşlenir; böylece "renk kişiyi takip eder"
-// kuralı bozulmadan her iki temada da doğrulanmış tonla görünür.
+// kuralı bozulmadan temanın zemininde doğrulanmış tonla görünür.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { sunucuRengi, PALET, KISI_RENK_ADLARI } from './renkler.js'
@@ -29,10 +29,7 @@ test('bilinmeyen renk olduğu gibi geçer (kişiye özel renk)', () => {
   assert.equal(sunucuRengi('#123456'), '#123456')
 })
 
-test('her kişi rengi token\'ı iki temada da tanımlı (kayma kilidi)', () => {
-  const { acik, koyu } = temaTokenlari()
-  for (const ad of KISI_RENK_ADLARI) {
-    assert.ok(acik[`kisi-${ad}`], `açık: --kisi-${ad} eksik`)
-    assert.ok(koyu[`kisi-${ad}`] && koyu[`kisi-${ad}`] !== acik[`kisi-${ad}`], `koyu: --kisi-${ad} ayrı adımlanmamış`)
-  }
+test('her kişi rengi token\'ı temada tanımlı (kayma kilidi)', () => {
+  const { acik } = temaTokenlari()
+  for (const ad of KISI_RENK_ADLARI) assert.ok(acik[`kisi-${ad}`], `--kisi-${ad} eksik`)
 })

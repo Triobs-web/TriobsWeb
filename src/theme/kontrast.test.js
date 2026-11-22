@@ -1,9 +1,9 @@
-// tokens.css sözleşme testi — iki tema (açık varsayılan, koyu) ayrı ayrı:
+// tokens.css sözleşme testi (tek tema: Pus Mavisi, açık):
 // WCAG kontrastı, durum renkleri ve kişi paletinin ayırt edilebilirliği.
 // Kişi paleti dataviz doğrulayıcısının ölçütleriyle denetlenir (Faz 5):
 // normal görüşte TÜM çiftler OKLab ΔE ≥15; renk körlüğünde (protan/deutan)
 // sunucu sırasındaki komşular ≥8; her renk yüzeyde ≥3:1; kroma ≥0.10.
-// Yeşil yalnız "birlikte" durumunun rengi.
+// Yeşil "birlikte" ve olumlu bildirimin rengidir (mobille aynı); kişi paletinde yeşil yoktur.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { temaTokenlari } from './tokenOku.js'
@@ -17,7 +17,7 @@ const TEMALAR = Object.entries(temaTokenlari())
 for (const [tema, t] of TEMALAR) {
   test(`${tema}: temel token seti tanımlı`, () => {
     const gerekli = [
-      'zemin', 'yuzey', 'yuzey-2', 'cizgi', 'metin', 'metin-2', 'metin-ters', 'vurgu',
+      'zemin', 'zemin-ust', 'yuzey', 'yuzey-2', 'cizgi', 'metin', 'metin-2', 'metin-ters', 'vurgu',
       'birlikte', 'birlikte-zemin', 'olumlu', 'olumlu-zemin',
       'uyari', 'uyari-zemin', 'ciddi', 'ciddi-zemin', ...KISI_PALETI,
     ]
@@ -25,7 +25,8 @@ for (const [tema, t] of TEMALAR) {
   })
 
   test(`${tema}: metin renkleri zeminde okunur (WCAG)`, () => {
-    for (const yzy of ['zemin', 'yuzey', 'yuzey-2']) {
+    // Zemin geçişinin en koyu yeri (--zemin-ust) dahil.
+    for (const yzy of ['zemin', 'zemin-ust', 'yuzey', 'yuzey-2']) {
       assert.ok(kontrast(t.metin, t[yzy]) >= 7, `metin/${yzy}: ${kontrast(t.metin, t[yzy]).toFixed(2)} < 7`)
       assert.ok(kontrast(t['metin-2'], t[yzy]) >= 4.5, `metin-2/${yzy}: ${kontrast(t['metin-2'], t[yzy]).toFixed(2)} < 4.5`)
     }

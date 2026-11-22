@@ -1,5 +1,5 @@
-// Testler için: tokens.css'teki iki temanın hex token'larını ayrı ayrı okur.
-// Açık = ilk :root bloğu; koyu = :root[data-tema="koyu"] bloğu (açık üstüne yazılır).
+// Testler için: tokens.css'teki temanın hex token'larını okur. Tek tema vardır (Pus Mavisi, açık);
+// dönen nesne tema adıyla anahtarlıdır ki testler ileride eklenecek bir temayı da aynı döngüyle denetlesin.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -13,8 +13,5 @@ function blokTokenlari(blok) {
 
 export function temaTokenlari() {
   const css = readFileSync(cssYolu, 'utf8')
-  const acik = blokTokenlari(css.match(/:root\s*\{([^}]*)\}/)[1])
-  const koyuBlok = css.match(/:root\[data-tema="koyu"\]\s*\{([^}]*)\}/)
-  const koyu = { ...acik, ...blokTokenlari(koyuBlok ? koyuBlok[1] : '') }
-  return { acik, koyu }
+  return { acik: blokTokenlari(css.match(/:root\s*\{([^}]*)\}/)[1]) }
 }

@@ -3,17 +3,15 @@
 // isimsiz. Araç çubuğu köşede sakin durur, üzerine gelince belirir.
 import { useState } from 'react'
 import { usePano } from '../../api/usePano.js'
-import { useTema } from '../../api/useTema.js'
 import { ozetKutulari, veriCanli, beklemeMetni } from '../../api/durum.js'
 import { isimsizMi, sunumAdresi, SUNUMDAN_CIKIS } from '../../api/useRota.js'
 import CanliGruplar from '../../components/CanliGruplar.jsx'
 import HataBantlari from '../../components/HataBantlari.jsx'
-import TemaSecici from '../../components/TemaSecici.jsx'
+import '../../components/TemaSecici.css'
 import './SunumEkrani.css'
 
 export default function SunumEkrani() {
   const { durum, baglandi, hata } = usePano()
-  const [tema, setTema] = useTema()
   const [isimsiz, setIsimsiz] = useState(() => isimsizMi(window.location.search))
 
   // Seçim adreste durur: salon ekranı yenilense de aynı görünüm gelir.
@@ -32,7 +30,6 @@ export default function SunumEkrani() {
           </button>
         ))}
       </div>
-      <TemaSecici tema={tema} onDegis={setTema} />
       <a className="sunum-cikis" href={SUNUMDAN_CIKIS}>Sunumdan çık</a>
     </div>
   )

@@ -117,7 +117,7 @@
   font: inherit; font-size: var(--punto-dev); cursor: pointer; line-height: 1;
   background: none; border: none; color: var(--metin-soluk); padding: 0 var(--aralik-1); /* boş yıldız ≥3:1 */
 }
-.kisisec-yildiz--dolu { color: var(--olumlu); }
+.kisisec-yildiz--dolu { color: var(--yildiz); }
 
 .kisisec-form-dugmeler { display: flex; gap: var(--aralik-3); justify-content: flex-end; margin-top: var(--aralik-2); }
 

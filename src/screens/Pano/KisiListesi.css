@@ -166,7 +166,7 @@
 }
 .kisi-ad strong { font-weight: 600; }
 .kisi-ad-kisi { color: var(--metin-2); font-weight: 400; }
-.kisi-yildiz { color: var(--olumlu); white-space: nowrap; }
+.kisi-yildiz { color: var(--yildiz); white-space: nowrap; }
 
 .kisi-durum {
   grid-area: durum;

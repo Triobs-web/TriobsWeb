@@ -1,4 +1,5 @@
-/* Tema seçici: küçük, sakin iki düğme. Yalnız token. */
+/* İki düğmeli seçici (Sunum: İsimli / İsimsiz): küçük, sakin. Yalnız token.
+   Sınıf adı eski açık/koyu tema seçicisinden kalmadır (koyu tema 22.11.2026'da kaldırıldı). */
 .tema-secici {
   display: inline-flex;
   padding: 2px;
