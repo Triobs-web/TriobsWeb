@@ -10,6 +10,7 @@ import { useKartlar } from '../../api/useKartlar.js'
 import { useKalici } from '../../api/useKalici.js'
 import HataBantlari from '../../components/HataBantlari.jsx'
 import EsikAyari from './EsikAyari.jsx'
+import KartBasligi from '../../components/KartBasligi.jsx'
 import CiftTablosu from './CiftTablosu.jsx'
 import SinyalGrafigi from './SinyalGrafigi.jsx'
 import PerspektifSecici from './PerspektifSecici.jsx'
@@ -53,23 +54,24 @@ export default function KurulumEkrani() {
         <p className="kurulum-alt">Teknik ekran — eşik ayarı, sinyaller ve kart sağlığı. Etkinlik öncesi kullanılır.</p>
       </header>
 
-      {/* Eşik ve canlı sinyal tek, tam genişlikte panelde: kaydırınca eşik çizgisi hemen altında hareket eder. */}
-      <section className="kurulum-kutu kurulum-sinyal" ref={sinyalRef} aria-labelledby="k-grafik" data-test="kutu-grafik">
-        <div className="kurulum-sinyal-bas">
-          <h2 id="k-grafik" className="kurulum-baslik">Eşik ve canlı sinyal (son {durum.chartSeconds} sn)</h2>
-          <p className="kurulum-tazeleme" data-test="kurulum-tazeleme">Canlı · saniyede iki kez</p>
-          {document.fullscreenEnabled && (
-            <button type="button" className="kartver-geri grafik-dugme" onClick={tamEkranDegistir} data-test="grafik-tam-ekran">
-              {tamEkran ? 'Tam ekrandan çık' : 'Tam ekran'}
-            </button>
-          )}
-        </div>
-        <div className="kurulum-sinyal-esik" data-test="kutu-esik">
+      {/* Eşik ve canlı sinyal ayrı cam kartlar (mobildeki Kurulum gibi), geniş ekranda yan yana: kaydırınca grafikteki
+          eşik çizgisi hemen hareket eder. Tam ekran ikisini birlikte gösterir. */}
+      <section className="kurulum-sinyal" ref={sinyalRef} data-test="kutu-grafik">
+        <div className="kurulum-kutu kurulum-esik-kart" data-test="kutu-esik">
           <EsikAyari esik={durum.threshold} signals={durum.signals} onGonder={(v) => baglanti.esikGonder(v)} onTaslak={setTaslakEsik} />
         </div>
-        <PerspektifSecici signals={durum.signals} people={durum.people} secili={perspektif} onSec={setPerspektif} />
-        <SinyalGrafigi history={durum.history} people={durum.people} signals={durum.signals} esik={taslakEsik ?? durum.threshold}
-          pencere={durum.chartSeconds} kisiId={perspektif} tamEkran={tamEkran} />
+        <div className="kurulum-kutu kurulum-grafik-kart" aria-labelledby="k-grafik">
+          <KartBasligi id="k-grafik" simge="sinyal" baslik="Canlı sinyal"
+            aciklama={<>Çiftlerin son {durum.chartSeconds} saniyesi. <span data-test="kurulum-tazeleme">Canlı · saniyede iki kez</span></>}
+            sag={document.fullscreenEnabled && (
+              <button type="button" className="kartver-geri grafik-dugme" onClick={tamEkranDegistir} data-test="grafik-tam-ekran">
+                {tamEkran ? 'Tam ekrandan çık' : 'Tam ekran'}
+              </button>
+            )} />
+          <PerspektifSecici signals={durum.signals} people={durum.people} secili={perspektif} onSec={setPerspektif} />
+          <SinyalGrafigi history={durum.history} people={durum.people} signals={durum.signals} esik={taslakEsik ?? durum.threshold}
+            pencere={durum.chartSeconds} kisiId={perspektif} tamEkran={tamEkran} />
+        </div>
       </section>
 
       <div className="kurulum-govde">

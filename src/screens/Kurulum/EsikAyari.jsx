@@ -1,9 +1,15 @@
-// Eşik kaydırıcısı (brief §8): -95…-35 dBm. Görünüm mobildeki eşik bölümüyle aynı: altı açık yay göstergenin içinde
-// büyük değer (yay eşik sıkılaştıkça dolar), yanında eşiğin üstündeki çift sayısı; altında − / kaydırıcı / +.
+// Eşik kaydırıcısı (brief §8): -95…-35 dBm. Görünüm mobildeki eşik kartıyla aynı (22.11.2026): kart başlığı ve
+// açıklaması, ortada yay gösterge — içinde büyük değer ve "N çift üstünde" (yay eşik sıkılaştıkça dolar);
+// altında − / kaydırıcı / + ve uçlarda "gevşek" / "sıkı".
 // Sürüklerken gönderilmez; bırakınca ~250 ms sonra tek istek. Hata olursa sunucudaki değere döner.
 import { useEffect, useRef, useState } from 'react'
 import { ESIK_ALT, ESIK_UST, esikSinirla, gecikmeliGonderici, esikUstuCiftSayisi } from '../../api/esik.js'
 import YayGosterge from '../../components/YayGosterge.jsx'
+import KartBasligi from '../../components/KartBasligi.jsx'
+import Simge from '../../components/Simge.jsx'
+
+// dBm yazısı: gerçek eksi işaretiyle (−72).
+const dbm = (v) => String(v).replace('-', '−')
 
 // onTaslak: sürüklenen değer (ya da null) — grafik eşik çizgisini anında taşısın diye.
 export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
@@ -54,28 +60,27 @@ export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
 
   return (
     <div className="esik">
-      <div className="esik-ust">
-        <YayGosterge boyut={168} oran={oran}>
-          <p className="esik-deger" aria-live="polite">
-            <span className="sayi" data-test="esik-deger">{gosterilen}</span>
-            <span className="esik-birim">dBm</span>
-          </p>
+      <KartBasligi simge="kurulum" baslik="Eşik" aciklama={'Bundan güçlü sinyal veren iki kart "yan yana" sayılır.'} />
+
+      <div className="esik-gosterge">
+        <YayGosterge boyut={200} oran={oran}>
+          <div>
+            <p className="esik-deger" aria-live="polite">
+              <span className="sayi" data-test="esik-deger">{dbm(gosterilen)}</span>
+              <span className="esik-birim">dBm</span>
+            </p>
+            <p className="esik-baglam"><span className="sayi" data-test="esik-ustu">{ustte}</span> çift üstünde</p>
+          </div>
         </YayGosterge>
-        <div className="esik-yan">
-          <span className="esik-kicker">Eşik</span>
-          <p className="esik-baglam">
-            Şu an <strong><span className="sayi" data-test="esik-ustu">{ustte}</span> çift</strong> eşiğin üstünde.
-          </p>
-        </div>
       </div>
 
       <div className="esik-kaydirici" style={{ '--oran': `${Math.round(oran * 1000) / 10}%` }}>
-        <button type="button" className="kartver-geri esik-adim" aria-label="Eşiği 1 dBm düşür"
-          disabled={gosterilen <= ESIK_ALT} onClick={() => birak(gosterilen - 1)} data-test="esik-eksi">−1</button>
+        <button type="button" className="kartver-geri esik-adim" aria-label="Eşiği bir azalt"
+          disabled={gosterilen <= ESIK_ALT} onClick={() => birak(gosterilen - 1)} data-test="esik-eksi"><Simge ad="eksi" /></button>
         <input
           type="range" min={ESIK_ALT} max={ESIK_UST} step={1}
           value={gosterilen}
-          aria-label="Eşik (dBm)" aria-valuetext={`${gosterilen} dBm`}
+          aria-label="Eşik (dBm)" aria-valuetext={`${dbm(gosterilen)} dBm`}
           onChange={(e) => kaydir(e.target.value)}
           onPointerUp={(e) => birak(e.currentTarget.value)}
           onKeyUp={(e) => birak(e.currentTarget.value)}
@@ -83,18 +88,18 @@ export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
           onBlur={(e) => birak(e.currentTarget.value)}
           data-test="esik-kaydirici"
         />
-        <button type="button" className="kartver-geri esik-adim" aria-label="Eşiği 1 dBm yükselt"
-          disabled={gosterilen >= ESIK_UST} onClick={() => birak(gosterilen + 1)} data-test="esik-arti">+1</button>
+        <button type="button" className="kartver-geri esik-adim" aria-label="Eşiği bir artır"
+          disabled={gosterilen >= ESIK_UST} onClick={() => birak(gosterilen + 1)} data-test="esik-arti"><Simge ad="arti" /></button>
       </div>
-      <div className="esik-olcek" aria-hidden="true">
-        <span>{ESIK_ALT} · gevşek: uzaktakiler de yakın sayılır</span>
-        <span>sıkı: yalnız çok yakındakiler · {ESIK_UST}</span>
+      <div className="esik-olcek sayi" aria-hidden="true">
+        <span>{dbm(ESIK_ALT)} · gevşek</span>
+        <span>sıkı · {dbm(ESIK_UST)}</span>
       </div>
 
       <p className={`esik-kayit esik-kayit--${kayit}`} role="status" data-test="esik-kayit">
         {kayit === 'kaydediliyor' && 'Kaydediliyor…'}
         {kayit === 'kaydedildi' && '✓ Kaydedildi — pano ve eşleşmeler yeni eşikle çalışıyor.'}
-        {kayit === 'hata' && `⚠ Kaydedilemedi — eşik ${esik} dBm olarak kaldı. Tekrar deneyin.`}
+        {kayit === 'hata' && `⚠ Kaydedilemedi — eşik ${dbm(esik)} dBm olarak kaldı. Tekrar deneyin.`}
       </p>
     </div>
   )

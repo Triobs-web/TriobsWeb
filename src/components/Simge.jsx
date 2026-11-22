@@ -18,14 +18,17 @@ const CIZIMLER = {
       <circle cx="12" cy="11.4" r="1.7" />
     </>
   ) },
-  // Kurulum: iki ayar sürgüsü.
+  // Kurulum: iki ayar sürgüsü (mobildeki "ayar" simgesi).
   kurulum: { govde: (
     <>
-      <path d="M4 8h7.5M16.5 8H20M4 16h3.5M12.5 16H20" />
-      <circle cx="14" cy="8" r="2.5" />
-      <circle cx="10" cy="16" r="2.5" />
+      <path d="M4 8h7M17 8h3M4 16h3M13 16h7" />
+      <circle cx="14" cy="8" r="2.6" />
+      <circle cx="10" cy="16" r="2.6" />
     </>
   ) },
+  eksi: { kalinlik: 2.2, govde: <path d="M6 12h12" /> },
+  arti: { kalinlik: 2.2, govde: <path d="M12 6v12M6 12h12" /> },
+  sinyal: { govde: <path d="M3 13h3.5l2.5-6 4 11 3-7.5 1.5 2.5H21" /> },
   salon: { govde: (
     <>
       <circle cx="9" cy="12" r="5" />
