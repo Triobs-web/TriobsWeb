@@ -1,13 +1,13 @@
-/* Sunum modu — salon ekranı. Tek ekran, kaydırma yok; 2–3 metreden okunur. Yalnız token. */
+/* Sunum modu — salon ekranı. 2–3 metreden okunur. Yalnız token. İçerik ekrana sığarsa tek ekrandır (alt şerit en
+   altta); kalabalıkta sığmazsa sayfa uzar ve kayar — alt şerit figürlerin üstüne binmez. */
 .sunum {
   position: relative;
-  height: 100vh;
-  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   gap: var(--aralik-4);
   padding: var(--aralik-5) var(--aralik-6);
-  overflow: hidden;
   transition: opacity var(--gecis);
 }
 .sunum--bos { align-items: center; justify-content: center; }
@@ -22,7 +22,7 @@
 }
 .sunum-ad { margin: 0; font-size: clamp(28px, 3.2vw, 56px); line-height: 1.1; }
 .sunum-alt { margin: var(--aralik-1) 0 0; color: var(--metin-2); font-size: clamp(16px, 1.4vw, 24px); }
-.sunum-saat { font-size: clamp(40px, 5vw, 88px); font-weight: 800; line-height: 1; }
+.sunum-saat { font-size: clamp(40px, 5vw, 88px); font-weight: 600; line-height: 1; letter-spacing: -1px; }
 
 .sunum-alt-serit { display: flex; flex-direction: column; gap: var(--aralik-2); }
 .sunum-kutular {
@@ -39,10 +39,11 @@
   padding: var(--aralik-3) var(--aralik-4);
   background: var(--cam);
   border: 1px solid var(--cam-kenar);
-  border-radius: var(--kose);
+  border-radius: var(--kose-kart);
 }
-.sunum-deger { font-size: clamp(26px, 2.6vw, 48px); font-weight: 800; line-height: 1.1; }
+.sunum-deger { font-size: clamp(26px, 2.6vw, 48px); font-weight: 600; line-height: 1.1; letter-spacing: -1px; white-space: nowrap; }
 .sunum-kutu-ad { color: var(--metin-2); font-size: clamp(14px, 1.1vw, 20px); }
+.sunum-kutu-ad::first-letter { text-transform: uppercase; }
 .sunum-anahtar { margin: 0; text-align: center; color: var(--metin-2); font-size: clamp(14px, 1.1vw, 20px); }
 .sunum-birlikte { color: var(--birlikte); font-weight: 700; }
 

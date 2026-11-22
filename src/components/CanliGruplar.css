@@ -98,7 +98,7 @@ button.figur:hover, .figur--secili { border-color: var(--vurgu); background: var
 .bosta-yalniz { font-weight: 700; }
 
 /* Sunum modu (salon ekranı): 2–3 metreden okunur; tıklanmaz; adlar figürün altında. */
-.gruplar--sunum { flex: 1; min-height: 0; }
+.gruplar--sunum { flex: 1 0 auto; }
 .gruplar--sunum .gruplar-alan { gap: var(--aralik-4) var(--aralik-5); }
 .gruplar--sunum .grup-sahne { --fig: 84px; }
 .gruplar--sunum .grup--n4 .grup-sahne { --fig: 76px; }
