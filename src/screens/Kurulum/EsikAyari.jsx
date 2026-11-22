@@ -1,7 +1,9 @@
-// Eşik kaydırıcısı (brief §8): -95…-35 dBm, anlık değer büyük yazıyla. Sürüklerken
-// gönderilmez; bırakınca ~250 ms sonra tek istek. Hata olursa sunucudaki değere döner.
+// Eşik kaydırıcısı (brief §8): -95…-35 dBm. Görünüm mobildeki eşik bölümüyle aynı: altı açık halka içinde büyük
+// değer (halka eşik sıkılaştıkça dolar), yanında eşiğin üstündeki çift sayısı; altında − / kaydırıcı / +.
+// Sürüklerken gönderilmez; bırakınca ~250 ms sonra tek istek. Hata olursa sunucudaki değere döner.
 import { useEffect, useRef, useState } from 'react'
 import { ESIK_ALT, ESIK_UST, esikSinirla, gecikmeliGonderici, esikUstuCiftSayisi } from '../../api/esik.js'
+import HalkaGosterge from '../../components/HalkaGosterge.jsx'
 
 // onTaslak: sürüklenen değer (ya da null) — grafik eşik çizgisini anında taşısın diye.
 export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
@@ -35,6 +37,7 @@ export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
 
   const gosterilen = taslak ?? esik
   const ustte = esikUstuCiftSayisi(signals, gosterilen)
+  const oran = (gosterilen - ESIK_ALT) / (ESIK_UST - ESIK_ALT)
 
   function kaydir(v) {
     setTaslak(esikSinirla(v))
@@ -52,15 +55,21 @@ export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
   return (
     <div className="esik">
       <div className="esik-ust">
-        <p className="esik-deger" aria-live="polite">
-          <span className="sayi" data-test="esik-deger">{gosterilen}</span> <span className="esik-birim">dBm</span>
-        </p>
-        <p className="esik-baglam">
-          Şu an <strong className="sayi" data-test="esik-ustu">{ustte}</strong> çift eşiğin üstünde.
-        </p>
+        <HalkaGosterge boyut={148} oran={oran} kalinlik={7} aciklik={0.75}>
+          <p className="esik-deger" aria-live="polite">
+            <span className="sayi" data-test="esik-deger">{gosterilen}</span>
+            <span className="esik-birim">dBm</span>
+          </p>
+        </HalkaGosterge>
+        <div className="esik-yan">
+          <span className="esik-kicker">Eşik</span>
+          <p className="esik-baglam">
+            Şu an <strong><span className="sayi" data-test="esik-ustu">{ustte}</span> çift</strong> eşiğin üstünde.
+          </p>
+        </div>
       </div>
 
-      <div className="esik-kaydirici">
+      <div className="esik-kaydirici" style={{ '--oran': `${Math.round(oran * 1000) / 10}%` }}>
         <button type="button" className="kartver-geri esik-adim" aria-label="Eşiği 1 dBm düşür"
           disabled={gosterilen <= ESIK_ALT} onClick={() => birak(gosterilen - 1)} data-test="esik-eksi">−1</button>
         <input
