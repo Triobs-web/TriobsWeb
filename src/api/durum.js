@@ -91,7 +91,8 @@ export function ozetKutulari(durum) {
     { ad: 'biten görüşme', deger: String(s.done) },
     { ad: 'karma görüşme', deger: sureYazisi(s.mixedMin) },
     { ad: 'potansiyel anlaşma', deger: String(s.deals) },
-    { ad: 'yatırımcıya ulaşan girişimci', deger: `${s.reached}/${s.founders}` },
+    // oran: halka göstergesi için (0–1); girişimci yoksa 0.
+    { ad: 'yatırımcıya ulaşan girişimci', deger: `${s.reached}/${s.founders}`, oran: s.founders > 0 ? s.reached / s.founders : 0 },
   ]
 }
 

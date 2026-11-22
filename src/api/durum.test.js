@@ -117,6 +117,9 @@ test('ozetKutulari: stats alanlarını etiketli, biçimli kutulara çevirir', ()
   const kutular = ozetKutulari(durum)
   assert.deepEqual(kutular.map((k) => k.deger), ['3', '12', '21 dk 24 sn', '1', '5/12'])
   assert.ok(kutular.every((k) => typeof k.ad === 'string' && k.ad.length))
+  // Yalnız oran kutusu halka göstergesi için `oran` taşır; girişimci yokken 0 (NaN değil).
+  assert.deepEqual(kutular.map((k) => k.oran), [undefined, undefined, undefined, undefined, 5 / 12])
+  assert.equal(ozetKutulari({ stats: { ...durum.stats, reached: 0, founders: 0 } }).at(-1).oran, 0)
 })
 
 test('etkinlikYuzde: 0..1 → 0..100, null → null, sınır dışı kırpılır', () => {

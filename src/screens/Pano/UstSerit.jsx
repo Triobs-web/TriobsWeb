@@ -24,8 +24,8 @@ export default function UstSerit({ durum, onSifirla, onEsikTikla }) {
             role="status"
             data-test="alici-rozet"
           >
-            <span aria-hidden="true">{bagli ? '◉' : '⚠'}</span>
-            {bagli ? 'ALICI BAĞLI' : 'ALICI BAĞLI DEĞİL'}
+            {bagli ? <span className="alici-nokta" aria-hidden="true" /> : <span aria-hidden="true">⚠</span>}
+            {bagli ? 'Alıcı bağlı' : 'Alıcı bağlı değil'}
           </span>
 
           <button type="button" className="esik-chip" onClick={onEsikTikla} title="Eşik ayarı — Kurulum sayfasını aç">

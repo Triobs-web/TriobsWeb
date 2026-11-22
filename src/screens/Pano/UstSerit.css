@@ -15,8 +15,9 @@
 
 .us-ad {
   margin: 0;
-  font-size: var(--punto-buyuk);
-  line-height: 1.15;
+  font-size: 29px;
+  font-weight: 600;
+  line-height: 1.12;
 }
 .us-alt {
   margin: var(--aralik-1) 0 0;
@@ -31,9 +32,10 @@
   gap: var(--aralik-2);
 }
 .us-saat {
-  font-size: var(--punto-dev);
-  font-weight: 700;
+  font-size: 35px;
+  font-weight: 600;
   line-height: 1;
+  letter-spacing: -0.5px;
 }
 
 .us-arac {
@@ -48,13 +50,15 @@
 .alici-rozet {
   display: inline-flex;
   align-items: center;
-  gap: var(--aralik-1);
+  gap: 7px;
+  min-height: 34px;
   padding: 4px var(--aralik-3);
   border-radius: var(--kose-tam);
-  font-size: var(--punto-kucuk);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 12.5px;
+  font-weight: 600;
 }
+/* Durum hapının noktası (bağlı). Yeşil değil: yeşil "şu an birlikte"dir. */
+.alici-nokta { width: 7px; height: 7px; border-radius: 50%; background: var(--vurgu-basili); }
 .alici-rozet--bagli {
   background: var(--cam);
   color: var(--metin);
@@ -77,7 +81,7 @@
   padding: 4px var(--aralik-3);
   transition: background var(--gecis);
 }
-.esik-chip { font-size: var(--punto-kucuk); }
+.esik-chip { font-size: 12.5px; min-height: 34px; }
 .esik-chip:hover,
 .sifirla-dugme:hover { background: var(--cam-parlak); }
 

@@ -61,14 +61,8 @@
    viewport-oturması 1.15'te). */
 .pano-orta { align-self: start; }
 
-.pano-alt {
-  min-height: 56px;
-  padding: var(--aralik-3) var(--aralik-4);
-  background: var(--cam);
-  border: 1px solid var(--cam-kenar);
-  border-radius: var(--kose-kart);
-  box-shadow: none;
-}
+/* Alt şerit kendi kartlarını çizer (AltSerit.css): kapsayıcının dolgusu yok. */
+.pano-alt { min-height: 56px; }
 
 /* İskele etiketleri — yalnız bu adımda görünür, içerik gelince kalkar */
 .iskele-etiket {
