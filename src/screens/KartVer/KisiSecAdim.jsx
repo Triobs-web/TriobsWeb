@@ -2,11 +2,14 @@
 // Kayıtlı kişinin bilgisi (ad/rol/kurum/yıldız) buradan düzenlenir (2.11).
 // Kartı olmayanlar "kart bekliyor", iade edilenler "ayrıldı" (2.12); CSV ile toplu yükleme.
 // Dokunmatik-ayakta: büyük hedefler, az yazı, klavye en son çare.
-import { tamAd } from '../../api/ad.js'
+import { tamAd, rozetHarfleri } from '../../api/ad.js'
+import RolRozeti from '../../components/RolRozeti.jsx'
 import { useState } from 'react'
 import { katilimciAra, duzenlemeFarki, kisiDurumu, kartBekleyenler } from '../../api/masaYardim.js'
 import KisiFormu from './KisiFormu.jsx'
 import CsvYukle from './CsvYukle.jsx'
+
+const ROL_ADI = { investor: 'Yatırımcı', founder: 'Girişimci', guest: 'Misafir' }
 
 const BOS_FORM = { ad: '', rol: 'founder', kurum: '', yildiz: 0, not: '', sektor: '', asama: '', tanitim: '', web: '', eposta: '', paylasim: false }
 
@@ -114,14 +117,13 @@ export default function KisiSecAdim({ api, katilimcilar, kayipKisiIdler, onYenil
           return (
             <li key={k.kisiId} className="kisisec-satir">
               <button type="button" className="kisisec-oge" data-test="kisisec-oge" onClick={() => onKisiSec(k)}>
-                <span className="kisisec-renk" style={{ background: k.renk }} aria-hidden="true" />
+                <RolRozeti rol={k.rol} renk={k.renk} yazi={rozetHarfleri(k)} />
                 <span className="kisisec-ad">
                   <strong>{tamAd(k)}</strong>
-                  <span className="kisisec-durum">
-                    <span className={`kisisec-etiket-durum kisisec-etiket-durum--${durum.tur}`} data-test="kisi-durum">{durum.etiket}</span>
-                    {k.yildiz ? ` · ${'★'.repeat(k.yildiz)}` : ''}
-                  </span>
+                  <span className="kisisec-durum">{ROL_ADI[k.rol] ?? ''}{k.yildiz ? ` · ${'★'.repeat(k.yildiz)}` : ''}</span>
                 </span>
+                {/* Kartı olmayan kişi öne çıkar (amber): masa ona kart verecek. */}
+                <span className={`kart-etiketi kisisec-etiket-durum kisisec-etiket-durum--${durum.tur}`} data-test="kisi-durum">{durum.etiket}</span>
               </button>
               <button type="button" className="kartver-geri kisisec-duzenle" data-test="kisi-duzenle"
                 aria-label={`${k.ad} bilgilerini düzenle`} onClick={() => formAc({ kisi: k })}>

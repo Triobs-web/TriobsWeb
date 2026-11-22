@@ -13,3 +13,12 @@ export function kisaAd(k) {
   const { ad, kurum, rol } = alanlar(k)
   return rol === 'founder' && kurum ? kurum : ad
 }
+
+// Rol rozetinin içindeki harfler (mobildeki katilimciRozeti gibi): girişimcide kurumun, diğerlerinde adın ilk iki
+// sözcüğünün baş harfleri (Türkçe büyük harf: i → İ); kayıtsız kartta ("Kart 14") kart numarası.
+export function rozetHarfleri(k) {
+  const kaynak = kisaAd(k).trim()
+  const kart = kaynak.match(/^Kart (\d+)$/)
+  if (kart) return kart[1]
+  return kaynak.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => [...s][0].toLocaleUpperCase('tr')).join('')
+}

@@ -1,6 +1,7 @@
 // Kart iadesi (brief §6): kişi ayrılınca kartı geri alınır, kart boşa çıkar.
 // Geçmiş süreleri silinmez, raporda kalır. Kişi aranır/seçilir → tek onay → iade.
-import { tamAd } from '../../api/ad.js'
+import { tamAd, rozetHarfleri } from '../../api/ad.js'
+import RolRozeti from '../../components/RolRozeti.jsx'
 import { useState } from 'react'
 import { iadeAdaylari } from '../../api/masaYardim.js'
 
@@ -67,11 +68,11 @@ export default function IadePaneli({ api, katilimcilar, baslangicKart = null, on
         {liste.map((k) => (
           <li key={k.kisiId}>
             <button type="button" className="kisisec-oge" data-test="iade-oge" onClick={() => setSecili(k)}>
-              <span className="kisisec-renk" style={{ background: k.renk }} aria-hidden="true" />
+              <RolRozeti rol={k.rol} renk={k.renk} yazi={rozetHarfleri(k)} />
               <span className="kisisec-ad">
                 <strong>{tamAd(k)}</strong>
               </span>
-              <span className="kartsec-etiket kartsec-no">Kart {k.atananKart}</span>
+              <span className="kart-etiketi kartsec-no">Kart {k.atananKart}</span>
             </button>
           </li>
         ))}

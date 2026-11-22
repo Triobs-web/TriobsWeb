@@ -10,32 +10,49 @@
 .kartver-bas h1 { margin: 0; font-size: var(--punto-dev); }
 .kartver-alt { margin: var(--aralik-1) 0 0; color: var(--metin-2); font-size: var(--punto-orta); }
 
+/* Adım göstergesi (mobildeki AdimGostergesi): cam kartta üç numaralı daire (Kişi · Kart · Onay), aralarında çizgi.
+   Etkin adım koyu lacivert ve yumuşak ışıltılı; biten adım onay işaretli; bekleyen adım soluk. */
 .kartver-adimlar {
   list-style: none;
-  margin: 0 0 var(--aralik-5);
-  padding: 0;
+  margin: 0 auto var(--aralik-5);
+  padding: 14px 22px 12px;
+  max-width: 420px;
   display: flex;
-  gap: var(--aralik-2);
-  justify-content: center;
+  align-items: flex-start;
+  background: var(--cam);
+  border: 1px solid var(--cam-kenar);
+  border-radius: var(--kose-buyuk);
 }
-.kartver-adim {
-  display: flex;
-  align-items: center;
-  gap: var(--aralik-2);
-  padding: var(--aralik-2) var(--aralik-4);
-  border-radius: var(--kose-tam);
-  background: var(--cam-parlak);
-  color: var(--metin-2);
-  font-weight: 700;
+.kartver-adim { display: flex; align-items: flex-start; flex: none; }
+/* Adımın önündeki çizgi; geçilen adımların çizgisi laciverttir. */
+.kartver-adim + .kartver-adim { flex: 1; }
+.kartver-adim + .kartver-adim::before {
+  content: "";
+  flex: 1;
+  height: 2px;
+  margin: 15px 10px 0;
+  border-radius: 1px;
+  background: var(--cizgi-koyu);
 }
-.kartver-adim--etkin { background: var(--vurgu); color: var(--metin-ters); }
+.kartver-adim--etkin::before, .kartver-adim--bitti::before { background: var(--vurgu-basili) !important; }
+.kartver-adim-ic { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .kartver-adim-no {
   display: grid; place-items: center;
-  width: 28px; height: 28px; border-radius: var(--kose-tam);
-  background: var(--yari-saydam);
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--cam);
+  border: 1px solid var(--cizgi-koyu);
+  font-family: var(--yazi-baslik);
   font-size: var(--punto-kucuk);
+  font-weight: 700;
+  color: var(--metin);
 }
-.kartver-adim:not(.kartver-adim--etkin) .kartver-adim-no { background: var(--cam-parlak); }
+.kartver-adim-ad { font-size: 12.5px; font-weight: 500; color: var(--metin-2); }
+.kartver-adim--etkin .kartver-adim-no {
+  background: var(--vurgu); border-color: var(--vurgu); color: var(--metin-ters);
+  box-shadow: 0 0 0 4px var(--girinti), 0 0 22px rgba(20, 50, 77, 0.18);
+}
+.kartver-adim--etkin .kartver-adim-ad { color: var(--metin); font-weight: 600; }
+.kartver-adim--bitti .kartver-adim-no { background: var(--vurgu-zemin); border-color: var(--vurgu-basili); }
 
 .kartver-govde {
   min-height: 320px;
@@ -71,18 +88,31 @@
 }
 .kisisec-arama:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 1px; }
 
-.kisisec-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--aralik-2); max-height: 340px; overflow: auto; }
+/* Liste (mobildeki KatilimciListesi): satırlar tek kartın içinde, aralarında ince ayraç; satırın kendi
+   kutusu yok. Satır: rol rozeti, başlık + ikinci satır, sağda kart etiketi. */
+.kisisec-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 340px; overflow: auto; }
+.kisisec-liste > li + li { border-top: 1px solid var(--ic-ayrac); }
 .kisisec-oge {
   width: 100%; display: flex; align-items: center; gap: var(--aralik-3);
   text-align: left; font: inherit; cursor: pointer;
-  min-height: 56px; padding: var(--aralik-3) var(--aralik-4);
-  background: var(--cam); border: 1px solid var(--cizgi); border-radius: var(--kose);
+  min-height: 64px; padding: 10px var(--aralik-2);
+  background: none; border: 1px solid transparent; border-radius: var(--kose);
+  transition: background var(--gecis);
 }
-.kisisec-oge:hover { background: var(--cam-parlak); border-color: var(--cizgi-koyu); }
+.kisisec-oge:hover { background: var(--cam-parlak); }
 .kisisec-renk { width: 16px; height: 16px; border-radius: var(--kose-tam); flex: none; }
-.kisisec-ad { display: flex; flex-direction: column; min-width: 0; }
-.kisisec-ad strong { font-size: var(--punto-orta); }
-.kisisec-durum { color: var(--metin-2); font-size: var(--punto-kucuk); }
+.kisisec-ad { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.kisisec-ad strong { font-size: var(--punto); font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kisisec-durum { color: var(--metin-2); font-size: 12.5px; line-height: 1.3; }
+
+/* Kart etiketi (mobildeki KartEtiketi): küçük açık etiket — "Kart 24"; kartı olmayanda amber "Kart bekliyor". */
+.kart-etiketi {
+  flex: none; display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px;
+  background: var(--halka-zemin); border: 1px solid var(--cam-kenar); border-radius: 10px;
+  font-family: var(--yazi-baslik); font-size: 12.5px; font-weight: 600; line-height: 1.2; font-style: normal;
+  font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--metin);
+}
+.kart-etiketi::first-letter { text-transform: uppercase; }
 
 .kisisec-yeni, .kisisec-ekle {
   font: inherit; font-weight: 700; cursor: pointer;
@@ -237,9 +267,9 @@
 }
 
 /* --- 2.11: kişi düzenleme --- */
-.kisisec-satir { display: flex; gap: var(--aralik-2); align-items: stretch; }
+.kisisec-satir { display: flex; gap: var(--aralik-2); align-items: center; }
 .kisisec-satir .kisisec-oge { flex: 1; min-width: 0; }
-.kisisec-duzenle { flex: none; min-width: 96px; font-weight: 700; border-radius: var(--kose); }
+.kisisec-duzenle { flex: none; min-width: 88px; min-height: 40px; font-size: var(--punto-kucuk); font-weight: 600; border-radius: var(--kose-tam); }
 .kisiform-renk {
   margin: 0; display: flex; align-items: center; gap: var(--aralik-2);
   color: var(--metin-2); font-size: var(--punto-kucuk);
@@ -253,6 +283,9 @@
   border-radius: var(--kose-tam); padding: 0 var(--aralik-2);
 }
 .kisisec-etiket-durum--ayrildi { color: var(--metin-soluk); font-style: italic; font-weight: 400; }
+/* Kart etiketi biçiminde: dolgu etiketin kendisinden; durum yalnız yazı rengini belirler. */
+.kart-etiketi.kisisec-etiket-durum--bekliyor { background: var(--halka-zemin); color: var(--uyari); border-radius: 10px; padding: 4px 10px; }
+.kart-etiketi.kisisec-etiket-durum--ayrildi { font-style: normal; font-weight: 600; }
 
 .kisisec-alt { display: grid; grid-template-columns: 1fr 1fr; gap: var(--aralik-2); }
 @media (max-width: 480px) { .kisisec-alt { grid-template-columns: 1fr; } }
@@ -354,3 +387,6 @@
 .kuralform-dakika { width: 5.5rem; }
 .kuralform-onizleme { margin: 0; padding: var(--aralik-3); border-radius: var(--kose); background: var(--kural-zemin); color: var(--metin); }
 .kuralform-onizleme span { font-weight: 700; color: var(--kural); }
+
+/* Kart numarası iki satıra bölünmesin ("Kart 19"). */
+.kartsec-no { white-space: nowrap; }

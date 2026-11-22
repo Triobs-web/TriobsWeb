@@ -33,6 +33,7 @@ const CIZIMLER = {
       <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
     </>
   ) },
+  onay: { kalinlik: 2.4, govde: <path d="M5 12.5l4.5 4.5L19 7.5" /> },
   uyari: { kalinlik: 2, govde: <path d="M12 4.5l8.5 14.5h-17L12 4.5zM12 10v4.5M12 17.2v.1" /> },
   goz: { govde: (
     <>

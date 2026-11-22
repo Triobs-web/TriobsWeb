@@ -2,6 +2,7 @@
 // → 3 Onay. Ayrıca kart iadesi ve son atamayı geri alma (§6 "Yanlış atama
 // düzeltme"). Boştaki kartlar şeridi ve kayıp kart uyarısı (2.13) /api/cards
 // yoklamasından beslenir. Sunucuyla masaApi üzerinden konuşulur.
+import Simge from '../../components/Simge.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MasaApi } from '../../api/masaApi.js'
 import { useKartlar } from '../../api/useKartlar.js'
@@ -259,8 +260,10 @@ export default function KartVerEkrani() {
         <ol className="kartver-adimlar" aria-label="Adımlar">
           {ADIMLAR.map((a) => (
             <li key={a.no} className={`kartver-adim ${adim === a.no ? 'kartver-adim--etkin' : ''} ${adim > a.no ? 'kartver-adim--bitti' : ''}`}>
-              <span className="kartver-adim-no">{a.no}</span>
-              <span className="kartver-adim-ad">{a.ad}</span>
+              <span className="kartver-adim-ic" aria-current={adim === a.no ? 'step' : undefined}>
+                <span className="kartver-adim-no">{adim > a.no ? <Simge ad="onay" boyut={16} /> : a.no}</span>
+                <span className="kartver-adim-ad">{a.ad}</span>
+              </span>
             </li>
           ))}
         </ol>
