@@ -33,6 +33,20 @@ const CIZIMLER = {
       <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
     </>
   ) },
+  uyari: { kalinlik: 2, govde: <path d="M12 4.5l8.5 14.5h-17L12 4.5zM12 10v4.5M12 17.2v.1" /> },
+  goz: { govde: (
+    <>
+      <path d="M2.5 12c2.2-4.3 5.5-6.5 9.5-6.5s7.3 2.2 9.5 6.5c-2.2 4.3-5.5 6.5-9.5 6.5s-7.3-2.2-9.5-6.5z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ) },
+  gozKapali: { govde: (
+    <>
+      <path d="M2.5 12c2.2-4.3 5.5-6.5 9.5-6.5s7.3 2.2 9.5 6.5c-2.2 4.3-5.5 6.5-9.5 6.5s-7.3-2.2-9.5-6.5z" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M4.5 4.5l15 15" />
+    </>
+  ) },
 }
 
 export const SIMGELER = Object.keys(CIZIMLER)
