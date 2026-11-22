@@ -227,8 +227,16 @@ export function gunIciYogunluk(oturumlar, simdi, { saat = null, elapsed = 0 } = 
     const fark = h * 3600 + m * 60 + (sn || 0) - elapsed // etkinlik 0. saniyesinin gün içi saniyesi
     ilk = Math.floor((bas + fark) / dilimSn) * dilimSn - fark
   }
+  return aralikYogunlugu(oturumlar, simdi, { bas: ilk, son: simdi, dilimSn })
+}
+
+/**
+ * [bas, son) aralığının dilimSn'lik dilimlerinde süren görüşme sayısı (etkinlik saniyesi; mobildeki
+ * aralikYogunlugu ile aynı). En az bir dilim döner; sıfır süreli görüşme de en az 1 sn yer kaplar.
+ */
+export function aralikYogunlugu(oturumlar, simdi, { bas, son, dilimSn }) {
   const dilimler = []
-  for (let b = ilk; b < simdi || dilimler.length === 0; b += dilimSn) {
+  for (let b = bas; b < son || dilimler.length === 0; b += dilimSn) {
     const d = { bas: b, son: b + dilimSn, adet: 0 }
     // Tam şimdi başlamış (sıfır süreli) görüşme de en az 1 sn yer kaplar; yoksa hiçbir dilime düşmez.
     for (const o of oturumlar) if (o.start < d.son && Math.max(oturumBitisSn(o, simdi), o.start + 1) > d.bas) d.adet++
@@ -236,6 +244,26 @@ export function gunIciYogunluk(oturumlar, simdi, { saat = null, elapsed = 0 } = 
   }
   const enYogun = dilimler.reduce((en, d) => (d.adet > en.adet ? d : en), dilimler[0])
   return { dilimSn, dilimler, enYogun: enYogun.adet ? { ...enYogun } : null }
+}
+
+/** Etkinliğin 0. saniyesinin gün içindeki saniyesi ("HH:MM:SS" saat ve o andaki etkinlik saniyesinden); saat yoksa 0. */
+export function gunBasiSn(saat, elapsed = 0) {
+  if (!saat) return 0
+  const [h, m, sn] = saat.split(':').map(Number)
+  return h * 3600 + m * 60 + (sn || 0) - elapsed
+}
+
+/**
+ * Yoğunluğun kapsadığı saatlerin başları (etkinlik saniyesi; saatin tam başına hizalı). Saat çipleri için:
+ * bir saatten kısa yoğunlukta tek saat döner.
+ */
+export function yogunlukSaatleri(yogunluk, gunBasi = 0) {
+  if (!yogunluk.dilimler.length) return []
+  const ilk = Math.floor((yogunluk.dilimler[0].bas + gunBasi) / 3600) * 3600 - gunBasi
+  const son = yogunluk.dilimler.at(-1).son
+  const saatler = []
+  for (let h = ilk; h < son; h += 3600) saatler.push(h)
+  return saatler
 }
 
 // En güçlü yatırımcı–girişimci eşleşmeleri (takip edilecek çiftler): toplam süreye göre, ilk n.

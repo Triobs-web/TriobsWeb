@@ -1,4 +1,7 @@
 // Rapor sayfasının bölümleri (brief §4.4). Yalnız görüntüler; hesaplar api/rapor.js'te.
+import { useState } from 'react'
+import KartBasligi from '../../components/KartBasligi.jsx'
+import { aralikYogunlugu, yogunlukSaatleri } from '../../api/rapor.js'
 import { raporAdi, kisaAd, kisiDurumYazisi, etkinlikSaati } from '../../api/rapor.js'
 import { sureYazisi } from '../../api/format.js'
 
@@ -73,23 +76,26 @@ export function Takip({ takip, oneriler, sektorVar }) {
   return (
     <div className="rp-takip">
       <article className="rp-panel rp-panel--uyari" data-test="takip-girisimci">
-        <h3>Yatırımcıyla görüşmeyen girişimciler <span className="rp-sayi">{takip.girisimciler.length}</span></h3>
-        <p className="rp-aciklama">Etkinliğe geldi ama hiçbir yatırımcıyla yan yana gelmedi. Etkinlik sonrası tanıştırın.</p>
+        <KartBasligi seviye={3} simge="kisi" simgeRengi="var(--uyari)" baslik="Yatırımcıyla görüşmeyen girişimciler"
+          aciklama="Etkinliğe geldi ama hiçbir yatırımcıyla yan yana gelmedi. Etkinlik sonrası tanıştırın."
+          sayi={takip.girisimciler.length} />
         <KisiListesi kisiler={takip.girisimciler} bos="Her girişimci en az bir yatırımcıyla görüştü." test="takip-girisimci-liste" />
       </article>
       <article className="rp-panel rp-panel--uyari" data-test="takip-yatirimci">
-        <h3>Girişimciyle görüşmeyen yatırımcılar <span className="rp-sayi">{takip.yatirimcilar.length}</span></h3>
-        <p className="rp-aciklama">Geldi ama hiçbir girişimciyle görüşmedi. İlgi alanına uygun girişimleri gönderin.</p>
+        <KartBasligi seviye={3} simge="kisi" simgeRengi="var(--uyari)" baslik="Girişimciyle görüşmeyen yatırımcılar"
+          aciklama="Geldi ama hiçbir girişimciyle görüşmedi. İlgi alanına uygun girişimleri gönderin."
+          sayi={takip.yatirimcilar.length} />
         <KisiListesi kisiler={takip.yatirimcilar} bos="Her yatırımcı en az bir girişimciyle görüştü." test="takip-yatirimci-liste" />
       </article>
       <article className="rp-panel rp-panel--kural" data-test="takip-oneri">
-        <h3>Önerilen tanıştırmalar <span className="rp-sayi">{oneriler.length}</span></h3>
-        <p className="rp-aciklama">Yatırımcının ilgi alanı girişimin sektörünü tutuyor ama gün boyu karşılaşmadılar.</p>
+        <KartBasligi seviye={3} simge="salon" simgeRengi="var(--kural)" baslik="Önerilen tanıştırmalar"
+          aciklama="Yatırımcının ilgi alanı girişimin sektörünü tutuyor ama gün boyu karşılaşmadılar."
+          sayi={oneriler.length} />
         {oneriler.length ? (
           <ul className="rp-liste rp-liste--cift">
             {oneriler.slice(0, 12).map((o) => (
               <li key={`${o.yatirimci.kisiId}|${o.girisimci.kisiId}`}>
-                <Ad kisi={o.yatirimci} /> <span className="rp-ok" aria-hidden="true">→</span> <Ad kisi={o.girisimci} />
+                <Ad kisi={o.yatirimci} /> <span className="rp-ok">ile</span> <Ad kisi={o.girisimci} />
                 <span className="rp-etiket">{o.sektor}</span>
               </li>
             ))}
@@ -124,28 +130,44 @@ export function GucluEslesmeler({ eslesmeler }) {
   )
 }
 
-// Gün içi yoğunluk: her çubuk bir dilim, yüksekliği o arada süren görüşme sayısı; en yoğun dilim vurgulu.
-export function Yogunluk({ yogunluk, saatYaz }) {
-  const { dilimler, enYogun, dilimSn } = yogunluk
-  if (!dilimler.length) return <p className="rp-bos">Henüz görüşme yok.</p>
+// Gün içi yoğunluk (mobildeki YogunlukGrafigi ile aynı): her dilimde süren görüşme sayısı, iki tonlu çubuk (turuncu
+// dolu kısım görüşme sayısı, açık kısım en yoğun dilime kalan pay). Bir saatten uzun günde üstte saat çipleri:
+// "Tüm gün" ya da bir saat (o saat 5 dk dilimlerle). Eksen başta, ortada ve sonda saat yazar.
+export function Yogunluk({ yogunluk, saatYaz, oturumlar = [], simdi = 0, gunBasi = 0 }) {
+  const [seciliSaat, setSeciliSaat] = useState(null) // null = tüm gün
+  if (!yogunluk.dilimler.length) return <p className="rp-bos">Henüz görüşme yok.</p>
+  const saatler = yogunlukSaatleri(yogunluk, gunBasi)
+  const saat = saatler.includes(seciliSaat) ? seciliSaat : null
+  const { dilimler, enYogun } = saat === null
+    ? yogunluk
+    : aralikYogunlugu(oturumlar, simdi, { bas: saat, son: saat + 3600, dilimSn: 300 })
   const tepe = Math.max(1, ...dilimler.map((d) => d.adet))
-  const etiketAdim = Math.max(1, Math.ceil(dilimler.length / 8))
+  const [ilk, son] = [dilimler[0].bas, dilimler.at(-1).son]
   return (
     <figure className="rp-yogunluk" data-test="rapor-yogunluk">
+      {saatler.length > 1 && (
+        <div className="rp-saat-cipleri" role="group" aria-label="Saat">
+          {[null, ...saatler].map((h) => (
+            <button key={h ?? 'gun'} type="button" className={`rp-saat-cip sayi ${saat === h ? 'rp-saat-cip--secili' : ''}`}
+              aria-pressed={saat === h} onClick={() => setSeciliSaat(h)} data-test="yogunluk-saat">
+              {h === null ? 'Tüm gün' : saatYaz(h)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="rp-yogunluk-alan">
-        {dilimler.map((d, i) => {
-          const tepeMi = enYogun && d.bas === enYogun.bas
-          return (
-            <div key={d.bas} className="rp-yogunluk-sutun" title={`${saatYaz(d.bas)}–${saatYaz(d.son)}: ${d.adet} görüşme`}>
-              <span className="rp-yogunluk-sayi sayi">{d.adet || ''}</span>
-              <span className={`rp-yogunluk-cubuk${tepeMi ? ' rp-yogunluk-cubuk--tepe' : ''}`} style={{ height: `${(d.adet / tepe) * 100}%` }} />
-              <span className="rp-yogunluk-saat sayi">{i % etiketAdim === 0 ? saatYaz(d.bas) : ''}</span>
-            </div>
-          )
-        })}
+        {dilimler.map((d) => (
+          <div key={d.bas} className="rp-yogunluk-sutun" title={`${saatYaz(d.bas)}–${saatYaz(d.son)}: ${d.adet} görüşme`}>
+            <span className="rp-yogunluk-sayi sayi">{d.adet || ''}</span>
+            <span className="rp-yogunluk-cubuk"><span style={{ height: `${(d.adet / tepe) * 100}%` }} /></span>
+          </div>
+        ))}
+      </div>
+      <div className="rp-yogunluk-eksen sayi" aria-hidden="true">
+        <span>{saatYaz(ilk)}</span><span>{saatYaz((ilk + son) / 2)}</span><span>{saatYaz(son)}</span>
       </div>
       <figcaption className="rp-aciklama">
-        Her çubuk {Math.round(dilimSn / 60)} dakika: o arada süren görüşme sayısı.
+        Her çubuk o arada süren görüşme sayısı.
         {enYogun && <> En yoğun: <strong>{saatYaz(enYogun.bas)}–{saatYaz(enYogun.son)}</strong> ({enYogun.adet} görüşme).</>}
       </figcaption>
     </figure>

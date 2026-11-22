@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RaporApi } from '../../api/raporApi.js'
 import { raporHesapla, yatirimciMatrisi, kisiRaporu, raporAdi, etkinlikSaati, cizelgeAraligi,
-  gunIciYogunluk, gucluEslesmeler, onerilenTanistirmalar, takipListesi } from '../../api/rapor.js'
+  gunIciYogunluk, gunBasiSn, gucluEslesmeler, onerilenTanistirmalar, takipListesi } from '../../api/rapor.js'
 import { raporKisisi, kisiRaporuAdresi, RAPOR_ADRESI } from '../../api/useRota.js'
 import KisiRaporu from './KisiRaporu.jsx'
 import { tarihSaatYazisi } from '../../api/format.js'
@@ -142,7 +142,8 @@ export default function RaporEkrani() {
 
       <section className="rp-bolum" id="bolum-akis">
         <h2>Gün içinde görüşme yoğunluğu</h2>
-        <Yogunluk yogunluk={ek.yogunluk} saatYaz={saatYaz} />
+        <Yogunluk yogunluk={ek.yogunluk} saatYaz={saatYaz} oturumlar={veri.oturumlar} simdi={simdi}
+          gunBasi={gunBasiSn(saat, simdi)} />
       </section>
 
       <section className="rp-bolum" id="bolum-girisimci">

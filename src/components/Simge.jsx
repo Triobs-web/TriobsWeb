@@ -26,6 +26,12 @@ const CIZIMLER = {
       <circle cx="10" cy="16" r="2.5" />
     </>
   ) },
+  salon: { govde: (
+    <>
+      <circle cx="9" cy="12" r="5" />
+      <circle cx="15" cy="12" r="5" />
+    </>
+  ) },
   rapor: { kalinlik: 2.4, govde: <path d="M5 20v-8M12 20V4M19 20v-5" /> },
   kisi: { govde: (
     <>
