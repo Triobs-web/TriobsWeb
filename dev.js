@@ -4,8 +4,8 @@ import { spawn } from 'node:child_process'
 
 const cocuklar = []
 
-function baslat(ad, komut, argumanlar) {
-  const cocuk = spawn(komut, argumanlar, { stdio: 'inherit', shell: false })
+function baslat(ad, komut, argumanlar, ortam = process.env) {
+  const cocuk = spawn(komut, argumanlar, { stdio: 'inherit', shell: false, env: ortam })
   cocuklar.push(cocuk)
   cocuk.on('exit', (kod) => {
     if (kapaniyor) return
@@ -27,6 +27,11 @@ process.on('SIGINT', () => kapat(0))
 process.on('SIGTERM', () => kapat(0))
 
 const kisi = process.env.KISI ?? '25'
-console.log(`[dev] mock (${kisi} kişi) + Vite başlatılıyor…`)
-baslat('mock', process.execPath, ['mock-server/mock.js', '--port=8002', `--kisi=${kisi}`])
-baslat('vite', process.execPath, ['node_modules/vite/bin/vite.js'])
+// --giris (npm run dev:giris): deneme girişi. Mock /v1 uçlarını açar; arayüz API modunda başlar
+// (VITE_API_KOK aynı kaynak) ve Vite /v1'i mock'a yönlendirir: giriş ekranı, etkinlik seçimi ve Yönetim
+// gerçek sunucu olmadan gezilir. Hesaplar mock açılırken yazdırılır (mock-server/deneme-girisi.js).
+const giris = process.argv.includes('--giris')
+console.log(`[dev] mock (${kisi} kişi${giris ? ', deneme girişi' : ''}) + Vite başlatılıyor…`)
+baslat('mock', process.execPath, ['mock-server/mock.js', '--port=8002', `--kisi=${kisi}`, ...(giris ? ['--giris'] : [])])
+baslat('vite', process.execPath, ['node_modules/vite/bin/vite.js'],
+  giris ? { ...process.env, VITE_API_KOK: '/v1', API_HEDEF: 'http://localhost:8002' } : process.env)

@@ -4,12 +4,15 @@
 //
 //   node mock-server/mock.js [--port=8002] [--kisi=25] [--tohum=42]
 //                            [--hizlandir=1] [--kopma=1] [--anlasmaSn=0]
+//                            [--giris]
 //
 // --hizlandir: benzetim zamanı çarpanı (testte 60–120 ile dakikalar saniyeye iner)
 // --kopma:     alıcı kopması senaryosu (120. sn'de 20 sn, sonra her 6 dk'da)
 // --anlasmaSn: rules.dealAfterS — masa testi için anlaşma süresini zorlar
+// --giris:     deneme girişi — /v1 uçları (giriş, etkinlik seçimi, Yönetim) bellekte; deneme-girisi.js
 
 import http from 'node:http'
+import { denemeGirisi, DENEME_HESAPLARI } from './deneme-girisi.js'
 
 // ---------- ayarlar ----------
 const arg = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -909,7 +912,23 @@ async function apiYonlendir(istek, yanit) {
   return false
 }
 
+// --giris: deneme girişi (YALNIZ MOCK) — Yaka kartı API'sinin /v1 uçları; ayrıntı deneme-girisi.js.
+const v1 = arg.giris ? denemeGirisi({ json, govdeOku }) : null
+
 const sunucu = http.createServer((istek, yanit) => {
+  if (v1 && istek.url.startsWith('/v1/')) {
+    // true: cevap yazıldı; false: panel ucu, istek.url mock'un kendi ucuna çevrildi.
+    v1(istek, yanit).then((bitti) => { if (!bitti) panelIstegi(istek, yanit) }).catch((hata) => {
+      console.error('v1 hatası:', istek.method, istek.url, hata)
+      if (!yanit.headersSent) json(yanit, 500, { hata: { kod: 'sunucu_hatasi', mesaj: 'sunucu hatası' } })
+      else yanit.end()
+    })
+    return
+  }
+  panelIstegi(istek, yanit)
+})
+
+function panelIstegi(istek, yanit) {
   if (istek.url.startsWith('/api/')) {
     apiYonlendir(istek, yanit).then((esles) => {
       if (!esles) json(yanit, 404, { ok: false, hata: 'bilinmeyen uç' })
@@ -966,7 +985,7 @@ const sunucu = http.createServer((istek, yanit) => {
   }
   yanit.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
   yanit.end('Yakınlık mock sunucusu — uçlar: GET /state, GET /events (SSE), POST /control\n')
-})
+}
 
 setInterval(() => {
   tik()
@@ -982,4 +1001,8 @@ setInterval(() => {
 
 sunucu.listen(PORT, () => {
   console.log(`mock dinliyor: http://localhost:${PORT}  (kişi=${kisiler.length}, tohum=${TOHUM}, hız=${HIZ}x, kopma=${KOPMA ? 'açık' : 'kapalı'})`)
+  if (v1) {
+    console.log('deneme girişi açık (yalnız bu mock sunucuda geçerli hesaplar):')
+    for (const h of DENEME_HESAPLARI) console.log(`  ${h.eposta} / ${h.sifre}  — ${h.rol}: ${h.not}`)
+  }
 })
