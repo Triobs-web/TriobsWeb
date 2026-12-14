@@ -113,6 +113,10 @@
   .secici-suzgec .bolmeli-dugme { padding: 0 6px; }
 }
 @media (max-width: 600px) {
+  /* Dört süzgeç tek satırda kalır (tasarımdaki gibi); dar telefonda ad ve sayı yan yana sığmadığı için (320 px'de
+     taşıyordu) her parçada ad üstte, sayı altta durur. */
+  .secici-suzgec .bolmeli-dugme { flex-direction: column; gap: 0; min-height: 48px; padding: 4px; font-size: var(--punto-kucuk); line-height: 1.25; }
+  .secici-suzgec .bolmeli-sayi { font-size: 12px; }
   .secici-cubuk { padding: 12px 8px 4px 16px; }
   .sayfa.secici-sayfa { padding-top: 16px; gap: 24px; }
   .secici-bas { align-items: stretch; flex-direction: column; gap: 16px; }
