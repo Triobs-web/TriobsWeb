@@ -2,7 +2,8 @@
 
 .uygulama { min-height: 100vh; min-height: 100dvh; }
 
-/* Telefon (≤600): ekranlar alttaki sabit sekme çubuğunda (52 px + 16 px iç boşluk); içerik onun arkasında kalmasın. */
-@media (max-width: 600px) {
+/* Telefon ve tablet dikey (≤900): ekranlar alttaki sabit sekme çubuğunda (52 px + 16 px iç boşluk); içerik onun
+   arkasında kalmasın. */
+@media (max-width: 900px) {
   .uygulama--alt-cubuklu { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 }

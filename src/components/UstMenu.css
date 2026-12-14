@@ -136,13 +136,16 @@
   .ust-menu-kisi { padding: 0 4px; }
 }
 
-/* Telefon: üstte marka + zil + hesap; ekranlar alttaki sabit çubukta */
-@media (max-width: 600px) {
+/* Telefon ve tablet dikey (≤900): üstte marka + zil + hesap; ekranlar alttaki sabit çubukta (beş sekme üst satıra
+   sığmıyor). */
+@media (max-width: 900px) {
   .ust-menu { flex-wrap: nowrap; padding: 8px 8px 8px 16px; }
   .ust-menu-marka { font-size: 18px; }
   .ust-menu-sag { gap: 4px; }
   .ust-menu-kisi, .ust-menu-cikis { display: none; }
   .ust-menu-hesap { display: block; }
+}
+@media (max-width: 600px) {
   .zil-panel {
     position: fixed;
     top: 60px;
@@ -151,7 +154,9 @@
     width: auto;
     max-height: calc(100dvh - 60px - 88px);
   }
-
+}
+/* Alt sekme çubuğu */
+@media (max-width: 900px) {
   .ust-menu-nav {
     position: fixed;
     left: 0;

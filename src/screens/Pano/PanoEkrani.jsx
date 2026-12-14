@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { useCanli } from '../../api/CanliVeri.jsx'
 import { useKalici } from '../../api/useKalici.js'
 import EtkinlikKarti from './EtkinlikKarti.jsx'
+import TakipListesi, { SureLejanti } from './TakipListesi.jsx'
+import Simge from '../../components/Simge.jsx'
+import { useOturum } from '../Giris/OturumKapisi.jsx'
 import KisiListesi from './KisiListesi.jsx'
 import BildirimAkisi from './BildirimAkisi.jsx'
 import AltSerit from './AltSerit.jsx'
@@ -30,6 +33,11 @@ export default function PanoEkrani() {
   const { durum, baglandi, hata, baglanti, vurgulanan, setVurgulanan } = useCanli() ?? CANLI_YOK
   // Satıra/düğüme tıklayınca açılan detay paneli (tek panel).
   const [seciliId, setSeciliId] = useState(null)
+  // Tasarım: Pano'nun ana görünümü takip listesidir; "Büyük görünüm" bütün salonu (canlı gruplar, kişi listesi,
+  // bildirimler) açar. Takip edilenler etkinlik başına tarayıcıda saklanır.
+  const oturum = useOturum()
+  const [gorunum, setGorunum] = useKalici('pano.gorunum', 'takip')
+  const [takip, setTakip] = useKalici(`pano.takip.${oturum?.etkinlik?.id ?? 'yerel'}`, [])
   // Telefonda (≤600px) tek bölge gösterilir; son sekme korunur (brief §11).
   const [sekme, setSekme] = useKalici('pano.sekme', 'kisiler')
   // Orta bölge: "Şimdi" canlı gruplar (varsayılan), "Gün boyu" seçili kişinin gün boyu görüştükleri (ego).
@@ -97,10 +105,26 @@ export default function PanoEkrani() {
   }
 
   return (
-    <div className={`pano ${veriCanli(durum, baglandi) ? '' : 'pano--soluk'} ${buyuk ? 'pano--buyuk' : ''}`}>
+    <div className={`pano ${veriCanli(durum, baglandi) ? '' : 'pano--soluk'} ${gorunum === 'gruplar' ? 'pano--gruplar' : ''} ${gorunum === 'gruplar' && buyuk ? 'pano--buyuk' : ''}`}>
       <HataBantlari durum={durum} baglandi={baglandi} hata={hata} />
       <UyariPenceresi alerts={durum.alerts} people={durum.people} onGoster={setVurgulanan} />
       <EtkinlikKarti durum={durum} onEsikTikla={esikAc} onSifirla={apiModuMu() ? undefined : sifirlaIste} />
+
+      {gorunum !== 'gruplar' ? (
+        <>
+          <TakipListesi people={durum.people} live={durum.live} takip={takip} onTakip={setTakip} onKisiSec={kisiSec}
+            onBuyukGorunum={() => setGorunum('gruplar')} />
+          <SureLejanti />
+        </>
+      ) : (
+      <>
+      <div className="pano-gruplar-bas">
+        <button type="button" className="dugme dugme--ikincil" onClick={() => setGorunum('takip')} data-test="takibe-don">
+          <Simge ad="solOk" boyut={16} />
+          <span>Takip listesi</span>
+        </button>
+        <h2>Bütün salon</h2>
+      </div>
 
       <nav className="pano-sekmeler" role="tablist" aria-label="Bölüm">
         {[['kisiler', 'Kişiler'], ['ag', 'Ağ'], ['bildirimler', 'Bildirimler']].map(([deger, etiket]) => (
@@ -137,9 +161,10 @@ export default function PanoEkrani() {
                 </button>
               ))}
             </div>
-            <button type="button" className="kartver-geri pano-buyut" aria-pressed={buyuk} data-test="pano-buyut"
-              onClick={() => setBuyuk((b) => !b)} title={buyuk ? 'Küçült (Esc)' : 'Figürleri büyük göster'}>
-              {buyuk ? '⤡ Küçült' : '⤢ Büyük görünüm'}
+            <button type="button" className="dugme dugme--ikincil pano-buyut" aria-pressed={buyuk} data-test="pano-buyut"
+              onClick={() => setBuyuk((b) => !b)} title={buyuk ? 'Küçült (Esc)' : 'Figürleri ekranın tamamında göster'}>
+              <Simge ad="buyut" boyut={16} />
+              <span>{buyuk ? 'Küçült' : 'Tam ekran'}</span>
             </button>
           </div>
           {agGorunum !== 'gun' && (
@@ -170,6 +195,8 @@ export default function PanoEkrani() {
       <footer className="pano-alt" data-bolge="alt">
         <AltSerit durum={durum} />
       </footer>
+      </>
+      )}
 
       {seciliKisi && <DetayPaneli kisi={seciliKisi} durum={durum} onKapat={() => setSeciliId(null)} />}
     </div>
