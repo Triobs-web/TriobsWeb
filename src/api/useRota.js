@@ -40,7 +40,6 @@ export const rotaKart = (hash) => rotaParametresi(hash, 'kart')
 
 export const kartVerAdresi = (kart) => (kart ? `${KART_VER}?kart=${encodeURIComponent(kart)}` : KART_VER)
 export const kartDegistirAdresi = (kart) => `${KART_VER}?degistir=${encodeURIComponent(kart)}`
-export const kartIadeAdresi = (kart) => `${KART_VER}?iade=${encodeURIComponent(kart)}`
 
 // Sunum modu adresin sorgu kısmında (brief §4.5: "?clean=1"); hash'ten bağımsız.
 export const sunumModuMu = (search) => new URLSearchParams(search).get('clean') === '1'

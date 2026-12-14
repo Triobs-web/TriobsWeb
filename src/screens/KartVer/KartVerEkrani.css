@@ -5,10 +5,8 @@
 
 /* --- Sayfa --- */
 .kartver-alan { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.kartver-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.kartver-govde { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 880px; }
 
-/* İade / geri al / düzenleme sonucu — nötr bilgi (yeşil değil: yeşil = birlikte ve olumlu durum notu) */
+/* Ekleme / geri al / düzenleme sonucu — nötr bilgi (yeşil değil: yeşil = birlikte ve olumlu durum notu) */
 .kartver-bilgi {
   margin: 0;
   padding: 10px 14px;

@@ -1,13 +1,14 @@
 // Kişi detay paneli: kişi satırına ya da ağ düğümüne tıklayınca sağda açılır.
 // Ad/rol/kurum/yıldız/kart no + "kiminle ne kadar" + kart durumu. Tek panel.
-// Faz 4 (brief §7): görüşme zaman çizelgesi, "kartı değiştir / iade al" kısayolları (pil gösterilmez, 07.10.2026).
+// Faz 4 (brief §7): görüşme zaman çizelgesi, "kartı değiştir" kısayolu (pil gösterilmez, 07.10.2026; "iade al"
+// kısayolu Kart Ver'deki iade kipiyle birlikte kaldırıldı, 14.12.2026).
 import { useEffect, useRef } from 'react'
 import { durumCumlesi, kisiGorusmeleri, gorunenAd } from '../../api/durum.js'
 import { sureYazisi, onceYazisi } from '../../api/format.js'
 import { RaporApi } from '../../api/raporApi.js'
 import { usePanelVerisi } from '../../api/usePanelVerisi.js'
 import { kisiOturumlari } from '../../api/rapor.js'
-import { kartVerAdresi, kartDegistirAdresi, kartIadeAdresi } from '../../api/useRota.js'
+import { kartVerAdresi, kartDegistirAdresi } from '../../api/useRota.js'
 import ZamanCizelgesi from '../../components/ZamanCizelgesi.jsx'
 import { RolSekli } from '../../components/KisiRozeti.jsx'
 import './DetayPaneli.css'
@@ -63,10 +64,7 @@ export default function DetayPaneli({ kisi, durum, onKapat }) {
 
         <nav className="detay-kisayol" aria-label="Kart işlemleri" data-test="detay-kisayol">
           {kayit ? (
-            <>
-              <a className="detay-kisayol-bag" href={kartDegistirAdresi(kisi.id)} data-test="kisayol-degistir">Kartı değiştir</a>
-              <a className="detay-kisayol-bag" href={kartIadeAdresi(kisi.id)} data-test="kisayol-iade">Kartı iade al</a>
-            </>
+            <a className="detay-kisayol-bag" href={kartDegistirAdresi(kisi.id)} data-test="kisayol-degistir">Kartı değiştir</a>
           ) : veri && (
             <a className="detay-kisayol-bag" href={kartVerAdresi(kisi.id)} data-test="kisayol-ata">Bu karta kişi ata</a>
           )}
