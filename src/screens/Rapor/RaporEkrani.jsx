@@ -13,6 +13,7 @@ import { tarihSaatYazisi } from '../../api/format.js'
 import { katilimcilarCsv, gorusmelerCsv, csvIndir, dosyaAdi } from '../../api/csvDisa.js'
 import { Ozet, Icindekiler, Takip, GucluEslesmeler, Yogunluk, Girisimciler, Yatirimcilar, EnUzun, Kisiler, Ciftler, Matris } from './RaporBolumleri.jsx'
 import './RaporEkrani.css'
+import { EtkinlikDegistir } from '../../components/SayfaBasligi.jsx'
 
 export default function RaporEkrani() {
   const apiRef = useRef(null)
@@ -113,6 +114,7 @@ export default function RaporEkrani() {
             `Hazırlanma: ${tarihSaatYazisi(veri.zaman)}`].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="rp-araclar" data-test="rapor-araclar">
+          <EtkinlikDegistir />
           <button type="button" className="kisisec-ekle" onClick={() => window.print()} data-test="rapor-yazdir">Yazdır / PDF</button>
           <button type="button" className="kartver-geri" data-test="csv-katilimcilar"
             onClick={() => csvIndir(dosyaAdi('katilimcilar', veri.zaman), katilimcilarCsv(r))}>⇩ Katılımcılar (CSV)</button>

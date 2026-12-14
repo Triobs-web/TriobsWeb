@@ -2,11 +2,9 @@
 // Bölge iskeleti: üst şerit (1.2 hazır), gövde (sol · orta · sağ), alt şerit.
 // Orta bölgeler adım adım doldurulur (1.3–1.16).
 import { useCallback, useEffect, useState } from 'react'
-import { usePano } from '../../api/usePano.js'
+import { useCanli } from '../../api/CanliVeri.jsx'
 import { useKalici } from '../../api/useKalici.js'
-import UstSerit from './UstSerit.jsx'
-import Selam from './Selam.jsx'
-import { useOturum } from '../Giris/OturumKapisi.jsx'
+import EtkinlikKarti from './EtkinlikKarti.jsx'
 import KisiListesi from './KisiListesi.jsx'
 import BildirimAkisi from './BildirimAkisi.jsx'
 import AltSerit from './AltSerit.jsx'
@@ -23,14 +21,16 @@ import { veriCanli, beklemeMetni } from '../../api/durum.js'
 import { apiModuMu } from '../../api/oturum.js'
 import './PanoEkrani.css'
 
+// Canlı bağlantı kurulmamışsa (olmaması gerekir: Pano yalnız bağlantılı rollerde açılır) boş bekleme hâli.
+const CANLI_YOK = { durum: null, baglandi: false, hata: null, baglanti: null, vurgulanan: [], setVurgulanan: () => {} }
+
 export default function PanoEkrani() {
-  const { durum, baglandi, hata, baglanti } = usePano()
-  // Bir bildirime tıklayınca ilgili kişiler vurgulanır (liste satırları; ağ 1.13).
-  const [vurgulanan, setVurgulanan] = useState([])
+  // Canlı veri uygulamada tek bağlantıdan gelir (CanliVeri); vurgulanan kişiler de orada (zildeki bildirime
+  // tıklayınca da parlarlar).
+  const { durum, baglandi, hata, baglanti, vurgulanan, setVurgulanan } = useCanli() ?? CANLI_YOK
   // Satıra/düğüme tıklayınca açılan detay paneli (tek panel).
   const [seciliId, setSeciliId] = useState(null)
   // Telefonda (≤600px) tek bölge gösterilir; son sekme korunur (brief §11).
-  const oturum = useOturum() // API modu kapalıyken null: selam satırı çizilmez
   const [sekme, setSekme] = useKalici('pano.sekme', 'kisiler')
   // Orta bölge: "Şimdi" canlı gruplar (varsayılan), "Gün boyu" seçili kişinin gün boyu görüştükleri (ego).
   const [agGorunum, setAgGorunum] = useKalici('pano.agGorunum', 'simdi')
@@ -49,7 +49,7 @@ export default function PanoEkrani() {
     if (vurgulanan.length === 0) return
     const zaman = setTimeout(() => setVurgulanan([]), 3000)
     return () => clearTimeout(zaman)
-  }, [vurgulanan])
+  }, [vurgulanan, setVurgulanan])
 
   // Kararlı referanslar: memo'lu satır/düğümler her tik yeniden çizilmesin.
   const kisiSec = useCallback((id) => {
@@ -64,23 +64,17 @@ export default function PanoEkrani() {
         ? [] // aynı bildirime tekrar tıkla → vurguyu kaldır
         : bildirim.people,
     )
-  }, [setSekme])
+  }, [setSekme, setVurgulanan])
 
   // Bir gruba tıklayınca üyeleri listede ve gruplarda parlar (bildirim tıklamasıyla aynı vurgu).
   const grupTikla = useCallback((idler) => {
     setVurgulanan((onceki) => (onceki.length === idler.length && onceki.every((x, i) => x === idler[i]) ? [] : idler))
-  }, [])
+  }, [setVurgulanan])
 
   // Atanmamış kart ("Kart N") → karşılama masası o kartla açılır, kişi seçilir.
   const kisiAta = useCallback((kisi) => { window.location.hash = kartVerAdresi(kisi.id) }, [])
   // Eşik rozeti → Kurulum sayfası (eşik ayarı, Faz 3).
   const esikAc = useCallback(() => { window.location.hash = KURULUM_ADRESI }, [])
-
-  // Selam satırındaki zil: bildirimler bölümüne götürür (telefonda o sekmeyi açar).
-  const bildirimlereGit = useCallback(() => {
-    setSekme('bildirimler')
-    requestAnimationFrame(() => document.querySelector('[data-bolge="sag"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-  }, [setSekme])
 
   const seciliKisi = durum?.people.find((k) => k.id === seciliId)
 
@@ -106,8 +100,7 @@ export default function PanoEkrani() {
     <div className={`pano ${veriCanli(durum, baglandi) ? '' : 'pano--soluk'} ${buyuk ? 'pano--buyuk' : ''}`}>
       <HataBantlari durum={durum} baglandi={baglandi} hata={hata} />
       <UyariPenceresi alerts={durum.alerts} people={durum.people} onGoster={setVurgulanan} />
-      <Selam kullanici={oturum?.kullanici} bildirimSayisi={durum.alerts.length} onBildirimler={bildirimlereGit} />
-      <UstSerit durum={durum} onSifirla={apiModuMu() ? undefined : sifirlaIste} onEsikTikla={esikAc} />
+      <EtkinlikKarti durum={durum} onEsikTikla={esikAc} onSifirla={apiModuMu() ? undefined : sifirlaIste} />
 
       <nav className="pano-sekmeler" role="tablist" aria-label="Bölüm">
         {[['kisiler', 'Kişiler'], ['ag', 'Ağ'], ['bildirimler', 'Bildirimler']].map(([deger, etiket]) => (

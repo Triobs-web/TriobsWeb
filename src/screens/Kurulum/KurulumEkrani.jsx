@@ -2,7 +2,7 @@
 // eşik ayarı, canlı sinyal grafiği, çift tablosu, kalibrasyon, kart sağlığı.
 // Veri panoyla aynı kaynaktan (usePano / SSE); dBm burada gösterilebilir, metre yok.
 import { useEffect, useRef, useState } from 'react'
-import { usePano } from '../../api/usePano.js'
+import { useCanli } from '../../api/CanliVeri.jsx'
 import { ciftSayisi } from '../../api/sinyal.js'
 import { veriCanli, beklemeMetni } from '../../api/durum.js'
 import { KurulumApi } from '../../api/kurulumApi.js'
@@ -18,11 +18,13 @@ import KalibrasyonSihirbazi from './KalibrasyonSihirbazi.jsx'
 import KartSagligi from './KartSagligi.jsx'
 import KartKalibrasyonu from './KartKalibrasyonu.jsx'
 import './KurulumEkrani.css'
+import SayfaBasligi from '../../components/SayfaBasligi.jsx'
 
 // Grafik ve çift tablosu canlıdır (Muhittin, 2026-10-08): kalibrasyonda kart oynatılınca sonuç hemen görünsün.
 
 export default function KurulumEkrani() {
-  const { durum, baglandi, hata, baglanti } = usePano({ grafik: true }) // sinyal grafiği yalnız burada
+  // Canlı veri uygulamanın tek bağlantısından; bu ekran açıkken bağlantı sinyal geçmişini de ister (App: grafik).
+  const { durum, baglandi, hata, baglanti } = useCanli() ?? { durum: null, baglandi: false, hata: null, baglanti: null }
   const [taslakEsik, setTaslakEsik] = useState(null) // kaydırılırken grafik anında izler
   const [perspektif, setPerspektif] = useKalici('kurulum.perspektif', null) // seçili kişinin kart no'su; yenilemede korunur
   const apiRef = useRef(null)
@@ -49,10 +51,7 @@ export default function KurulumEkrani() {
   return (
     <main className={`kurulum ${veriCanli(durum, baglandi) ? '' : 'kurulum--soluk'}`}>
       <HataBantlari durum={durum} baglandi={baglandi} hata={hata} />
-      <header className="kurulum-bas">
-        <h1>Kurulum</h1>
-        <p className="kurulum-alt">Teknik ekran — eşik ayarı, sinyaller ve kart sağlığı. Etkinlik öncesi kullanılır.</p>
-      </header>
+      <SayfaBasligi baslik="Grafik" alt="Yan yana duran kart çiftlerinin sinyali, eşik çizgisiyle birlikte." />
 
       {/* Eşik ve canlı sinyal ayrı cam kartlar (mobildeki Kurulum gibi), geniş ekranda yan yana: kaydırınca grafikteki
           eşik çizgisi hemen hareket eder. Tam ekran ikisini birlikte gösterir. */}

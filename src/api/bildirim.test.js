@@ -43,3 +43,17 @@ test('kural uyarıları kendi süzgecinde sayılır ve süzülür', () => {
   assert.equal(bildirimleriSuz(alerts, 'kural').length, 2)
   assert.ok(ONEM_SUZGECLERI.some((s) => s.deger === 'kural' && s.etiket === 'Kural'))
 })
+
+test('zil: okunmamış = son görülenden yeni bildirimler; rozet 99+ ile sınırlı', async () => {
+  const { enYeniZaman, okunmamisSayisi, rozetYazisi } = await import('./bildirim.js')
+  assert.equal(enYeniZaman(B), 1000)
+  assert.equal(enYeniZaman([]), 0)
+  assert.equal(okunmamisSayisi(B, 0), 25)
+  assert.equal(okunmamisSayisi(B, 995), 5) // t = 1000..996
+  assert.equal(okunmamisSayisi(B, enYeniZaman(B)), 0)
+  assert.equal(okunmamisSayisi([{ t: undefined }, { t: 5 }], 0), 1) // zamansız bildirim sayılmaz
+  assert.equal(rozetYazisi(0), '')
+  assert.equal(rozetYazisi(7), '7')
+  assert.equal(rozetYazisi(99), '99')
+  assert.equal(rozetYazisi(100), '99+')
+})

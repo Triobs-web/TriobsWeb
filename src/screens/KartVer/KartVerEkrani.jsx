@@ -19,6 +19,7 @@ import KuralPaneli from './KuralPaneli.jsx'
 import { KayipUyarilari, KartKontrol } from './KayipKartlar.jsx'
 import '../../components/HataBantlari.css'
 import './KartVerEkrani.css'
+import SayfaBasligi from '../../components/SayfaBasligi.jsx'
 
 const ADIMLAR = [
   { no: 1, ad: 'Kişi' },
@@ -207,14 +208,12 @@ export default function KartVerEkrani() {
           </p>
         </div>
       )}
-      <header className="kartver-bas">
-        <h1>{mod === 'ver' ? 'Kart Ver' : mod === 'iade' ? 'Kart İadesi' : 'Uyarı Kuralları'}</h1>
-        <p className="kartver-alt">
-          {mod === 'ver' ? 'Karşılama masası — gelen kişiye kart verin'
-            : mod === 'iade' ? 'Ayrılan kişiden kartı geri alın'
-            : 'Bu etkinlik için: kimler yan yana gelince ya da uzun görüşünce Pano uyarsın'}
-        </p>
-      </header>
+      <SayfaBasligi
+        baslik={mod === 'ver' ? 'Kart ver' : mod === 'iade' ? 'Kart iadesi' : 'Uyarı kuralları'}
+        alt={mod === 'ver' ? 'Karşılama masası — gelen kişiye kart verin.'
+          : mod === 'iade' ? 'Ayrılan kişiden kartı geri alın.'
+          : 'Bu etkinlik için: kimler yan yana gelince ya da uzun görüşünce Pano uyarsın.'}
+      />
 
       <div className="kartsec-mod kartver-mod" role="group" aria-label="İşlem">
         <button type="button" className={`kartsec-mod-dugme ${mod === 'ver' ? 'kartsec-mod-dugme--secili' : ''}`}

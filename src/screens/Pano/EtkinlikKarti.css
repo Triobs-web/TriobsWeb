@@ -1,0 +1,42 @@
+/* Pano etkinlik kartı (tasarım tuvali). Yalnız token. */
+
+.pano-etkinlik {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+.pe-sol { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.pe-hap { display: flex; }
+.pe-hap:empty { display: none; }
+.pe-ad { margin: 0; font-size: var(--punto-dev); line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.pe-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; color: var(--metin-2); }
+.pe-meta > span { display: inline-flex; align-items: center; gap: var(--aralik-2); }
+.pe-meta svg { flex: none; }
+.pe-eylem { display: flex; flex-wrap: wrap; gap: var(--aralik-2); margin-top: 10px; }
+
+.pe-sag { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.pe-saat { font-size: 48px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+.pe-durum { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--aralik-2); }
+.pe-esik { border: 0; font: inherit; font-size: var(--punto-kucuk); cursor: pointer; transition: background-color var(--gecis); }
+.pe-esik:hover { background: var(--cizgi); }
+.pe-esik strong { color: var(--metin); font-weight: 600; }
+
+/* Telefon: tek sütun; hap ile küçük saat aynı satırda, düğmeler tam genişlik alt alta */
+@media (max-width: 600px) {
+  .pano-etkinlik {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "hap saat" "ad ad" "meta meta" "durum durum" "eylem eylem";
+    gap: 8px 12px;
+  }
+  .pe-sol, .pe-sag { display: contents; }
+  .pe-hap { grid-area: hap; align-self: center; }
+  .pe-saat { grid-area: saat; align-self: center; font-size: 24px; letter-spacing: -0.02em; }
+  .pe-ad { grid-area: ad; margin-top: 2px; font-size: var(--punto-buyuk); line-height: 1.15; }
+  .pe-meta { grid-area: meta; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .pe-durum { grid-area: durum; justify-content: flex-start; margin-top: 8px; }
+  .pe-eylem { grid-area: eylem; flex-direction: column; margin-top: 8px; }
+  .pe-eylem .dugme { width: 100%; }
+}

@@ -4,20 +4,11 @@
 // cam kartlar; süren kart vurgulu ve "Canlı" yazar.
 // onYonetim (organizatör/admin): etkinlik seçmeden Yönetim'e — ilk etkinlik / organizasyon oradan açılır.
 import Simge from '../../components/Simge.jsx'
+import { tarihAraligi } from '../../api/etkinlik.js'
 import './Giris.css'
 
 const BOLUMLER = [['suruyor', 'Sürüyor'], ['gelecek', 'Yaklaşan'], ['bitti', 'Biten']]
 const DURUM_ETIKETI = { suruyor: 'Canlı', gelecek: 'Başlamadı', bitti: 'Bitti' }
-
-function tarihAraligi(e) {
-  const secenek = { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }
-  try {
-    const bicim = new Intl.DateTimeFormat('tr-TR', e.saatDilimi ? { ...secenek, timeZone: e.saatDilimi } : secenek)
-    return `${bicim.format(new Date(e.baslangic))} – ${bicim.format(new Date(e.bitis))}`
-  } catch {
-    return ''
-  }
-}
 
 export default function EtkinlikSecici({ liste, kullanici, onSec, onYenile, onCikis, onYonetim }) {
   return (
