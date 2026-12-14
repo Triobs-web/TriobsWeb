@@ -4,7 +4,7 @@
 // Dar ekranda (≤900) panel alttan açılan pencere olur; liste kart görünümüne geçer (≤600).
 // Kart, üstündeki numarayla verilir (NFC yok): masadaki açık ve boş kartlar çip olarak önerilir.
 // Panel durumu üst bileşende tutulur (Pano kısayolu, kayıp kart uyarısı ve "Kart değiştirildi" de panel açar).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Simge from '../../components/Simge.jsx'
 import { useMedya, DAR_EKRAN } from '../../components/useMedya.js'
 import { apiModuMu } from '../../api/oturum.js'
@@ -24,6 +24,7 @@ const ROLLER = [
   { deger: 'guest', etiket: 'Misafir' },
 ]
 const CIP_EN_COK = 10
+const ODAKLANIR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 const SUNUCU_YOK = 'Sunucuya ulaşılamıyor. Tekrar deneyin.'
 
 /**
@@ -43,6 +44,9 @@ export default function KartMasasi({
 
   const pencereAcik = dar && panel.acik
   const seciliId = panel.tur === 'ver' || panel.tur === 'duzenle' ? panel.kisi?.kisiId : null
+  const panelRef = useRef(null)
+  const seciliRef = useRef(seciliId)
+  seciliRef.current = seciliId
 
   // İş bitince (kart verildi / kişi eklendi) geniş ekranda imleç aramaya döner ve yazı seçili gelir: sıradaki kişinin
   // adı yazılınca eskisinin yerine geçer (aynı kurumdan birkaç kişiye kart verilirken liste de korunur).
@@ -57,6 +61,34 @@ export default function KartMasasi({
     if (!pencereAcik) return undefined
     document.documentElement.classList.add('kv-kilit')
     return () => document.documentElement.classList.remove('kv-kilit')
+  }, [pencereAcik])
+  // Pencere açıkken Tab pencerenin içinde döner (arkadaki sayfa örtünün altında); kapanınca odak pencereyi açan
+  // düğmeye döner. Satırdaki "Kart ver" düğmesi pencere açıkken "Seçili" yazısına dönüştüğü için o durumda aynı
+  // kişinin satırına (Kart ver düğmesi, yoksa adı) döner.
+  // useLayoutEffect: açan öğe, panelin kendi odak efekti (ad / kart alanı) çalışmadan önce alınır.
+  useLayoutEffect(() => {
+    if (!pencereAcik) return undefined
+    const acan = document.activeElement
+    const kisiId = seciliRef.current
+    const tus = (e) => {
+      if (e.key !== 'Tab' || !panelRef.current) return
+      const odaklanir = [...panelRef.current.querySelectorAll(ODAKLANIR)].filter((el) => el.getClientRects().length > 0)
+      if (!odaklanir.length) return
+      const ilk = odaklanir[0], son = odaklanir.at(-1)
+      if (!panelRef.current.contains(document.activeElement)) { e.preventDefault(); ilk.focus() }
+      else if (e.shiftKey && document.activeElement === ilk) { e.preventDefault(); son.focus() }
+      else if (!e.shiftKey && document.activeElement === son) { e.preventDefault(); ilk.focus() }
+    }
+    document.addEventListener('keydown', tus)
+    return () => {
+      document.removeEventListener('keydown', tus)
+      let hedef = acan instanceof HTMLElement && acan.isConnected && acan !== document.body ? acan : null
+      if (!hedef && kisiId) {
+        const satir = [...document.querySelectorAll('[data-test="masa-satir"]')].find((tr) => tr.dataset.kisi === kisiId)
+        hedef = satir?.querySelector('[data-test="kart-ver-satir"]') ?? satir?.querySelector('[data-test="masa-ad"]') ?? null
+      }
+      hedef?.focus({ preventScroll: true })
+    }
   }, [pencereAcik])
   useEffect(() => {
     if (panel.tur === 'ekle' && !pencereAcik) return undefined
@@ -90,6 +122,7 @@ export default function KartMasasi({
 
       {pencereAcik && <div className="kv-perde" aria-hidden="true" onClick={onPanelKapat} />}
       <section
+        ref={panelRef}
         className={`kv-panel ${panel.acik ? 'kv-panel--acik' : ''}`}
         aria-labelledby="kv-panel-baslik"
         role={pencereAcik ? 'dialog' : undefined}
@@ -254,7 +287,7 @@ function MasaSatiri({ kisi: k, secili, taze, kayip, onSec, onKontrol }) {
     )
   }
   return (
-    <tr className={secili ? 'kv-secili' : undefined} data-test="masa-satir">
+    <tr className={secili ? 'kv-secili' : undefined} data-test="masa-satir" data-kisi={k.kisiId}>
       <th scope="row" className="kv-kisi">
         <span className="kv-ad-satir">
           <button type="button" className="kv-ad" onClick={() => onSec(k)} data-test="masa-ad"
