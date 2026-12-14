@@ -1,11 +1,10 @@
 // Rapor sayfasının bölümleri (brief §4.4). Yalnız görüntüler; hesaplar api/rapor.js'te.
+// Rolden bağımsız (Şevval kararı, 14.12.2026): yatırımcı / girişimci ayrımı yapılmaz, herkes herkesle görüşmüş olabilir.
 import { useEffect, useRef, useState } from 'react'
-import Simge from '../../components/Simge.jsx'
-import { aralikYogunlugu, yogunlukSaatleri } from '../../api/rapor.js'
+import { aralikYogunlugu, yogunlukSaatleri, geldiMi } from '../../api/rapor.js'
 import { raporAdi, kisaAd, kisiDurumYazisi, etkinlikSaati } from '../../api/rapor.js'
 import { sureYazisi } from '../../api/format.js'
 
-const ROL = { investor: 'Yatırımcı', founder: 'Girişimci', guest: 'Misafir' }
 const dk = (sn) => sureYazisi(sn / 60)
 // Özet satırlarında saniye gürültüdür: dakikaya yuvarlanır ("24 dk", "1 sa 13 dk"); 1 dk'dan kısası "<1 dk".
 const dkKisa = (sn) => (!sn ? '—' : sn < 60 ? '<1 dk' : sureYazisi(Math.round(sn / 60)))
@@ -23,15 +22,14 @@ const binlik = (n) => Number(n ?? 0).toLocaleString('tr-TR') // 5705 → "5.705"
 
 // Özet (tasarım tuvali "Rapor"): tek kartta 3 × 2 gösterge, aralarında ince çizgi. Oran göstergesinde ilerleme çubuğu.
 export function Ozet({ ozet, anlasma, yogunluk, saatYaz }) {
-  const oran = ozet.girisimci ? Math.round((ozet.ulasan / ozet.girisimci) * 100) : null
-  const dagilim = [[ozet.yatirimci, 'yatırımcı'], [ozet.girisimci, 'girişimci'], [ozet.misafir, 'misafir']]
-    .filter(([n]) => n).map(([n, ad]) => `${n} ${ad}`).join(' · ')
+  const oran = ozet.gelen ? Math.round((ozet.gorusen / ozet.gelen) * 100) : null
   const kutu = [
-    { ad: 'Katılımcı', deger: binlik(ozet.kisi), not: [dagilim, ozet.ayrilan ? `${ozet.ayrilan} kişi ayrıldı` : null].filter(Boolean).join(' · ') },
+    { ad: 'Katılımcı', deger: binlik(ozet.kisi),
+      not: [ozet.gelen < ozet.kisi ? `${ozet.gelen} kişi geldi` : null, ozet.ayrilan ? `${ozet.ayrilan} kişi ayrıldı` : null].filter(Boolean).join(' · ') },
     { ad: 'Görüşme', deger: binlik(ozet.gorusme),
       not: [ozet.gorusme ? `ortalama ${dkKisa(ozet.ortalamaSn)}` : null, ozet.suren ? `${ozet.suren} tanesi sürüyor` : null].filter(Boolean).join(' · ') },
-    { ad: 'Yatırımcı–girişimci süresi', deger: dkKisa(ozet.karmaSn), not: 'iki tarafın birlikte geçirdiği toplam' },
-    { ad: 'Yatırımcıya ulaşan girişimci', deger: `${ozet.ulasan}/${ozet.girisimci}`, oran },
+    { ad: 'Toplam görüşme süresi', deger: dkKisa(ozet.toplamSn), not: 'bütün görüşmelerin toplamı' },
+    { ad: 'En az bir kişiyle görüşen', deger: `${ozet.gorusen}/${ozet.gelen}`, oran },
     { ad: 'Potansiyel anlaşma', deger: binlik(anlasma), not: 'uzun ve tekrarlı görüşmeler' },
     { ad: 'En yoğun zaman', deger: yogunluk.enYogun ? `${saatYaz(yogunluk.enYogun.bas)}` : '—',
       not: yogunluk.enYogun ? `${saatYaz(yogunluk.enYogun.bas)}–${saatYaz(yogunluk.enYogun.son)} · ${yogunluk.enYogun.adet} görüşme` : null },
@@ -150,78 +148,16 @@ export function Icindekiler({ bolumler }) {
   )
 }
 
-function KisiListesi({ kisiler, bos, test }) {
-  if (!kisiler.length) return <p className="rp-tamam"><Simge ad="onay" boyut={16} /> {bos}</p>
-  return (
-    <ul className="rp-liste" data-test={test}>
-      {kisiler.map((k) => (
-        <li key={k.kisiId}><Ad kisi={k} />{k.yildiz ? <span className="rp-yildiz"> {'★'.repeat(k.yildiz)}</span> : null}</li>
-      ))}
-    </ul>
-  )
-}
-
-// Takip kartının bir sütunu: başlık ve sağında sayı, altında bir satır açıklama, sonra liste.
-function TakipSutunu({ baslik, aciklama, sayi, test, children }) {
-  return (
-    <article className="rp-takip-sutun" data-test={test}>
-      <div className="rp-takip-bas">
-        <h3>{baslik}</h3>
-        <span className="rp-takip-sayi sayi">{sayi}</span>
-      </div>
-      <p className="rp-takip-aciklama">{aciklama}</p>
-      {children}
-    </article>
-  )
-}
-
-// Etkinlik sonrası yapılacaklar (tasarım tuvali: tek kartta üç sütun): tanıştırılması gerekenler ve ilgi alanı
-// tutan ama karşılaşmamış çiftler.
-export function Takip({ takip, oneriler, sektorVar }) {
-  return (
-    <div className="kart rp-izgara-kart">
-      <div className="rp-takip">
-      <TakipSutunu baslik="Yatırımcıyla görüşmeyen girişimciler" sayi={takip.girisimciler.length} test="takip-girisimci"
-        aciklama="Etkinliğe geldi ama hiçbir yatırımcıyla yan yana gelmedi.">
-        <KisiListesi kisiler={takip.girisimciler} bos="Her girişimci en az bir yatırımcıyla görüştü." test="takip-girisimci-liste" />
-      </TakipSutunu>
-      <TakipSutunu baslik="Girişimciyle görüşmeyen yatırımcılar" sayi={takip.yatirimcilar.length} test="takip-yatirimci"
-        aciklama="Geldi ama hiçbir girişimciyle görüşmedi.">
-        <KisiListesi kisiler={takip.yatirimcilar} bos="Her yatırımcı en az bir girişimciyle görüştü." test="takip-yatirimci-liste" />
-      </TakipSutunu>
-      <TakipSutunu baslik="Önerilen tanıştırmalar" sayi={oneriler.length} test="takip-oneri"
-        aciklama="Yatırımcının ilgi alanı girişimin sektörünü tutuyor ama gün boyu karşılaşmadılar.">
-        {oneriler.length ? (
-          <ul className="rp-liste rp-liste--cift">
-            {oneriler.slice(0, 12).map((o) => (
-              <li key={`${o.yatirimci.kisiId}|${o.girisimci.kisiId}`}>
-                <Ad kisi={o.yatirimci} /> <span className="rp-ok">ile</span> <Ad kisi={o.girisimci} />
-                <span className="rp-etiket">{o.sektor}</span>
-              </li>
-            ))}
-            {oneriler.length > 12 && <li className="rp-soluk">ve {oneriler.length - 12} öneri daha</li>}
-          </ul>
-        ) : (
-          <p className="rp-tamam rp-tamam--notr">{sektorVar
-            ? 'Önerilecek yeni eşleşme yok.'
-            : 'Kişilere sektör ve ilgi alanı girilince burada eşleşme önerileri çıkar.'}</p>
-        )}
-      </TakipSutunu>
-      </div>
-    </div>
-  )
-}
-
-// En güçlü yatırımcı–girişimci eşleşmeleri: sıralı liste, süre çubuğu, anlaşma işareti.
+// En güçlü eşleşmeler (gün boyu en uzun birlikte kalan çiftler): sıralı liste, süre çubuğu, anlaşma işareti.
 export function GucluEslesmeler({ eslesmeler }) {
-  if (!eslesmeler.length) return <p className="rp-bos">Henüz yatırımcı–girişimci görüşmesi yok.</p>
+  if (!eslesmeler.length) return <p className="rp-bos">Henüz görüşme yok.</p>
   const enCok = Math.max(1, eslesmeler[0].toplamSn) // az önce başlamış tek görüşmede 0/0 olmasın
   return (
     <ol className="rp-eslesmeler" data-test="rapor-eslesmeler">
       {eslesmeler.map((e, i) => (
-        <li key={`${e.yatirimci.kisiId}|${e.girisimci.kisiId}`}>
+        <li key={`${e.a.kisiId}|${e.b.kisiId}`}>
           <span className="rp-sira sayi">{i + 1}</span>
-          <span className="rp-eslesme-adlar"><Ad kisi={e.yatirimci} /><span className="rp-ok" aria-hidden="true">×</span><Ad kisi={e.girisimci} /></span>
+          <span className="rp-eslesme-adlar"><Ad kisi={e.a} /><span className="rp-ok" aria-hidden="true">×</span><Ad kisi={e.b} /></span>
           <span className="rp-eslesme-cubuk" aria-hidden="true"><span style={{ width: `${Math.max(6, (e.toplamSn / enCok) * 100)}%` }} /></span>
           <span className="rp-eslesme-sure sayi">{dkKisa(e.toplamSn)}<span className="rp-soluk-kucuk"> · {e.adet} kez</span></span>
           <span>{e.anlasma && <span className="rp-rozet rp-rozet--olumlu">★ anlaşma</span>}</span>
@@ -291,40 +227,30 @@ function Profil({ kisi }) {
   return parca.length ? <span className="rp-profil">{parca.join(' · ')}</span> : null
 }
 
-export function Girisimciler({ girisimciler }) {
+// Kim kimle görüştü: her kayıtlı kişi bir satır, görüştükleri süreye göre çip; en çok kişiyle görüşen üstte.
+// Etkinliğe gelip kimseyle görüşmeyen uyarı rengiyle; hiç gelmeyen (kart almayan) soluk.
+export function KimKimle({ satirlar }) {
+  const sirali = [...satirlar].sort((p, q) => q.kisiSayisi - p.kisiSayisi || q.toplamSn - p.toplamSn
+    || raporAdi(p.kisi).localeCompare(raporAdi(q.kisi), 'tr'))
   return (
     <div className="rp-kaydir">
-    <table className="rp-tablo rp-tablo--kisi" data-test="rapor-girisimciler">
-      <thead><tr><th>Girişimci</th><th className="sag">Yatırımcı</th><th>Görüştüğü yatırımcılar</th><th className="sag">Toplam</th></tr></thead>
+    <table className="rp-tablo rp-tablo--kisi" data-test="rapor-kim-kimle">
+      <thead><tr><th>Kişi</th><th className="sag">Kişi sayısı</th><th>Görüştükleri</th><th className="sag">Toplam</th></tr></thead>
       <tbody>
-        {girisimciler.map((g) => (
-          <tr key={g.kisi.kisiId} className={g.yatirimcilar.length ? '' : 'rp-uyari-satir'} data-test="rapor-girisimci">
-            <td><Ad kisi={g.kisi} /><Profil kisi={g.kisi} /></td>
-            <td className="sag sayi rp-buyuk-sayi" data-etiket="yatırımcı">{g.yatirimcilar.length}</td>
-            <td className="rp-cip-hucre"><Cipler satirlar={g.yatirimcilar} bos="Hiç yatırımcıyla görüşmedi" /></td>
-            <td className="sag sayi" data-etiket="toplam">{g.yatirimciSn ? dkKisa(g.yatirimciSn) : '—'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    </div>
-  )
-}
-
-export function Yatirimcilar({ yatirimcilar }) {
-  return (
-    <div className="rp-kaydir">
-    <table className="rp-tablo rp-tablo--kisi" data-test="rapor-yatirimcilar">
-      <thead><tr><th>Yatırımcı</th><th className="sag">Girişimci</th><th>Görüştüğü girişimciler</th><th className="sag">Toplam</th></tr></thead>
-      <tbody>
-        {yatirimcilar.map((y) => (
-          <tr key={y.kisi.kisiId} className={y.girisimciler.length ? '' : 'rp-uyari-satir'} data-test="rapor-yatirimci">
-            <td><Ad kisi={y.kisi} />{y.kisi.yildiz ? <span className="rp-yildiz"> {'★'.repeat(y.kisi.yildiz)}</span> : null}<Profil kisi={y.kisi} /></td>
-            <td className="sag sayi rp-buyuk-sayi" data-etiket="girişimci">{y.girisimciler.length}</td>
-            <td className="rp-cip-hucre"><Cipler satirlar={y.girisimciler} bos="Hiç girişimciyle görüşmedi" /></td>
-            <td className="sag sayi" data-etiket="toplam">{y.girisimciSn ? dkKisa(y.girisimciSn) : '—'}</td>
-          </tr>
-        ))}
+        {sirali.map((s) => {
+          const gelmedi = !s.esler.length && !geldiMi(s.kisi)
+          return (
+            <tr key={s.kisi.kisiId} className={s.esler.length || gelmedi ? '' : 'rp-uyari-satir'} data-test="rapor-kim-kimle-satir">
+              <td><Ad kisi={s.kisi} /><Profil kisi={s.kisi} /></td>
+              <td className="sag sayi rp-buyuk-sayi" data-etiket="kişi">{s.esler.length}</td>
+              <td className="rp-cip-hucre">
+                {gelmedi ? <span className="rp-soluk">Etkinliğe gelmedi (kart almadı)</span>
+                  : <Cipler satirlar={s.esler} bos="Kimseyle görüşmedi" />}
+              </td>
+              <td className="sag sayi" data-etiket="toplam">{s.toplamSn ? dkKisa(s.toplamSn) : '—'}</td>
+            </tr>
+          )
+        })}
       </tbody>
     </table>
     </div>
@@ -358,18 +284,16 @@ export function Kisiler({ satirlar }) {
     <div className="rp-kaydir">
     <table className="rp-tablo" data-test="rapor-kisiler">
       <thead>
-        <tr><th>Kişi</th><th>Rol</th><th className="sag">Toplam</th><th className="sag">Görüşme</th>
-          <th className="sag" title="Bugün görüştüğü farklı kişi sayısı">Kişi sayısı</th><th className="sag" title="Yatırımcı için girişimci, girişimci için yatırımcı">Karşı rol</th><th>Kart</th></tr>
+        <tr><th>Kişi</th><th className="sag">Toplam</th><th className="sag">Görüşme</th>
+          <th className="sag" title="Bugün görüştüğü farklı kişi sayısı">Kişi sayısı</th><th>Kart</th></tr>
       </thead>
       <tbody>
         {satirlar.map((r) => (
           <tr key={r.kisi.kisiId} data-test="rapor-kisi" data-kisi={r.kisi.kisiId}>
             <td><Ad kisi={r.kisi} /></td>
-            <td>{ROL[r.kisi.rol] ?? '—'}{r.kisi.yildiz ? ` ${'★'.repeat(r.kisi.yildiz)}` : ''}</td>
             <td className="sag sayi">{r.toplamSn ? dk(r.toplamSn) : '—'}</td>
             <td className="sag sayi">{r.gorusmeSayisi}</td>
             <td className="sag sayi">{r.kisiSayisi}</td>
-            <td className="sag sayi">{r.kisi.rol === 'investor' || r.kisi.rol === 'founder' ? r.karsiRolSayisi : '—'}</td>
             <td className={r.kisi.ayrildi && !r.kisi.atananKart ? 'rp-soluk' : ''}>{r.kisi.rol ? kisiDurumYazisi(r.kisi) : 'kayıtsız'}</td>
           </tr>
         ))}
@@ -398,30 +322,32 @@ export function Ciftler({ ciftler }) {
   )
 }
 
-// Gün boyu özeti (Şevval kararı 2026-10: Rapor'da): satır yatırımcı, sütun girişimci, hücre dakika; renk koyuluğu süre.
+// Gün boyu özeti (Şevval kararı 2026-10: Rapor'da; 14.12.2026'dan beri kişi × kişi): satır ve sütunda aynı kişiler,
+// hücre dakika; renk koyuluğu süre. Köşegen (kişinin kendisi) boş ve gri.
 export function Matris({ m }) {
-  if (m.satirlar.length === 0 || m.sutunlar.length === 0) return <p className="rp-bos">Yatırımcı ya da girişimci yok.</p>
+  if (m.kisiler.length === 0) return <p className="rp-bos">Henüz görüşme yok.</p>
   return (
     <div className="rp-kaydir">
       <table className="rp-tablo rp-matris" data-test="rapor-matris">
         <thead>
           <tr>
-            <th className="rp-matris-kose">Yatırımcı ↓ · Girişimci →</th>
-            {m.sutunlar.map((g) => <th key={g.kisiId} className="rp-matris-sutun" title={raporAdi(g)}><span>{kisaAd(g)}</span></th>)}
+            <th className="rp-matris-kose">Kişi</th>
+            {m.kisiler.map((b) => <th key={b.kisiId} className="rp-matris-sutun" title={raporAdi(b)}><span>{kisaAd(b)}</span></th>)}
           </tr>
         </thead>
         <tbody>
-          {m.satirlar.map((y) => (
-            <tr key={y.kisiId}>
-              <th scope="row"><Ad kisi={y} /></th>
-              {m.sutunlar.map((g) => {
-                const sn = m.hucre.get(`${y.kisiId}|${g.kisiId}`)
-                if (!sn) return <td key={g.kisiId} className="rp-matris-hucre rp-matris-bos">·</td>
+          {m.kisiler.map((a) => (
+            <tr key={a.kisiId}>
+              <th scope="row"><Ad kisi={a} /></th>
+              {m.kisiler.map((b) => {
+                if (a.kisiId === b.kisiId) return <td key={b.kisiId} className="rp-matris-hucre rp-matris-kendi" />
+                const sn = m.hucre.get(`${a.kisiId}|${b.kisiId}`)
+                if (!sn) return <td key={b.kisiId} className="rp-matris-hucre rp-matris-bos">·</td>
                 const yuzde = Math.round(15 + 70 * (sn / m.enCok))
                 return (
-                  <td key={g.kisiId} className={`rp-matris-hucre sayi ${yuzde > 55 ? 'rp-matris-koyu' : ''}`}
+                  <td key={b.kisiId} className={`rp-matris-hucre sayi ${yuzde > 55 ? 'rp-matris-koyu' : ''}`}
                     style={{ background: `color-mix(in srgb, var(--birlikte) ${yuzde}%, transparent)` }}
-                    title={`${raporAdi(y)} – ${raporAdi(g)}: ${dk(sn)}`}>
+                    title={`${raporAdi(a)} – ${raporAdi(b)}: ${dk(sn)}`}>
                     {sn < 60 ? '<1' : Math.round(sn / 60)}
                   </td>
                 )

@@ -1,5 +1,6 @@
-// Etkinlik sonrası rapor (brief §4.4; tasarım tuvali "Rapor"): kim kimle toplam kaç dakika, hangi girişimci
-// kaç yatırımcıya ulaştı, en uzun görüşmeler. Yazdırılabilir / PDF'e uygun.
+// Etkinlik sonrası rapor (brief §4.4; tasarım tuvali "Rapor"): kim kimle toplam kaç dakika, en güçlü eşleşmeler,
+// en uzun görüşmeler. Rolden bağımsızdır: herkes herkesle görüşmüş olabilir (Şevval kararı, 14.12.2026; yatırımcı–
+// girişimci bölümleri ve "Etkinlik sonrası yapılacaklar" kaldırıldı). Yazdırılabilir / PDF'e uygun.
 // Üstte tasarımdaki gibi: "Etkinlik raporu", etkinliğin adı, gün · mekân · saat aralığı ve hazırlanma zamanı; sağda
 // Yenile, iki CSV ve Yazdır / PDF. Altında yapışkan bölüm sekmeleri: kaydırdıkça o anki bölüm seçili görünür.
 // Kaynak: kayıt defteri + görüşme kayıtları (ayrılanlar dahil) — /state yalnız etkinlik
@@ -8,21 +9,21 @@
 // (bu yüzden etkinlik bilgisi useCanli'den değil oturumdan okunur).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RaporApi } from '../../api/raporApi.js'
-import { raporHesapla, yatirimciMatrisi, kisiRaporu, raporAdi, etkinlikSaati, cizelgeAraligi,
-  gunIciYogunluk, gunBasiSn, gucluEslesmeler, onerilenTanistirmalar, takipListesi } from '../../api/rapor.js'
+import { raporHesapla, kisiMatrisi, kisiRaporu, raporKisileri, raporAdi, etkinlikSaati, cizelgeAraligi,
+  gunIciYogunluk, gunBasiSn, gucluEslesmeler } from '../../api/rapor.js'
 import { raporKisisi, kisiRaporuAdresi, RAPOR_ADRESI } from '../../api/useRota.js'
 import { etkinlikGunu } from '../../api/etkinlik.js'
 import KisiRaporu from './KisiRaporu.jsx'
 import { tarihSaatYazisi } from '../../api/format.js'
 import { katilimcilarCsv, gorusmelerCsv, csvIndir, dosyaAdi } from '../../api/csvDisa.js'
-import { Ozet, Icindekiler, Takip, GucluEslesmeler, Yogunluk, Girisimciler, Yatirimcilar, EnUzun, Kisiler, Ciftler, Matris } from './RaporBolumleri.jsx'
+import { Ozet, Icindekiler, GucluEslesmeler, Yogunluk, KimKimle, EnUzun, Kisiler, Ciftler, Matris } from './RaporBolumleri.jsx'
 import { EtkinlikDegistir } from '../../components/SayfaBasligi.jsx'
 import { useOturum } from '../Giris/OturumKapisi.jsx'
 import Simge from '../../components/Simge.jsx'
 import './RaporEkrani.css'
 
-const BOLUMLER = [['bolum-ozet', 'Özet'], ['bolum-takip', 'Yapılacaklar'], ['bolum-eslesme', 'Eşleşmeler'], ['bolum-akis', 'Gün içi akış'],
-  ['bolum-girisimci', 'Girişimciler'], ['bolum-yatirimci', 'Yatırımcılar'], ['bolum-matris', 'Matris'], ['bolum-ayrinti', 'Ayrıntılar']]
+const BOLUMLER = [['bolum-ozet', 'Özet'], ['bolum-eslesme', 'Eşleşmeler'], ['bolum-akis', 'Gün içi akış'],
+  ['bolum-kimkimle', 'Kim kimle'], ['bolum-matris', 'Matris'], ['bolum-ayrinti', 'Ayrıntılar']]
 
 export default function RaporEkrani() {
   const apiRef = useRef(null)
@@ -53,17 +54,13 @@ export default function RaporEkrani() {
   }, [])
   useEffect(() => { yukle() }, [yukle])
   const r = useMemo(() => veri && raporHesapla(veri.kisiler, veri.oturumlar, veri.simdi), [veri])
-  const matris = useMemo(() => r && yatirimciMatrisi(r, veri.kisiler), [r, veri])
-  // Organizatör ekleri: gün içi yoğunluk, en güçlü eşleşmeler, takip listesi, önerilen tanıştırmalar.
+  const matris = useMemo(() => r && kisiMatrisi(r), [r])
+  // Organizatör ekleri: gün içi yoğunluk ve en güçlü eşleşmeler.
   const ek = useMemo(() => r && {
     yogunluk: gunIciYogunluk(veri.oturumlar, veri.simdi, { saat: veri.saat, elapsed: veri.simdi }),
     eslesmeler: gucluEslesmeler(r, veri.alerts),
-    takip: takipListesi(r),
-    oneriler: onerilenTanistirmalar(veri.kisiler, veri.oturumlar),
-    sektorVar: veri.kisiler.some((k) => k.rol === 'investor' && k.sektor?.trim())
-      && veri.kisiler.some((k) => k.rol === 'founder' && k.sektor?.trim()),
   }, [r, veri])
-  // #/rapor?kisi=k12 → kişiye özel sayfa; ?kisi=yatirimcilar → bütün yatırımcıların sayfaları art arda (yazdırmak için).
+  // #/rapor?kisi=k12 → kişiye özel sayfa; ?kisi=hepsi → etkinliğe gelen herkesin sayfası art arda (yazdırmak için).
   const [hash, setHash] = useState(() => window.location.hash)
   useEffect(() => {
     const dinle = () => setHash(window.location.hash)
@@ -73,9 +70,7 @@ export default function RaporEkrani() {
   const secili = raporKisisi(hash)
   const kisiSayfalari = useMemo(() => {
     if (!veri || !secili) return null
-    const idler = secili === 'yatirimcilar'
-      ? veri.kisiler.filter((k) => k.rol === 'investor').map((k) => k.kisiId)
-      : [secili]
+    const idler = secili === 'hepsi' ? raporKisileri(veri.kisiler).map((k) => k.kisiId) : [secili]
     return idler.map((id) => kisiRaporu(id, veri.kisiler, veri.oturumlar, veri.simdi, { saat: veri.saat, elapsed: veri.simdi, alerts: veri.alerts }))
   }, [veri, secili])
 
@@ -106,17 +101,13 @@ export default function RaporEkrani() {
 
   const { simdi, saat, etkinlik } = veri
   const kisiSec = (e) => { if (e.target.value) window.location.hash = kisiRaporuAdresi(e.target.value) }
-  const secenekler = (rol) => veri.kisiler.filter((k) => k.rol === rol)
-    .sort((p, q) => raporAdi(p).localeCompare(raporAdi(q), 'tr'))
-    .map((k) => <option key={k.kisiId} value={k.kisiId}>{raporAdi(k)}</option>)
   const kisiSecici = (
     <label className="kr-secici">
       <span>Kişiye özel rapor</span>
       <span className="secim-kutu">
-        <select className="secim" value={secili && secili !== 'yatirimcilar' ? secili : ''} onChange={kisiSec} data-test="kisi-raporu-sec">
+        <select className="secim" value={secili && secili !== 'hepsi' ? secili : ''} onChange={kisiSec} data-test="kisi-raporu-sec">
           <option value="">Kişi seçin</option>
-          <optgroup label="Yatırımcılar">{secenekler('investor')}</optgroup>
-          <optgroup label="Girişimciler">{secenekler('founder')}</optgroup>
+          {raporKisileri(veri.kisiler).map((k) => <option key={k.kisiId} value={k.kisiId}>{raporAdi(k)}</option>)}
         </select>
         <Simge ad="asagi" boyut={18} />
       </span>
@@ -189,14 +180,9 @@ export default function RaporEkrani() {
         <Ozet ozet={r.ozet} anlasma={veri.anlasma} yogunluk={ek.yogunluk} saatYaz={saatYaz} />
       </section>
 
-      <section className="rp-bolum" id="bolum-takip">
-        <h2>Etkinlik sonrası yapılacaklar</h2>
-        <Takip takip={ek.takip} oneriler={ek.oneriler} sektorVar={ek.sektorVar} />
-      </section>
-
       <section className="rp-bolum" id="bolum-eslesme">
         <div className="rp-bolum-bas">
-          <h2>En güçlü yatırımcı–girişimci eşleşmeleri</h2>
+          <h2>En güçlü eşleşmeler</h2>
           <p className="rp-aciklama">Gün boyu en uzun birlikte kalan çiftler: takip görüşmesi için ilk adaylar.</p>
         </div>
         <GucluEslesmeler eslesmeler={ek.eslesmeler} />
@@ -208,18 +194,17 @@ export default function RaporEkrani() {
           gunBasi={gunBasiSn(saat, simdi)} />
       </section>
 
-      <section className="rp-bolum" id="bolum-girisimci">
-        <h2>Girişimciler ve ulaştıkları yatırımcılar <span className="rp-sayi">{r.girisimciler.length}</span></h2>
-        <Girisimciler girisimciler={r.girisimciler} />
-      </section>
-      <section className="rp-bolum" id="bolum-yatirimci">
-        <h2>Yatırımcılar ve görüştükleri girişimciler <span className="rp-sayi">{r.yatirimcilar.length}</span></h2>
-        <Yatirimcilar yatirimcilar={r.yatirimcilar} />
+      <section className="rp-bolum" id="bolum-kimkimle">
+        <div className="rp-bolum-bas">
+          <h2>Kim kimle görüştü <span className="rp-sayi">{r.kisiSatirlari.length}</span></h2>
+          <p className="rp-aciklama">Her katılımcının gün boyu yan yana kaldığı kişiler, en uzun süreden kısaya. En çok kişiyle görüşen üstte.</p>
+        </div>
+        <KimKimle satirlar={r.kisiSatirlari} />
       </section>
       <section className="rp-bolum" id="bolum-matris">
         <div className="rp-bolum-bas">
-          <h2>Yatırımcı × girişimci (dakika)</h2>
-          <p className="rp-aciklama">Gün boyu kim kiminle ne kadar: koyu hücre = uzun görüşme. Boş satır, hiçbir girişimciyle görüşmemiş yatırımcı.</p>
+          <h2>Kişi × kişi (dakika)</h2>
+          <p className="rp-aciklama">Gün boyu kim kiminle ne kadar: koyu hücre = uzun görüşme. Yalnız en az bir kişiyle görüşenler.</p>
         </div>
         <Matris m={matris} />
       </section>
@@ -227,11 +212,11 @@ export default function RaporEkrani() {
       <section className="rp-bolum kr-giris-bolum">
         <div className="rp-bolum-bas">
           <h2>Katılımcılara verilecek raporlar</h2>
-          <p className="rp-aciklama">Her yatırımcı ve girişimci için yalnız kendi görüşmelerini gösteren tek sayfa (yazdırılır ya da PDF).</p>
+          <p className="rp-aciklama">Her katılımcı için yalnız kendi görüşmelerini gösteren tek sayfa (yazdırılır ya da PDF).</p>
         </div>
         <div className="kart kr-giris-araclar">
           {kisiSecici}
-          <a className="dugme dugme--ikincil" href={kisiRaporuAdresi('yatirimcilar')} data-test="kisi-raporu-hepsi">Bütün yatırımcıların sayfaları</a>
+          <a className="dugme dugme--ikincil" href={kisiRaporuAdresi('hepsi')} data-test="kisi-raporu-hepsi">Bütün katılımcıların sayfaları</a>
         </div>
       </section>
 

@@ -2,11 +2,10 @@
 // Kaynak: kayıt defteri (/api/people — ayrılanlar dahil) + görüşme kayıtları (/api/sessions).
 // Oturum: { a, b, start, end } — a/b kişi kimliği (kisiId ya da kayıtsız "kart:N"),
 // start/end etkinlik saniyesi, sürmekte olanda end = null (API modunda ayrıca liveEnd: o anki etkin bitiş).
+// Rapor rolden bağımsızdır (Şevval kararı, 14.12.2026: "herkes görüşmüş olabilir"): yatırımcı–girişimci
+// ayrımıyla hesap yapılmaz; her kişi, görüştüğü herkesle birlikte sayılır.
 
 import { tamAd, kisaAd } from './ad.js'
-
-const KARSI = { investor: 'founder', founder: 'investor' }
-const karsiRolMu = (x, y) => KARSI[x?.rol] === y?.rol
 
 // Görüşmenin (o ana kadarki) bitişi: kapalıysa end; sürüyorsa sunucunun liveEnd'i (API modu: Pano'yla aynı süre
 // formülü, alıcı filigranına kadar), o yoksa (eski pano.py/mock yolu) simdi.
@@ -55,25 +54,22 @@ export function raporHesapla(kisiler, oturumlar, simdi, { enUzunAdet = 10 } = {}
     return harita.get(id)
   }
 
-  const kisiTop = new Map()   // kisiId → { toplamSn, adet, esler: Set, karsiEsler: Map(kisiId → sn) }
+  const kisiTop = new Map()   // kisiId → { toplamSn, adet, esSn: Map(kisiId → birlikte sn) }
   const ciftTop = new Map()   // "a|b" → { a, b, toplamSn, adet }
   const kayit = (id) => {
-    if (!kisiTop.has(id)) kisiTop.set(id, { toplamSn: 0, adet: 0, esler: new Set(), karsiEsler: new Map() })
+    if (!kisiTop.has(id)) kisiTop.set(id, { toplamSn: 0, adet: 0, esSn: new Map() })
     return kisiTop.get(id)
   }
-  let karmaSn = 0
   const enUzunAday = []
 
   for (const o of oturumlar) {
     const sure = oturumSuresiSn(o, simdi)
     const [ka, kb] = [kisiBul(o.a), kisiBul(o.b)]
-    const karsi = karsiRolMu(ka, kb)
     for (const [ben, es] of [[o.a, o.b], [o.b, o.a]]) {
       const t = kayit(ben)
-      t.toplamSn += sure; t.adet++; t.esler.add(es)
-      if (karsi) t.karsiEsler.set(es, (t.karsiEsler.get(es) ?? 0) + sure)
+      t.toplamSn += sure; t.adet++
+      t.esSn.set(es, (t.esSn.get(es) ?? 0) + sure)
     }
-    if (karsi) karmaSn += sure
     const [x, y] = o.a < o.b ? [o.a, o.b] : [o.b, o.a]
     const anahtar = `${x}|${y}`
     const c = ciftTop.get(anahtar) ?? { a: kisiBul(x), b: kisiBul(y), toplamSn: 0, adet: 0 }
@@ -82,60 +78,36 @@ export function raporHesapla(kisiler, oturumlar, simdi, { enUzunAdet = 10 } = {}
     enUzunAday.push({ a: ka, b: kb, start: o.start, end: o.end, sureSn: sure, suruyor: o.end === null })
   }
 
-  const bos = { toplamSn: 0, adet: 0, esler: new Set(), karsiEsler: new Map() }
-  // Katılımcı tablosu yalnız kayıtlı kişiler (özetteki sayıyla aynı); kayıtsız kartın
-  // görüşmeleri çift ve "en uzun" tablolarında kalır.
+  const bos = { toplamSn: 0, adet: 0, esSn: new Map() }
+  const adSirasi = (p, q) => raporAdi(p).localeCompare(raporAdi(q), 'tr')
+  // Katılımcı satırları yalnız kayıtlı kişiler (özetteki sayıyla aynı); kayıtsız kartın görüşmeleri çift ve
+  // "en uzun" tablolarında kalır. esler: kişinin görüştüğü herkes (kayıtsız kart dahil), birlikte süreye göre.
   const kisiSatirlari = kisiler
     .map((k) => {
       const t = kisiTop.get(k.kisiId) ?? bos
-      return { kisi: k, toplamSn: t.toplamSn, gorusmeSayisi: t.adet, kisiSayisi: t.esler.size, karsiRolSayisi: t.karsiEsler.size }
-    })
-    .sort((p, q) => q.toplamSn - p.toplamSn || raporAdi(p.kisi).localeCompare(raporAdi(q.kisi), 'tr'))
-
-  const girisimciler = [...harita.values()]
-    .filter((k) => k.rol === 'founder')
-    .map((k) => {
-      const t = kisiTop.get(k.kisiId) ?? bos
-      const yatirimcilar = [...t.karsiEsler.entries()]
+      const esler = [...t.esSn.entries()]
         .map(([id, sn]) => ({ kisi: harita.get(id), toplamSn: sn }))
-        .sort((p, q) => q.toplamSn - p.toplamSn)
-      return { kisi: k, yatirimcilar, yatirimciSn: yatirimcilar.reduce((s, y) => s + y.toplamSn, 0) }
+        .sort((p, q) => q.toplamSn - p.toplamSn || adSirasi(p.kisi, q.kisi))
+      return { kisi: k, toplamSn: t.toplamSn, gorusmeSayisi: t.adet, kisiSayisi: esler.length, esler }
     })
-    .sort((p, q) => q.yatirimcilar.length - p.yatirimcilar.length || q.yatirimciSn - p.yatirimciSn
-      || raporAdi(p.kisi).localeCompare(raporAdi(q.kisi), 'tr'))
+    .sort((p, q) => q.toplamSn - p.toplamSn || adSirasi(p.kisi, q.kisi))
 
-  const ulasan = girisimciler.filter((g) => g.yatirimcilar.length > 0).length
-
-  // Yatırımcı tarafı (girişimcilerin aynası): görüştüğü girişimciler süreye göre; en çok girişimciyle görüşen üstte.
-  const yatirimcilar = [...harita.values()]
-    .filter((k) => k.rol === 'investor')
-    .map((k) => {
-      const t = kisiTop.get(k.kisiId) ?? bos
-      const gs = [...t.karsiEsler.entries()]
-        .map(([id, sn]) => ({ kisi: harita.get(id), toplamSn: sn }))
-        .sort((p, q) => q.toplamSn - p.toplamSn)
-      return { kisi: k, girisimciler: gs, girisimciSn: gs.reduce((s, g) => s + g.toplamSn, 0) }
-    })
-    .sort((p, q) => q.girisimciler.length - p.girisimciler.length || q.girisimciSn - p.girisimciSn
-      || raporAdi(p.kisi).localeCompare(raporAdi(q.kisi), 'tr'))
+  // Etkinliğe katılan: kart almış ya da ayrılmış (ya da görüşmesi olan) kayıtlı kişi; görüşen: en az bir görüşmesi olan.
+  const gorustu = (k) => (kisiTop.get(k.kisiId)?.adet ?? 0) > 0
   const toplamSureSn = oturumlar.reduce((t, o) => t + oturumSuresiSn(o, simdi), 0)
 
   return {
     ozet: {
       gorusme: oturumlar.length,
       suren: oturumlar.filter((o) => o.end === null).length,
-      karmaSn,
-      ulasan,
-      girisimci: girisimciler.length,
-      yatirimci: yatirimcilar.length,
-      misafir: kisiler.filter((k) => k.rol === 'guest').length,
+      toplamSn: toplamSureSn,
+      gelen: kisiler.filter((k) => geldi(k) || gorustu(k)).length,
+      gorusen: kisiler.filter(gorustu).length,
       kisi: kisiler.length,
       ayrilan: kisiler.filter((k) => k.ayrildi && !k.atananKart).length,
       ortalamaSn: oturumlar.length ? Math.round(toplamSureSn / oturumlar.length) : 0,
     },
     kisiSatirlari,
-    girisimciler,
-    yatirimcilar,
     ciftler: [...ciftTop.values()].sort((p, q) => q.toplamSn - p.toplamSn),
     enUzun: enUzunAday.sort((p, q) => q.sureSn - p.sureSn).slice(0, enUzunAdet),
   }
@@ -148,37 +120,41 @@ export function cizelgeAraligi(oturumlar, simdi) {
 }
 export const cizelgeYuzde = (sn, aralik) => ((sn - aralik.bas) / (aralik.son - aralik.bas)) * 100
 
-// Gün boyu özeti matrisi: satırlar yatırımcılar (en çok girişimciyle görüşen üstte; hiç görüşmeyen de listede,
-// boş satırı da bilgidir), sütunlar girişimciler (rapordaki sırayla), hücre "yatırımcı|girişimci" → birlikte sn.
-export function yatirimciMatrisi(r, kisiler) {
+// Gün boyu özeti matrisi (kişi × kişi, iki yönde aynı değer): satır ve sütunlarda en az bir kayıtlı kişiyle görüşmüş
+// kayıtlı kişiler, gün boyu toplam süresi en uzun olan önde; hücre "a|b" → birlikte geçen sn. Kayıtsız kart yok.
+export function kisiMatrisi(r) {
   const hucre = new Map()
-  const satirToplam = new Map()
   let enCok = 0
-  for (const g of r.girisimciler) {
-    for (const y of g.yatirimcilar) {
-      hucre.set(`${y.kisi.kisiId}|${g.kisi.kisiId}`, y.toplamSn)
-      satirToplam.set(y.kisi.kisiId, (satirToplam.get(y.kisi.kisiId) ?? 0) + y.toplamSn)
-      enCok = Math.max(enCok, y.toplamSn)
-    }
+  for (const c of r.ciftler) {
+    if (!c.a.rol || !c.b.rol) continue
+    hucre.set(`${c.a.kisiId}|${c.b.kisiId}`, c.toplamSn)
+    hucre.set(`${c.b.kisiId}|${c.a.kisiId}`, c.toplamSn)
+    enCok = Math.max(enCok, c.toplamSn)
   }
-  const satirlar = kisiler
-    .filter((k) => k.rol === 'investor')
-    .sort((p, q) => (satirToplam.get(q.kisiId) ?? 0) - (satirToplam.get(p.kisiId) ?? 0)
-      || raporAdi(p).localeCompare(raporAdi(q), 'tr'))
-  return { satirlar, sutunlar: r.girisimciler.map((g) => g.kisi), hucre, enCok }
+  const kisiler = r.kisiSatirlari.filter((s) => s.esler.some((e) => e.kisi.rol)).map((s) => s.kisi)
+  return { kisiler, hucre, enCok }
 }
 
-// Kişiye özel rapor (yatırımcıya / girişimciye verilecek tek sayfa): yalnız o kişinin kendi görüşmeleri.
-// karsi: yatırımcı için girişimciler (girişimci için yatırımcılar), toplam süreye göre; diger: aynı rol ve misafirler;
-// kacirilan: etkinliğe gelmiş (kart almış) ama hiç yan yana gelinmemiş karşı rol kişileri.
-// Anlaşma işareti sunucunun "deal" bildirimlerinden (alerts[].kisiler; yoksa işaret yok).
-const geldi = (k) => Boolean(k.atananKart) || Boolean(k.ayrildi)
-// Yatırımcının ilgi alanları (virgül ya da noktalı virgülle) girişimin sektörünü içeriyor mu (harf farkı gözetmeden).
-const katla = (s) => (s ?? '').trim().toLocaleLowerCase('tr')
-export function ilgiEslesir(ilgiAlanlari, sektor) {
-  const hedef = katla(sektor)
-  return Boolean(hedef) && (ilgiAlanlari ?? '').split(/[,;]/).some((alan) => katla(alan) === hedef)
+// Etkinliğe gelmiş sayılır: kart almış (ya da kartını iade edip ayrılmış). Kart almayan gelmemiştir.
+export const geldiMi = (k) => Boolean(k.atananKart) || Boolean(k.ayrildi)
+const geldi = geldiMi
+
+/** Kişiye özel rapor verilecekler: etkinliğe gelmiş kayıtlı kişiler, ad sırasıyla. */
+export const raporKisileri = (kisiler) => kisiler.filter(geldi).sort((p, q) => raporAdi(p).localeCompare(raporAdi(q), 'tr'))
+
+// İki kişinin sektör / ilgi alanı listelerinde (virgül ya da noktalı virgülle) ortak bir alan var mı
+// (büyük-küçük ve Türkçe harf farkı gözetilmez). Boş liste hiçbir şeyle örtüşmez.
+const katla = (s) => s.trim().toLocaleLowerCase('tr')
+const alanlar = (s) => new Set((s ?? '').split(/[,;]/).map(katla).filter(Boolean))
+export function ortakAlanVar(a, b) {
+  const x = alanlar(a)
+  return [...alanlar(b)].some((alan) => x.has(alan))
 }
+
+// Kişiye özel rapor (katılımcıya verilecek tek sayfa): yalnız o kişinin kendi görüşmeleri, rolden bağımsız.
+// tanistiklari: görüştüğü kayıtlı kişiler, toplam süreye göre (kayıtsız kart gösterilmez: kim olduğu bilinmiyor);
+// kacirilan: etkinliğe gelmiş, hiç yan yana gelinmemiş ve sektörü / ilgi alanı örtüşen kişiler (alan girilmemişse boş).
+// Anlaşma işareti sunucunun "deal" bildirimlerinden (alerts[].kisiler; yoksa işaret yok).
 export function kisiRaporu(kisiId, kisiler, oturumlar, simdi, { saat = null, elapsed = 0, alerts = [] } = {}) {
   const kisi = kisiler.find((k) => k.kisiId === kisiId) ?? kimlikKisisi(kisiId)
   const esler = new Map() // kisiId → { kisi, toplamSn, adet, ilkSn }
@@ -196,18 +172,16 @@ export function kisiRaporu(kisiId, kisiler, oturumlar, simdi, { saat = null, ela
     .map((e) => ({ kisi: e.kisi, toplamSn: e.toplamSn, adet: e.adet, anlasma: anlasanlar.has(e.kisi.kisiId),
       ilkSaat: saat ? etkinlikSaati(e.ilkSn, saat, elapsed) : null }))
     .sort((p, q) => q.toplamSn - p.toplamSn || adSirasi(p.kisi, q.kisi))
-  const karsi = satirlar.filter((x) => karsiRolMu(kisi, x.kisi))
-  const diger = satirlar.filter((x) => !karsiRolMu(kisi, x.kisi))
-  // Yatırımcı için: ilgi alanındaki girişimler önde (organizatör aracılığıyla ulaşması en değerli olanlar).
-  const ilgili = (k) => kisi.rol === 'investor' && ilgiEslesir(kisi.sektor, k.sektor)
   const kacirilan = kisiler
-    .filter((k) => KARSI[kisi.rol] === k.rol && geldi(k) && !esler.has(k.kisiId))
-    .sort((p, q) => Number(ilgili(q)) - Number(ilgili(p)) || adSirasi(p, q))
-  const ilgiAlaninda = new Set(kacirilan.filter(ilgili).map((k) => k.kisiId))
-  const topla = (d) => d.reduce((t, x) => t + x.toplamSn, 0)
+    .filter((k) => k.kisiId !== kisiId && geldi(k) && !esler.has(k.kisiId) && ortakAlanVar(kisi.sektor, k.sektor))
+    .sort(adSirasi)
   return {
-    kisi, karsi, diger, kacirilan, ilgiAlaninda,
-    ozet: { karsiSayisi: karsi.length, karsiSn: topla(karsi), toplamSn: topla(satirlar), anlasma: karsi.filter((x) => x.anlasma).length },
+    kisi, tanistiklari: satirlar, kacirilan,
+    ozet: {
+      kisiSayisi: satirlar.length,
+      toplamSn: satirlar.reduce((t, x) => t + x.toplamSn, 0),
+      anlasma: satirlar.filter((x) => x.anlasma).length,
+    },
   }
 }
 
@@ -266,44 +240,14 @@ export function yogunlukSaatleri(yogunluk, gunBasi = 0) {
   return saatler
 }
 
-// En güçlü yatırımcı–girişimci eşleşmeleri (takip edilecek çiftler): toplam süreye göre, ilk n.
-// Anlaşma işareti sunucunun "deal" bildirimlerinden.
+// En güçlü eşleşmeler (takip edilecek çiftler): kayıtlı iki kişinin gün boyu birlikte kaldığı toplam süreye göre,
+// ilk n; rolden bağımsız. Anlaşma işareti sunucunun "deal" bildirimlerinden.
 export function gucluEslesmeler(r, alerts = [], n = 8) {
   const anlasma = new Set(alerts.filter((a) => a.kind === 'deal' && a.kisiler?.length >= 2)
     .map((a) => [...a.kisiler].sort().join('|')))
   return r.ciftler
-    .filter((c) => karsiRolMu(c.a, c.b))
+    .filter((c) => c.a.rol && c.b.rol)
     .slice(0, n)
-    .map((c) => {
-      const [yatirimci, girisimci] = c.a.rol === 'investor' ? [c.a, c.b] : [c.b, c.a]
-      return { yatirimci, girisimci, toplamSn: c.toplamSn, adet: c.adet,
-        anlasma: anlasma.has([c.a.kisiId, c.b.kisiId].sort().join('|')) }
-    })
-}
-
-// Önerilen tanıştırmalar: yatırımcının ilgi alanı girişimin sektörünü tutuyor, ikisi de etkinliğe gelmiş,
-// ama gün boyu hiç yan yana gelmemişler. Önemli (yıldızlı) yatırımcı önde.
-export function onerilenTanistirmalar(kisiler, oturumlar) {
-  const gorustu = new Set(oturumlar.map((o) => [o.a, o.b].sort().join('|')))
-  const gelen = kisiler.filter(geldi)
-  const sonuc = []
-  for (const y of gelen.filter((k) => k.rol === 'investor')) {
-    for (const g of gelen.filter((k) => k.rol === 'founder')) {
-      if (ilgiEslesir(y.sektor, g.sektor) && !gorustu.has([y.kisiId, g.kisiId].sort().join('|'))) {
-        sonuc.push({ yatirimci: y, girisimci: g, sektor: g.sektor.trim() })
-      }
-    }
-  }
-  return sonuc.sort((p, q) => (q.yatirimci.yildiz ?? 0) - (p.yatirimci.yildiz ?? 0)
-    || raporAdi(p.yatirimci).localeCompare(raporAdi(q.yatirimci), 'tr')
-    || raporAdi(p.girisimci).localeCompare(raporAdi(q.girisimci), 'tr'))
-}
-
-// Takip listesi: etkinliğe gelmiş ama karşı rolle hiç görüşmemiş girişimciler ve yatırımcılar
-// (organizatörün etkinlik sonrası tanıştırması gerekenler). Kart almayanlar gelmemiş sayılır.
-export function takipListesi(r) {
-  return {
-    girisimciler: r.girisimciler.filter((g) => !g.yatirimcilar.length && geldi(g.kisi)).map((g) => g.kisi),
-    yatirimcilar: r.yatirimcilar.filter((y) => !y.girisimciler.length && geldi(y.kisi)).map((y) => y.kisi),
-  }
+    .map((c) => ({ a: c.a, b: c.b, toplamSn: c.toplamSn, adet: c.adet,
+      anlasma: anlasma.has([c.a.kisiId, c.b.kisiId].sort().join('|')) }))
 }

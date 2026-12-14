@@ -47,7 +47,7 @@ export const isimsizMi = (search) => new URLSearchParams(search).get('isimsiz') 
 export const sunumAdresi = (isimsiz = false) => `?clean=1${isimsiz ? '&isimsiz=1' : ''}#/`
 export const SUNUMDAN_CIKIS = './#/'
 
-// Kişiye özel rapor: #/rapor?kisi=k12 (tek kişi) ya da ?kisi=yatirimcilar (bütün yatırımcılar, art arda sayfalar).
+// Kişiye özel rapor: #/rapor?kisi=k12 (tek kişi) ya da ?kisi=hepsi (etkinliğe gelen herkes, art arda sayfalar).
 export function raporKisisi(hash) {
   if (rotaAdi(hash) !== 'rapor') return null
   const v = new URLSearchParams(hash.split('?')[1] ?? '').get('kisi')

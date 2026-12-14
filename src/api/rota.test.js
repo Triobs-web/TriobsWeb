@@ -43,10 +43,10 @@ test('sunum modu: ?clean=1 (brief §4.5), isimsiz ayrı bayrak; adres hash rotas
   assert.equal(sunumAdresi(true), '?clean=1&isimsiz=1#/')
 })
 
-test('kişiye özel rapor adresi: #/rapor?kisi=k3 → Rapor; kimlik ya da "yatirimcilar" (hepsi)', () => {
+test('kişiye özel rapor adresi: #/rapor?kisi=k3 → Rapor; kimlik ya da "hepsi"', () => {
   assert.equal(rotaAdi('#/rapor?kisi=k3'), 'rapor')
   assert.equal(raporKisisi('#/rapor?kisi=k3'), 'k3')
-  assert.equal(raporKisisi('#/rapor?kisi=yatirimcilar'), 'yatirimcilar')
+  assert.equal(raporKisisi('#/rapor?kisi=hepsi'), 'hepsi')
   assert.equal(raporKisisi('#/rapor'), null)
   assert.equal(raporKisisi('#/rapor?kisi=<script>'), null)
   assert.equal(raporKisisi(kisiRaporuAdresi('k12')), 'k12')
