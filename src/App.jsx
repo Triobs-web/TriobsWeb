@@ -25,7 +25,7 @@ export default function App() {
 function Sunum() {
   const oturum = useOturum()
   if (!sunumIzinli(oturum?.kullanici?.rol ?? null, oturum !== null)) {
-    return <main className="kartver"><p className="kartver-iskele" data-test="sunum-yetkisiz">Bu ekran için yetkiniz yok.</p></main>
+    return <main className="sayfa"><p className="kartver-iskele" data-test="sunum-yetkisiz">Bu ekran için yetkiniz yok.</p></main>
   }
   return <SunumEkrani />
 }

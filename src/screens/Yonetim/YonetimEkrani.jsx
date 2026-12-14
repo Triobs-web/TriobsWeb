@@ -52,7 +52,7 @@ export default function YonetimEkrani() {
   const orgAdi = organizasyonlar?.find((o) => o.id === secili?.orgId)?.ad
 
   return (
-    <main className="kartver yonetim" data-test="yonetim">
+    <main className="sayfa yonetim" data-test="yonetim">
       <SayfaBasligi baslik="Yönetim" alt="Etkinlikler, kartlar ve görevliler." />
       {hata && (
         <div className="yonetim-bolum">

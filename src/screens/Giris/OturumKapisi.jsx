@@ -151,7 +151,7 @@ function Kapi({ children }) {
         onSec={sec} onYenile={secimYenile} onCikis={cikis} onYonetim={yonetimDugmesi ? yonetimeGec : undefined} />
     case 'hata':
       return (
-        <main className="kartver" data-test="kapi-hata">
+        <main className="sayfa" data-test="kapi-hata">
           <p className="kartsec-uyari" role="alert">
             {durum.hata?.durum ? `Sunucu isteği reddetti (${durum.hata.durum}).` : 'Sunucuya bağlanılamıyor.'}
           </p>
@@ -174,6 +174,6 @@ function Kapi({ children }) {
         </OturumBaglami.Provider>
       )
     default:
-      return <main className="kartver"><p className="kartver-iskele">Yükleniyor…</p></main>
+      return <main className="sayfa"><p className="kartver-iskele">Yükleniyor…</p></main>
   }
 }

@@ -1,8 +1,6 @@
-// Karşılama masası — kart atama sihirbazı (brief §6). Adımlar: 1 Kişi → 2 Kart
-// → 3 Onay. Ayrıca kart iadesi ve son atamayı geri alma (§6 "Yanlış atama
-// düzeltme"). Boştaki kartlar şeridi ve kayıp kart uyarısı (2.13) /api/cards
-// yoklamasından beslenir. Sunucuyla masaApi üzerinden konuşulur.
-import Simge from '../../components/Simge.jsx'
+// Karşılama masası (brief §6), tek sayfa (tasarım tuvali "Kart ver"): solda kişi listesi, sağda Kişi ekle / Kart ver
+// paneli (KartMasasi). Ayrıca kart iadesi, uyarı kuralları ve son atamayı geri alma (§6 "Yanlış atama düzeltme").
+// Kayıp kart uyarısı (2.13) ve masadaki boş kartlar /api/cards yoklamasından beslenir. Sunucuyla masaApi üzerinden konuşulur.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MasaApi } from '../../api/masaApi.js'
 import { useKartlar } from '../../api/useKartlar.js'
@@ -10,22 +8,26 @@ import { useKalici } from '../../api/useKalici.js'
 import { rotaKart, rotaParametresi, kartVerAdresi } from '../../api/useRota.js'
 import { geriAlinabilir, GERI_AL_DK, kayipKartlar } from '../../api/masaYardim.js'
 import { apiModuMu, kullanici } from '../../api/oturum.js'
-import KisiSecAdim from './KisiSecAdim.jsx'
-import KartSecAdim from './KartSecAdim.jsx'
-import KontrolOnayAdim from './KontrolOnayAdim.jsx'
+import KartMasasi from './KartMasasi.jsx'
 import IadePaneli from './IadePaneli.jsx'
 import BostakiKartlar from './BostakiKartlar.jsx'
 import KuralPaneli from './KuralPaneli.jsx'
-import { KayipUyarilari, KartKontrol } from './KayipKartlar.jsx'
+import { KayipUyarilari } from './KayipKartlar.jsx'
+import SayfaBasligi from '../../components/SayfaBasligi.jsx'
 import '../../components/HataBantlari.css'
 import './KartVerEkrani.css'
-import SayfaBasligi from '../../components/SayfaBasligi.jsx'
 
-const ADIMLAR = [
-  { no: 1, ad: 'Kişi' },
-  { no: 2, ad: 'Kart' },
-  { no: 3, ad: 'Onay' },
+const MODLAR = [
+  { deger: 'ver', etiket: 'Kart ver' },
+  { deger: 'iade', etiket: 'Kart iadesi' },
+  { deger: 'uyari', etiket: 'Uyarılar' },
 ]
+const BASLIKLAR = {
+  ver: { baslik: 'Kart ver', alt: 'Kişiyi listeden seçip kart numarasını yazın; listede yoksa ekleyin.' },
+  iade: { baslik: 'Kart iadesi', alt: 'Ayrılan kişiden kartı geri alın.' },
+  uyari: { baslik: 'Uyarı kuralları', alt: 'Bu etkinlik için: kimler yan yana gelince ya da uzun görüşünce Pano uyarsın.' },
+}
+const BOS_PANEL = { tur: 'ekle', acik: false, surum: 0 }
 
 export default function KartVerEkrani() {
   const apiRef = useRef(null)
@@ -37,16 +39,14 @@ export default function KartVerEkrani() {
   // depoda 'uyari' kalmışsa (aynı tablette organizatör açmıştı) Kart ver açılır.
   const kurallarAcik = !(apiModuMu() && kullanici()?.rol === 'gorevli')
   const mod = !kurallarAcik && kayitliMod === 'uyari' ? 'ver' : kayitliMod
-  const [adim, setAdim] = useState(1)
-  const [seciliKisi, setSeciliKisi] = useState(null)
-  const [seciliKart, setSeciliKart] = useState(null)
   const [katilimcilar, setKatilimcilar] = useState(null)
-  const [sonAtama, setSonAtama] = useState(null) // { ad, kart, zaman } — geri alınabilir
+  const [sonAtama, setSonAtama] = useState(null) // { ad, kart, eskiKart, yeni, zaman } — geri alınabilir
   const [geriAliniyor, setGeriAliniyor] = useState(false)
-  const [bilgi, setBilgi] = useState(null)       // kısa sonuç mesajı (iade / geri al)
-  const [kontrol, setKontrol] = useState(null)   // "Kartı kontrol et" paneli açık kayıp
+  const [bilgi, setBilgi] = useState(null)       // kısa sonuç mesajı (iade / geri al / düzenleme)
   const [kontrolEdildi, setKontrolEdildi] = useState(() => new Set()) // kart no: kontrol edildi, sinyal bekleniyor
-  // Panodaki "Kişi ata"dan gelindiyse kart baştan bellidir: kişi seçilince doğrudan onaya.
+  // Sağdaki panel (dar ekranda alttan açılan pencere): Kişi ekle · Kart ver · düzenle · CSV · Kartı kontrol et.
+  const [panel, setPanel] = useState(BOS_PANEL)
+  // Panodaki "Kişi ata"dan gelindiyse kart baştan bellidir: kişi seçilince numara hazır gelir.
   const [hedefKart, setHedefKart] = useState(() => rotaKart(window.location.hash))
   // Kişi ayrıntı panelinden kısayol (brief §7): ?degistir=N / ?iade=N — kişiler yüklenince uygulanır.
   const [kisayol, setKisayol] = useState(() => {
@@ -62,7 +62,12 @@ export default function KartVerEkrani() {
     () => (kartlar && katilimcilar ? kayipKartlar(kartlar, katilimcilar) : []),
     [kartlar, katilimcilar],
   )
-  const kayipKisiIdler = useMemo(() => new Set(kayiplar.map((k) => k.kisi.kisiId)), [kayiplar])
+
+  const panelAc = useCallback((p) => setPanel((o) => ({ acik: true, ...p, surum: o.surum + 1 })), [])
+  // Olay nesnesiyle de çağrılır (örtüye tıklama): yalnız 'arama' odağı anlamlıdır.
+  const panelKapat = useCallback((odak) => setPanel((o) => ({
+    ...BOS_PANEL, surum: o.surum + 1, odak: odak === 'arama' ? 'arama' : undefined,
+  })), [])
 
   // Sinyali geri gelen kartın "kontrol edildi" işareti düşer (tekrar susarsa yeniden uyarır).
   const kayipAnahtar = kayiplar.map((k) => k.kart).join(',')
@@ -87,7 +92,7 @@ export default function KartVerEkrani() {
   }, [kisiHatasi, yukle])
   const kopuk = kisiHatasi || kartHatasi
 
-  // Son atama brief §6 gereği "birkaç dakika" geri alınabilir; süre dolunca şerit kalkar.
+  // Son atama brief §6 gereği "birkaç dakika" geri alınabilir; süre dolunca not kalkar.
   useEffect(() => {
     if (!sonAtama) return
     const z = setTimeout(() => setSonAtama(null), GERI_AL_DK * 60_000)
@@ -96,21 +101,21 @@ export default function KartVerEkrani() {
 
   useEffect(() => {
     if (!bilgi) return
-    const z = setTimeout(() => setBilgi(null), 4000)
+    const z = setTimeout(() => setBilgi(null), 5000)
     return () => clearTimeout(z)
   }, [bilgi])
 
-  function sihirbaziSifirla() {
-    setSeciliKisi(null)
-    setSeciliKart(null)
-    setAdim(1)
-  }
-
-  // Onay → ekran hemen sıradaki kişiye sıfırlanır (hedef <15 sn/kişi).
-  function tamamla(atama) {
+  // Kart verildi → panel "Kişi ekle"ye döner, imleç aramaya (hedef <15 sn/kişi).
+  function atandi(atama) {
     setSonAtama({ ...atama, zaman: Date.now() })
     setBilgi(null)
-    sihirbaziSifirla()
+    panelKapat('arama')
+    yukle()
+  }
+
+  function eklendi(kisi) {
+    setBilgi(`${kisi.ad} listeye eklendi; kart bekliyor.`)
+    panelKapat('arama')
     yukle()
   }
 
@@ -122,18 +127,18 @@ export default function KartVerEkrani() {
       await api.iade(sonAtama.kart, { ayrildi: false }) // yanlış atama: kişi ayrılmadı, kart bekliyor
       // Kart değişiminde eski kart geri verilmez (bırakılmıştı); kişi kartsız kalır.
       const ek = sonAtama.eskiKart ? ` ${sonAtama.ad} şu an kartsız.` : ''
-      setBilgi(`↶ Geri alındı: ${sonAtama.ad} → Kart ${sonAtama.kart} ataması kaldırıldı, kart boşta.${ek}`)
+      setBilgi(`Geri alındı: ${sonAtama.ad} → Kart ${sonAtama.kart} ataması kaldırıldı, kart boşta.${ek}`)
       setSonAtama(null)
       yukle()
     } catch {
-      setBilgi('Geri alınamadı — sunucuya ulaşılamıyor. Tekrar deneyin.')
+      setBilgi('Geri alınamadı: sunucuya ulaşılamıyor. Tekrar deneyin.')
     } finally {
       setGeriAliniyor(false)
     }
   }
 
   function iadeAlindi({ ad, kart }) {
-    setBilgi(`✓ Kart ${kart} iade alındı. ${ad} panodan düştü; süreleri raporda kalır.`)
+    setBilgi(`Kart ${kart} iade alındı. ${ad} panodan düştü; süreleri raporda kalır.`)
     // İade edilen kart son atamaysa artık geri alınacak bir şey yok.
     setSonAtama((s) => (s && s.kart === kart ? null : s))
     yukle()
@@ -146,59 +151,46 @@ export default function KartVerEkrani() {
     setKisayol(null)
     if (!sahip) { setBilgi(`Kart ${kisayol.kart} şu an kimseye atanmış değil.`); return }
     if (kisayol.islem === 'degistir') {
-      setMod('ver'); setSeciliKisi(sahip); setSeciliKart(null); setAdim(2)
+      setMod('ver'); panelAc({ tur: 'ver', kisi: sahip })
     } else {
       setMod('iade'); setIadeKart(kisayol.kart)
     }
-  }, [kisayol, katilimcilar])
+  }, [kisayol, katilimcilar, setMod, panelAc])
 
-  function hedefKartiBirak() {
+  const hedefKartiBirak = useCallback(() => {
     setHedefKart(null)
     window.history.replaceState(null, '', kartVerAdresi(null))
-  }
-
-  function kisiSec(kisi) {
-    setSeciliKisi(kisi)
-    if (hedefKart) {
-      setSeciliKart(hedefKart)
-      setAdim(3)
-      hedefKartiBirak()
-    } else {
-      setAdim(2)
-    }
-  }
-
-  function kartSec(kart) {
-    setSeciliKart(kart)
-    setAdim(3)
-  }
+  }, [])
 
   function modDegistir(yeni) {
     if (yeni === mod) return // seçili düğmeye tekrar basmak yarım işi silmesin
     setMod(yeni)
     setIadeKart(null)
-    setKontrol(null)
+    panelKapat()
     if (hedefKart) hedefKartiBirak()
-    sihirbaziSifirla()
+  }
+
+  // Kayıp kart uyarısındaki "Kontrol et" → Kart ver sayfasında panel "Kartı kontrol et" olur.
+  function kontrolAc(kayip) {
+    if (mod !== 'ver') { setMod('ver'); setIadeKart(null) }
+    panelAc({ tur: 'kontrol', kayip })
   }
 
   function kartKontrolEdildi({ kisi, kart }) {
     setKontrolEdildi((onceki) => new Set(onceki).add(kart))
-    setKontrol(null)
-    setBilgi(`↻ Kart ${kart} (${kisi.ad}): kontrol edildi. Sinyal gelince uyarı kendiliğinden kalkar.`)
+    panelKapat()
+    setBilgi(`Kart ${kart} (${kisi.ad}): kontrol edildi. Sinyal gelince uyarı kendiliğinden kalkar.`)
   }
 
-  // Kart değiştirildi → sihirbaz bu kişiyle Adım 2'den açılır (kart değişimi, 2.11).
+  // Kart değiştirildi → panel bu kişiyle "Kartı değiştir" olarak açılır (kart değişimi, 2.11).
   function kartDegistirildi({ kisi }) {
-    setKontrol(null)
-    setMod('ver')
-    setSeciliKisi(kisi)
-    setSeciliKart(null)
-    setAdim(2)
+    panelAc({ tur: 'ver', kisi })
   }
+
+  const { baslik, alt } = BASLIKLAR[mod] ?? BASLIKLAR.ver
 
   return (
-    <main className={`kartver ${kopuk ? 'kartver--soluk' : ''}`}>
+    <main className={`sayfa kartver ${kopuk ? 'kartver--soluk' : ''}`}>
       {kopuk && (
         <div className="hata-bantlari">
           <p className="hata-bant" role="status" data-test="bant-baglanti">
@@ -208,93 +200,51 @@ export default function KartVerEkrani() {
           </p>
         </div>
       )}
-      <SayfaBasligi
-        baslik={mod === 'ver' ? 'Kart ver' : mod === 'iade' ? 'Kart iadesi' : 'Uyarı kuralları'}
-        alt={mod === 'ver' ? 'Karşılama masası — gelen kişiye kart verin.'
-          : mod === 'iade' ? 'Ayrılan kişiden kartı geri alın.'
-          : 'Bu etkinlik için: kimler yan yana gelince ya da uzun görüşünce Pano uyarsın.'}
-      />
+      <SayfaBasligi baslik={baslik} alt={alt} />
 
-      <div className="kartsec-mod kartver-mod" role="group" aria-label="İşlem">
-        <button type="button" className={`kartsec-mod-dugme ${mod === 'ver' ? 'kartsec-mod-dugme--secili' : ''}`}
-          aria-pressed={mod === 'ver'} onClick={() => modDegistir('ver')} data-test="mod-ver">
-          Kart ver
-        </button>
-        <button type="button" className={`kartsec-mod-dugme ${mod === 'iade' ? 'kartsec-mod-dugme--secili' : ''}`}
-          aria-pressed={mod === 'iade'} onClick={() => modDegistir('iade')} data-test="mod-iade">
-          Kart iadesi
-        </button>
-        {kurallarAcik && (
-          <button type="button" className={`kartsec-mod-dugme ${mod === 'uyari' ? 'kartsec-mod-dugme--secili' : ''}`}
-            aria-pressed={mod === 'uyari'} onClick={() => modDegistir('uyari')} data-test="mod-uyari">
-            Uyarılar
-          </button>
+      <div className="kartver-alan">
+        <div className="kartver-ust">
+          <div className="bolmeli" role="group" aria-label="İşlem">
+            {MODLAR.filter((m) => m.deger !== 'uyari' || kurallarAcik).map((m) => (
+              <button key={m.deger} type="button" className="bolmeli-dugme" aria-pressed={mod === m.deger}
+                onClick={() => modDegistir(m.deger)} data-test={`mod-${m.deger}`}>
+                {m.etiket}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {bilgi && <p className="kartver-bilgi" role="status" data-test="bilgi">{bilgi}</p>}
+
+        {mod !== 'uyari' && <KayipUyarilari kayiplar={kayiplar} kontrolEdildi={kontrolEdildi} onKontrol={kontrolAc} />}
+
+        {mod === 'ver' && (
+          <KartMasasi
+            api={api} katilimcilar={katilimcilar} kartlar={kartlar} kayiplar={kayiplar} kontrolEdildi={kontrolEdildi}
+            kopuk={kopuk} panel={panel} onPanelAc={panelAc} onPanelKapat={panelKapat}
+            hedefKart={hedefKart} onHedefBirak={hedefKartiBirak}
+            sonAtama={sonAtama} geriAliniyor={geriAliniyor} onGeriAl={geriAl}
+            onAtandi={atandi} onEklendi={eklendi} onYenile={yukle}
+            onDuzenlendi={(k) => setBilgi(`${k.ad} bilgileri güncellendi.`)}
+            onKontrolEdildi={kartKontrolEdildi} onKartDegisti={kartDegistirildi}
+          />
+        )}
+
+        {mod === 'iade' && (
+          <>
+            <section className="kart kartver-govde" aria-label="Kart iadesi" data-test="kartver-govde">
+              <IadePaneli key={iadeKart ?? 'liste'} api={api} katilimcilar={katilimcilar} baslangicKart={iadeKart} onIade={iadeAlindi} />
+            </section>
+            <BostakiKartlar kartlar={kartlar} />
+          </>
+        )}
+
+        {mod === 'uyari' && (
+          <section className="kart kartver-govde" aria-label="Uyarı kuralları" data-test="kartver-govde">
+            <KuralPaneli api={api} katilimcilar={katilimcilar} />
+          </section>
         )}
       </div>
-
-      {sonAtama && (
-        <div className="kartver-verildi kartver-sonatama" role="status" data-test="verildi">
-          <span>
-            ✓ {sonAtama.ad} → Kart {sonAtama.kart} verildi{sonAtama.eskiKart ? ` (Kart ${sonAtama.eskiKart} yerine)` : ''}.
-          </span>
-          <button type="button" className="kartver-geri kartver-geri-al" data-test="geri-al"
-            disabled={geriAliniyor} onClick={geriAl}>
-            {geriAliniyor ? 'Geri alınıyor…' : '↶ Geri al'}
-          </button>
-        </div>
-      )}
-
-      {bilgi && <p className="kartver-bilgi" role="status" data-test="bilgi">{bilgi}</p>}
-
-      <KayipUyarilari kayiplar={kayiplar} kontrolEdildi={kontrolEdildi} onKontrol={setKontrol} />
-
-      {hedefKart && mod === 'ver' && (
-        <div className="kartver-verildi kartver-sonatama kartver-hedef" role="status" data-test="hedef-kart">
-          <span>Kart {hedefKart} için kişi seçin — seçince doğrudan onaya geçilir.</span>
-          <button type="button" className="kartver-geri kartver-geri-al" onClick={hedefKartiBirak}>Vazgeç</button>
-        </div>
-      )}
-
-      {mod === 'ver' && !kontrol && (
-        <ol className="kartver-adimlar" aria-label="Adımlar">
-          {ADIMLAR.map((a) => (
-            <li key={a.no} className={`kartver-adim ${adim === a.no ? 'kartver-adim--etkin' : ''} ${adim > a.no ? 'kartver-adim--bitti' : ''}`}>
-              <span className="kartver-adim-ic" aria-current={adim === a.no ? 'step' : undefined}>
-                <span className="kartver-adim-no">{adim > a.no ? <Simge ad="onay" boyut={16} /> : a.no}</span>
-                <span className="kartver-adim-ad">{a.ad}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-
-      <section className="kartver-govde" data-test="kartver-govde">
-        {kontrol && mod !== 'uyari' && (
-          <KartKontrol kayip={kontrol} onKontrolEdildi={kartKontrolEdildi} onKartDegisti={kartDegistirildi}
-            onKapat={() => setKontrol(null)} />
-        )}
-        {mod === 'uyari' && <KuralPaneli api={api} katilimcilar={katilimcilar} />}
-        {!kontrol && mod === 'iade' && (
-          <IadePaneli key={iadeKart ?? 'liste'} api={api} katilimcilar={katilimcilar} baslangicKart={iadeKart} onIade={iadeAlindi} />
-        )}
-        {!kontrol && mod === 'ver' && adim === 1 && (
-          <KisiSecAdim api={api} katilimcilar={katilimcilar} kayipKisiIdler={kayipKisiIdler} onYenile={yukle} onKisiSec={kisiSec}
-            onDuzenlendi={(k) => setBilgi(`✓ ${k.ad} bilgileri güncellendi.`)} />
-        )}
-        {!kontrol && mod === 'ver' && adim === 2 && (
-          <div className="kartver-yer" data-test="adim-2">
-            <KartSecAdim api={api} seciliKisi={seciliKisi} onKartSec={kartSec} onGeri={() => setAdim(1)} />
-          </div>
-        )}
-        {!kontrol && mod === 'ver' && adim === 3 && (
-          <div className="kartver-yer" data-test="adim-3">
-            <KontrolOnayAdim api={api} seciliKisi={seciliKisi} seciliKart={seciliKart}
-              katilimcilar={katilimcilar} onTamam={tamamla} onGeri={() => setAdim(2)} />
-          </div>
-        )}
-      </section>
-
-      {mod !== 'uyari' && <BostakiKartlar kartlar={kartlar} />}
     </main>
   )
 }

@@ -75,6 +75,7 @@
   --birlikte-halka: rgba(35, 148, 92, 0.2);
   --olumlu: #155c39;           /* olumlu durum / bildirim */
   --olumlu-zemin: #d3ebdc;
+  --olumlu-uzerinde: rgba(21, 92, 57, 0.12); /* yeşil not içindeki düğmenin üzerine gelince */
   --uyari: #6e4604;            /* amber: yalnız kaldı vb. */
   --uyari-zemin: #efe3cc;
   --ciddi: #8e2f1c;            /* kart kayboldu, alıcı yok, yıkıcı eylem */
@@ -141,6 +142,7 @@
   --golge-isilti: 0 1px 2px rgba(20, 32, 51, 0.1), 0 1px 1px rgba(20, 32, 51, 0.04);       /* seçili bölme */
   --golge-panel: 0 1px 2px rgba(20, 32, 51, 0.08), 0 16px 40px -12px rgba(20, 32, 51, 0.32);
   --yari-saydam: rgba(245, 247, 250, 0.6);
+  --perde: rgba(20, 32, 51, 0.32); /* alttan açılan pencerenin arkasındaki örtü */
 
   /* --- Sakin hareket: kısa renk geçişleri; zıplama yok --- */
   --egri: cubic-bezier(0.2, 0, 0, 1);

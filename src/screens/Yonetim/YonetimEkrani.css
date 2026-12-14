@@ -1,8 +1,8 @@
-/* Yönetim sayfası — yalnız yerleşim. Görünüş Kart Ver / Kurulum sınıflarından (kartver, kurulum-kutu,
+/* Yönetim sayfası — yalnız yerleşim. Görünüş Kart Ver / Kurulum sınıflarından (kurulum-kutu,
    kisisec-*, kartver-geri …); renkler yalnız mevcut tema değişkenleri. 375 px'te yatay kaydırma yok. */
 
-.yonetim { display: flex; flex-direction: column; gap: var(--aralik-4); }
-.yonetim .kartver-bas { margin-bottom: 0; }
+/* Ortak sayfa kabı (.sayfa) içinde; formlar uzun satırda okunmasın diye daha dar. */
+.sayfa.yonetim { max-width: 944px; gap: var(--aralik-4); }
 .yonetim-bolum { display: flex; flex-direction: column; gap: var(--aralik-3); }
 .yonetim-bolum > .kurulum-baslik, .yonetim-bolum > .kurulum-not { margin: 0; }
 .yonetim-form { margin-top: var(--aralik-1); }

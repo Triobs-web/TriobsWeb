@@ -1,4 +1,5 @@
 // Karşılama masası saf yardımcıları. Ekran bileşenleri bunları çağırır.
+import { kartNoCoz } from './kartNo.js'
 
 const tr = (s) => (s ?? '').toLocaleLowerCase('tr')
 
@@ -88,9 +89,11 @@ export function geriAlinabilir(atama, simdi = Date.now(), pencereDk = GERI_AL_DK
 
 // Boştaki kartlar (brief §6.4): açık (yakın zamanda duyulan) ama kimseye atanmamış
 // kartlar — masadaki yedekler, stok takibi. Numaraya göre sıralı (zıplamaz).
-export function bostakiKartlar(kartlar, esikSn = ACIK_ESIK_SN) {
+// katilimcilar verilirse onlardan birine atanmış kart da düşer: kart yoklaması (3 sn) atamanın gerisinde kalabilir.
+export function bostakiKartlar(kartlar, esikSn = ACIK_ESIK_SN, katilimcilar = null) {
+  const atanmis = new Set((katilimcilar ?? []).map((k) => k.atananKart).filter(Boolean))
   return kartlar
-    .filter((k) => !k.atanan && k.seenAgo != null && k.seenAgo <= esikSn)
+    .filter((k) => !k.atanan && !atanmis.has(k.kart) && k.seenAgo != null && k.seenAgo <= esikSn)
     .sort((a, b) => Number(a.kart) - Number(b.kart))
 }
 
@@ -103,4 +106,92 @@ export function kayipKartlar(kartlar, katilimcilar) {
     .filter((k) => k.atanan && kisi.has(k.atanan) && k.seenAgo >= KAYIP_SN)
     .map((k) => ({ kisi: kisi.get(k.atanan), kart: k.kart, seenAgo: k.seenAgo }))
     .sort((a, b) => b.seenAgo - a.seenAgo)
+}
+
+// --- Tek sayfalık masa (tasarım tuvali "Kart ver"): solda liste + süzgeç, sağda Kişi ekle / Kart ver paneli ---
+
+// Süzgeç: Tümü · Bekliyor (kartı yok, ayrılmamış) · Verildi (kartı var).
+export const MASA_SUZGECLERI = [
+  { deger: 'tumu', etiket: 'Tümü' },
+  { deger: 'bekliyor', etiket: 'Bekliyor' },
+  { deger: 'verildi', etiket: 'Verildi' },
+]
+const suzgeceUyar = (k, suzgec) => (suzgec === 'bekliyor' ? !k.atananKart && !k.ayrildi
+  : suzgec === 'verildi' ? Boolean(k.atananKart) : true)
+export const masaSuz = (liste, suzgec) => liste.filter((k) => suzgeceUyar(k, suzgec))
+export function masaSayilari(liste) {
+  return Object.fromEntries(MASA_SUZGECLERI.map((s) => [s.deger, masaSuz(liste, s.deger).length]))
+}
+
+// Masada liste ada göre sıralı (görevli kişiyi adından bulur); Türkçe alfabe.
+export const masaSirala = (liste) => [...liste].sort((a, b) => (a.ad ?? '').localeCompare(b.ad ?? '', 'tr'))
+
+/** Liste boş kaldığında yazı (tasarımdaki gibi): süzgece ve aramaya göre. */
+export function masaBosMetni(suzgec, arama) {
+  const q = String(arama ?? '').trim()
+  if (q) return suzgec === 'tumu' ? `“${q}” adında kimse yok.` : `“${q}” bu süzgeçte yok.`
+  if (suzgec === 'bekliyor') return 'Kart bekleyen kimse kalmadı.'
+  if (suzgec === 'verildi') return 'Henüz kimseye kart verilmedi.'
+  return 'Listede kimse yok.'
+}
+
+// Hızlı "Kişi ekle" formunun boş hâli: rol seçilmezse Misafir (sunucu rol ister); profil alanları sonra düzenlenir.
+export const BOS_KISI_FORMU = Object.freeze({
+  ad: '', rol: 'guest', kurum: '', yildiz: 0, not: '', sektor: '', asama: '', tanitim: '', web: '', eposta: '', paylasim: false,
+})
+
+// Aynı adla kayıtlı kişi (büyük-küçük harf ve fazla boşluk önemsiz): aynı kişi ikinci kez eklenmesin diye uyarılır.
+const adAnahtari = (s) => tr(s).trim().replace(/\s+/g, ' ')
+export function ayniAdliKisi(liste, ad) {
+  const q = adAnahtari(ad)
+  return q ? (liste ?? []).find((k) => adAnahtari(k.ad) === q) ?? null : null
+}
+
+const ROL_ADI = { investor: 'Yatırımcı', founder: 'Girişimci', guest: 'Misafir' }
+export const rolAdi = (rol) => ROL_ADI[rol] ?? ''
+/** Satırın ikinci yazısı: "Yatırımcı · Kovan Ventures" (kurum yoksa yalnız rol). */
+export const kisiMetasi = (k) => [rolAdi(k.rol), k.kurum].filter(Boolean).join(' · ') || 'Meslek ve iş girilmemiş'
+
+/**
+ * Panelde yazılan kart numarasının durumu (atamadan önce): {kart, engel, sahip, duyulmuyor}.
+ * engel: atamayı durduran sorun (boş / geçersiz / başkasında ve geri alındığı onaylanmadı). sahip: kartın şu anki
+ * sahibi (başka biri). duyulmuyor: kart son eşik içinde duyulmadı (uyarı; atamayı durdurmaz).
+ */
+export function kartDurumu(girdi, { kisiId = null, kartlar = [], katilimcilar = [], geriAlindi = false, esikSn = ACIK_ESIK_SN }) {
+  const ham = String(girdi ?? '').trim()
+  if (!ham) return { kart: null, engel: 'Kart numarasını yazın ya da masadaki boş kartlardan seçin.', sahip: null, duyulmuyor: false }
+  const kart = kartNoCoz(ham)
+  if (!kart) return { kart: null, engel: 'Kart numarası 1–99 arası olmalı (100 ve üstü dinleyici cihazdır).', sahip: null, duyulmuyor: false }
+  const kayit = kartlar.find((k) => k.kart === kart)
+  const sahip = katilimcilar.find((k) => k.atananKart === kart && k.kisiId !== kisiId) ?? null
+  const duyulmuyor = !kayit || kayit.seenAgo == null || kayit.seenAgo > esikSn
+  const engel = sahip && !geriAlindi ? `Kart ${kart} şu an ${sahip.ad} adına kayıtlı.` : null
+  return { kart, engel, sahip, duyulmuyor }
+}
+
+/**
+ * Kart alanının altındaki tek satır (tasarımdaki durum satırı) ve atamayı durduran sorun:
+ * {tur: 'bilgi'|'tamam'|'uyari'|'hata', metin, engel}. `durum` = kartDurumu(...) sonucu.
+ * istegeBagli: Kişi ekle'de kart boş bırakılabilir ("kart bekliyor"). kisi: kart verilecek kişi (kendi kartı yeniden verilmez).
+ */
+export function kartSatiri(girdi, durum, { istegeBagli = false, kisi = null } = {}) {
+  if (!String(girdi ?? '').trim()) {
+    return istegeBagli
+      ? { tur: 'bilgi', metin: 'Boş bırakırsanız kişi “kart bekliyor” olarak eklenir.', engel: null }
+      : { tur: 'bilgi', metin: 'Kartın üstündeki numarayı yazın ya da masadaki boş kartlardan seçin.', engel: durum.engel }
+  }
+  if (!durum.kart) return { tur: 'hata', metin: durum.engel, engel: durum.engel }
+  if (kisi?.atananKart === durum.kart) {
+    const engel = `Kart ${durum.kart} zaten bu kişide.`
+    return { tur: 'hata', metin: engel, engel }
+  }
+  if (durum.sahip) {
+    return durum.engel
+      ? { tur: 'uyari', metin: durum.engel, engel: durum.engel }
+      : { tur: 'uyari', metin: `Kart ${durum.kart} verilince ${durum.sahip.ad} adına olan atama kapanır.`, engel: null }
+  }
+  if (durum.duyulmuyor) {
+    return { tur: 'uyari', metin: `Kart ${durum.kart} şu an duyulmuyor; açık mı bakın. Yine de verilebilir.`, engel: null }
+  }
+  return { tur: 'tamam', metin: `Kart ${durum.kart} açık ve boşta.`, engel: null }
 }
