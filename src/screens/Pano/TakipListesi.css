@@ -121,7 +121,7 @@
 /* Boş durum */
 .takip-bos { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; color: var(--metin-2); }
 .takip-bos h3 { margin: 6px 0 0; color: var(--metin); font-size: 20px; }
-.takip-bos p { margin: 0; max-width: 52ch; font-size: 15px; line-height: 1.5; }
+.takip-bos p { margin: 0; max-width: 54ch; font-size: 15px; line-height: 1.5; text-wrap: pretty; }
 .takip-bos svg { color: var(--metin); }
 
 /* Süre açıklaması */

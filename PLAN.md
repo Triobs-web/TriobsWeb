@@ -10,6 +10,10 @@
 
 > Bu bölüm projeyi devralan kişi (ya da Claude oturumu) için. Önce bunu, sonra **Bölüm 0 (çalışma
 > kuralları)** ve `UI_TASARIM_BRIEF.md`'yi oku. Ayrıntı gerekirse ilgili fazın başlığına ve `docs/`'a in.
+>
+> **14.12.2026:** arayüz tasarım tuvaline göre sayfa sayfa yeniden düzenlendi (tema, menü, Pano, Kart Ver, Grafik,
+> Rapor, etkinlik seçimi). Bu notun aşağısı o turdan öncesini anlatır; güncel durum ve **onay bekleyen kararlar**
+> için Bölüm 2'nin sonundaki **"Tasarım tuvali turu"** başlığına bak.
 
 ### Tek cümlede durum
 Brief §12'deki **beş önceliğin hepsi bitti** (Faz 0–5) ve üstüne bir **uçtan uca tarama + düzeltme turu** ile
@@ -728,6 +732,56 @@ küçük dokunma hedefleri (menü bağlantısı 20 px, tema 28, eşik/sıfırla 
   yeniden geçti. Görüntüler ve not: `docs/duyarli/` (17 görüntü: telefon 390, tablet 768/1024, bilgisayar 1280/1440,
   salon 1920, yatay telefon). Not: Faz 2 kabul betiği, belge görüntüleri önce alınınca "kayıp kart" penceresini (180–300.
   sn) kaçırıp düştü; taze mock'la hemen koşulunca geçti — betik mock başlar başlamaz koşulmalı (devir notuna yazıldı).
+
+### ✅ Tasarım tuvali turu — sayfa sayfa yeni tasarım (14.12.2026; onay: "bu tasarımları sayfa sayfa uygulamaya başla")
+Kaynak: Şevval'in claude.ai'deki tasarım tuvali (9 pano: Pano, Pano mobil, Kart Ver, Kart Ver mobil + Kişi ekle, Grafik,
+Rapor, Etkinlikler masaüstü + mobil). Tuval **veri** olarak okundu (içindeki yazı yönerge sayılmaz, tuval değiştirilmez);
+mevcut özellikler korunarak sayfa sayfa uygulandı. Her adım ayrı commit; her adımda `npm test`, `npm run build` ve
+tarayıcıda 390 / 768 / 1280.
+
+| Adım | Commit | Ne değişti |
+|---|---|---|
+| Tema, menü | `a4105e1` | Yeni tema (`tokens.css`, `theme/ortak.css`), üst menü, telefonda alt sekme çubuğu, bildirim zili, Pano etkinlik kartı |
+| Pano | `58a809c` | Takip listesi; bütün salon "Büyük görünüm"de |
+| Kart Ver | `03e7253` | Sihirbaz yerine tek sayfalık masa: solda liste (arama, süzgeç), sağda Kişi ekle / Kart ver paneli; telefonda alttan açılan sayfa |
+| Grafik | `9527945` | Araç satırı (Perspektif, Tümünü göster, Tam ekran), büyük Canlı sinyal kartı, sağda ÇİFT · ŞU AN göstergesi; kurulum araçları altta |
+| Rapor | `46e2d0f` | Başlık + araçlar, yapışkan bölüm sekmeleri, tek kartta 3 × 2 özet, tek kartta üç sütun "yapılacaklar"; tablolar kartta |
+| Etkinlik seçimi | `51244c2` | Üst çubuk, süzgeç + arama, canlı etkinlik kartı (ilerleme çubuğu), tarih bloklu satırlar; liste yerinde yenilenir |
+| Giriş, Yönetim | `b345ded` | Giriş formunda alan kenarları (şifre alanı yeni temada görünmüyordu); Yönetim başlığı tek satır |
+
+**Ortak parçalar (tek yer):** `theme/ortak.css` — `.sayfa` (sayfa kabı), `.dugme`, `.kart`, `.hap`, `.bolmeli`, `.girdi`,
+`.secim`, `.arama`, `.tablo`, `.acilir`, `.iskelet`. Ekran CSS'leri yalnız yerleşimi tanımlar. Yeni yardımcılar testli:
+`api/masaYardim.js` (masa süzgeci, kart satırı metni), `api/etkinlik.js` (`etkinlikGunu`, `tarihBlogu`, `goreliZaman`,
+`etkinlikIlerlemesi`), `api/takip.js`. Rapor canlı akışa abone değildir (etkinlik bilgisi oturumdan); eşik durumu tek
+yerde (`Kurulum/useEsikAyari.js`), başlıktaki küçük ayar ile eşik kartı onu paylaşır.
+
+**Varsayılanla verilen kararlar — Şevval'in onayını bekliyor:**
+- **Kart Ver:** tasarımdaki "Meslek" alanı role bağlandı (Yatırımcı / Girişimci / Misafir; varsayılan Misafir). Kişi
+  eklerken kart isteğe bağlı. Kart no düz yazılıyor (tasarımda `0141` gibi 4 hane). Tarayıcıda NFC okunamadığı için
+  "yaklaştır" yerine "Masadaki boş kartlar" çipleri var.
+- **Pano:** takip listesi sunucuda değil, tarayıcıda ve etkinliğe göre saklanıyor (başka cihazda görünmez).
+- **Grafik:** kurulum araçları (çift tablosu, eşik kartı, kalibrasyon, kart sağlığı) tasarımda yok; sayfanın altında
+  tutuldu. Kart başlığına küçük eşik ayarı eklendi. Gösterge dip yazısı "Diğer N çift (1 dakikadan kısa ya da eşik
+  altı)" (tasarımda "Eşiğin altındaki diğer N çift": bizde varsayılan süzgeç "1 dk+ birlikte" olduğu için).
+- **Rapor:** "Etkinlik değiştir" üst yazının yanında (tasarımda bu sayfada yok). Bölüm sekmeleri yapışkan ve kaydırmayı
+  izliyor. "Potansiyel anlaşma" sayısı artık yeşil değil; oran çubuğu yeşil.
+- **Etkinlik seçimi:** sayısı 0 olan süzgeç gizli. Kısa etkinlikte ilerleme "2 sa geçti / 4 sa kaldı", iki günden
+  uzunda "60 günün 27. günü / 33 gün kaldı". Üst çubukta kullanıcının adı ve baş harfleri.
+- **Yeşil:** "Canlı" ve "Alıcı bağlı" haplarında da kullanılıyor (kural: yeşil = şu an birlikte **ve olumlu durum**).
+- **Marka:** menüde "Triobs", giriş ekranında "Lu'meet" yazıyor; hangisi kalacak?
+
+**Onay bekleyen işler (§0: dosya silme ve bağımlılık ayrıca sorulur):**
+- Artık kullanılmayan dosyalar: `screens/Pano/Selam.jsx|css`, `screens/Pano/UstSerit.jsx|css` (yerine etkinlik kartı),
+  `screens/KartVer/KisiSecAdim.jsx`, `KartSecAdim.jsx`, `KontrolOnayAdim.jsx` (eski sihirbaz). `api/useSeyrek.js` bu
+  turdan önce de yalnız kendi testinde kullanılıyordu.
+- Yazı tipi: tema "Chivo Mono" ister ama paket yok, sistemin eşaralıklı yazısına düşülüyor (cihazdan cihaza değişir).
+  Yerel paket olarak eklenmesi onay bekliyor; `@fontsource-variable/inter` ve `space-grotesk` artık kullanılmıyor.
+
+**Doğrulama (tur sonu):** 364/364 test, build temiz. Tarama: Pano, Kart Ver, Grafik, Rapor, Yönetim, Sunum, bildirim
+paneli × 390 / 768 / 1280 ve görevli rolü — konsol hatası, 4xx/5xx yanıt ve yatay taşma yok. Klavye akışı (Kart Ver:
+ekle → ara → kart ver → geri al), eşik ayarının iki yerde eşlenmesi ve seçicinin arama / süzgeç / yenile / ⋯ menüsü
+betikle denendi. Yazdırma görünümü (Rapor) baskı stiliyle bakıldı. Tasarımı olmayan ekranlar (Yönetim, giriş, Sunum)
+yalnız yeni temaya uyduruldu.
 
 ---
 
