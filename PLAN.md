@@ -748,6 +748,8 @@ tarayıcıda 390 / 768 / 1280.
 | Rapor | `46e2d0f` | Başlık + araçlar, yapışkan bölüm sekmeleri, tek kartta 3 × 2 özet, tek kartta üç sütun "yapılacaklar"; tablolar kartta |
 | Etkinlik seçimi | `51244c2` | Üst çubuk, süzgeç + arama, canlı etkinlik kartı (ilerleme çubuğu), tarih bloklu satırlar; liste yerinde yenilenir |
 | Giriş, Yönetim | `b345ded` | Giriş formunda alan kenarları (şifre alanı yeni temada görünmüyordu); Yönetim başlığı tek satır |
+| Rapor sekmeleri | `0635e00` | Sekmeye tıklayıp hemen tekerle kaydırınca seçim takılmıyor; "hareketi azalt" tercihinde yumuşak kaydırma yok |
+| Sunum | `a1d4cf4` | Başlık seçili etkinliğin adından (Pano'daki etkinlik kartıyla aynı ad; önceden canlı akıştaki ad yazıyordu) |
 
 **Ortak parçalar (tek yer):** `theme/ortak.css` — `.sayfa` (sayfa kabı), `.dugme`, `.kart`, `.hap`, `.bolmeli`, `.girdi`,
 `.secim`, `.arama`, `.tablo`, `.acilir`, `.iskelet`. Ekran CSS'leri yalnız yerleşimi tanımlar. Yeni yardımcılar testli:
@@ -781,7 +783,13 @@ yerde (`Kurulum/useEsikAyari.js`), başlıktaki küçük ayar ile eşik kartı o
 paneli × 390 / 768 / 1280 ve görevli rolü — konsol hatası, 4xx/5xx yanıt ve yatay taşma yok. Klavye akışı (Kart Ver:
 ekle → ara → kart ver → geri al), eşik ayarının iki yerde eşlenmesi ve seçicinin arama / süzgeç / yenile / ⋯ menüsü
 betikle denendi. Yazdırma görünümü (Rapor) baskı stiliyle bakıldı. Tasarımı olmayan ekranlar (Yönetim, giriş, Sunum)
-yalnız yeni temaya uyduruldu.
+yalnız yeni temaya uyduruldu. Tur sonunda her pano tasarımla 1440 genişlikte yan yana karşılaştırıldı; admin rolüyle
+Yönetim (organizasyonlar, kart envanteri) ve telefonda giriş ekranı da görüldü; telefonda / tablette her sayfanın sonu
+alt sekme çubuğunun üstünde kalıyor.
+
+**Not (bu turdan önce de böyleydi):** deneme sunucusu (`mock.js`) durumda `kalibrasyon` alanını hiç göndermediği için
+Grafik'teki "Kart kalibrasyonu" kutusu orada hep "Kalibrasyon bilgisi okunuyor…" der. Gerçek API `null` gönderir (kutu
+çizilmez), pano.py dolu gönderir.
 
 ---
 
