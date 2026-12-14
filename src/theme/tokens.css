@@ -114,9 +114,9 @@
   --kisi-petrol: #03709e; /* sunucudan #199e70 gelirse buna eşlenir */
   --kisi-gri: #0e1216;
 
-  /* --- Yazı: tasarımdaki gibi eşit genişlikli. Chivo Mono yüklü değilse sistemin mono yazısı kullanılır
-         (uzak font yasak: etkinlik yerinde internet olmayabilir; Chivo Mono yerel paket olarak onay bekliyor). --- */
-  --yazi: "Chivo Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* --- Yazı: tasarımdaki gibi eşit genişlikli Chivo Mono — yerel paket (@fontsource-variable/chivo-mono, main.jsx'te
+         yüklenir; uzak font yasak: etkinlik yerinde internet olmayabilir). Yüklenemezse sistemin mono yazısı. --- */
+  --yazi: "Chivo Mono Variable", "Chivo Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --yazi-baslik: var(--yazi);
   --punto-kucuk: 13px;
   --punto: 14px;

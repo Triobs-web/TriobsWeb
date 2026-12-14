@@ -774,12 +774,15 @@ yerde (`Kurulum/useEsikAyari.js`), başlıktaki küçük ayar ile eşik kartı o
 - **Yeşil:** "Canlı" ve "Alıcı bağlı" haplarında da kullanılıyor (kural: yeşil = şu an birlikte **ve olumlu durum**).
 - **Marka:** menüde "Triobs", giriş ekranında "Lu'meet" yazıyor; hangisi kalacak?
 
-**Onay bekleyen işler (§0: dosya silme ve bağımlılık ayrıca sorulur):**
-- Artık kullanılmayan dosyalar: `screens/Pano/Selam.jsx|css`, `screens/Pano/UstSerit.jsx|css` (yerine etkinlik kartı),
-  `screens/KartVer/KisiSecAdim.jsx`, `KartSecAdim.jsx`, `KontrolOnayAdim.jsx` (eski sihirbaz). `api/useSeyrek.js` bu
-  turdan önce de yalnız kendi testinde kullanılıyordu.
-- Yazı tipi: tema "Chivo Mono" ister ama paket yok, sistemin eşaralıklı yazısına düşülüyor (cihazdan cihaza değişir).
-  Yerel paket olarak eklenmesi onay bekliyor; `@fontsource-variable/inter` ve `space-grotesk` artık kullanılmıyor.
+**Onaylanıp uygulananlar (Şevval: "uygula", 14.12.2026):**
+- ✅ Kullanılmayan dosyalar silindi: `screens/Pano/Selam.jsx|css`, `UstSerit.jsx|css`, `screens/KartVer/KisiSecAdim.jsx`,
+  `KartSecAdim.jsx`, `KontrolOnayAdim.jsx`. (`api/useSeyrek.js` bu turdan önce de yalnız kendi testinde kullanılıyordu;
+  listede yoktu, duruyor.)
+- ✅ Yazı tipi: `@fontsource-variable/chivo-mono` (OFL) eklendi, `main.jsx`'te yüklenir; dosyalar build'e yerel girer
+  (uzak adres yok). `--yazi` önce "Chivo Mono Variable". `@fontsource-variable/inter` ve `space-grotesk` kaldırıldı.
+  Yeni yazıyla bütün ekranlar 390 / 768 / 901 / 1024 / 1280'de yeniden tarandı: taşma ve hata yok.
+- `npm audit` vite ve launch-editor için 2 yüksek uyarı veriyor (bu değişiklikten önce de vardı; `npm audit fix`
+  bağımlılık sürümü değiştirir, ayrıca sorulmalı).
 
 **Doğrulama (tur sonu):** 364/364 test, build temiz. Tarama: Pano, Kart Ver, Grafik, Rapor, Yönetim, Sunum, bildirim
 paneli × 390 / 768 / 1280 ve görevli rolü — konsol hatası, 4xx/5xx yanıt ve yatay taşma yok. Klavye akışı (Kart Ver:
