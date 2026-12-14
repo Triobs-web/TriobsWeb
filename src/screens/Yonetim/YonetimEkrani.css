@@ -3,6 +3,8 @@
 
 /* Ortak sayfa kabı (.sayfa) içinde; formlar uzun satırda okunmasın diye daha dar. */
 .sayfa.yonetim { max-width: 944px; gap: var(--aralik-4); }
+/* Dar kapta başlık ile etkinlik rozeti aynı satırda kalsın (ortak başlığın 420 px tabanı burada fazla). */
+.yonetim .sayfa-bas-metin { flex-basis: 260px; }
 .yonetim-bolum { display: flex; flex-direction: column; gap: var(--aralik-3); }
 .yonetim-bolum > .kurulum-baslik, .yonetim-bolum > .kurulum-not { margin: 0; }
 .yonetim-form { margin-top: var(--aralik-1); }

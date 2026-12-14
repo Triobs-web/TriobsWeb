@@ -1,5 +1,5 @@
-/* Giriş ekranı (Lu'meet): mobil uygulamadaki düzenle aynı — ortada amblem ve ad, altında cam kartta form.
-   Yalnız token. */
+/* Giriş ekranı (Lu'meet): mobil uygulamadaki düzenle aynı — ortada amblem ve ad, altında kartta form.
+   Alanlar ve düğme ortak görünümde (kenarlıklı girdi, 10 px köşeli birincil düğme). Yalnız token. */
 
 .giris {
   min-height: 100vh;
@@ -44,12 +44,11 @@
 
 .giris-kart {
   margin-top: 22px;
-  padding: var(--aralik-4);
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  background: var(--cam);
-  border: 1px solid var(--cam-kenar);
-  border-radius: var(--kose-buyuk);
+  background: var(--yuzey);
+  border-radius: var(--kose-kart);
 }
 .giris-etiket {
   display: block;
@@ -64,12 +63,14 @@
   min-height: 48px;
   padding: 0 var(--aralik-4);
   font-size: 16px; /* iOS odaklanınca yakınlaştırmasın */
-  background: var(--cam);
-  border: 1px solid var(--cam-kenar);
+  background: var(--girdi-zemin);
+  border: 1px solid var(--cizgi-koyu); /* alanın sınırı görünsün (≥3:1) */
   border-radius: var(--kose);
-  transition: border-color var(--gecis), background var(--gecis);
+  outline: none;
+  transition: border-color var(--gecis), box-shadow var(--gecis);
 }
-.giris-girdi:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 1px; background: var(--cam-parlak); }
+.giris-girdi:hover { border-color: var(--metin-soluk); }
+.giris-girdi:focus, .giris-girdi:focus-visible { border-color: var(--odak); box-shadow: var(--odak-halka); }
 .giris-girdi--sifre { padding-right: 52px; }
 .giris-sifre { position: relative; }
 .giris-ipucu { margin: 6px 0 0; color: var(--metin-2); font-size: 12.5px; }
@@ -113,13 +114,12 @@
   background: var(--vurgu);
   color: var(--metin-ters);
   border: none;
-  border-radius: var(--kose-tam);
-  box-shadow: var(--golge-isilti);
+  border-radius: var(--kose);
   cursor: pointer;
   transition: background var(--gecis), opacity var(--gecis);
 }
 .giris-gonder:hover:not(:disabled) { background: var(--vurgu-basili); }
-.giris-gonder:disabled { opacity: 0.55; box-shadow: none; cursor: default; }
+.giris-gonder:disabled { opacity: 0.55; cursor: default; }
 
 .giris-not {
   margin: var(--aralik-4) 0 0;
@@ -139,11 +139,11 @@
   padding: 0 var(--aralik-4);
   background: none;
   border: none;
-  border-radius: var(--kose-tam);
-  color: var(--vurgu-basili);
-  font-size: 13.5px;
-  font-weight: 600;
+  border-radius: var(--kose);
+  color: var(--metin-2);
+  font-size: var(--punto);
+  font-weight: 500;
   cursor: pointer;
   transition: background var(--gecis);
 }
-.giris-hayalet:hover { background: var(--girinti); }
+.giris-hayalet:hover { background: var(--menu-uzerinde); color: var(--metin); }
