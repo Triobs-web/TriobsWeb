@@ -65,6 +65,7 @@ function Kapi({ children }) {
   const durumYaz = useCallback((yeni) => { asamaRef.current = yeni.asama; setDurum(yeni) }, [])
   const benRef = useRef(null)
   benRef.current = durum.ben ?? null
+  const [yenileniyor, setYenileniyor] = useState(false) // seçicide "Listeyi yenile" sürüyor
 
   const girisGoster = useCallback(() => {
     nesilRef.current++
@@ -73,13 +74,15 @@ function Kapi({ children }) {
   }, [durumYaz])
 
   // secenek.secim: Yönetim adresinde olunsa da seçiciyi aç ("Etkinlik değiştir/seç", "Listeyi yenile").
+  // secenek.sessiz: seçici açıkken liste yerinde kalır (düğme "Yenileniyor…" der), "Yükleniyor…" ekranına düşülmez.
   // (Düğme olayıyla çağrılırsa olay nesnesi secim taşımaz: false.)
   const denetle = useCallback(async (secenek) => {
     const secim = secenek?.secim === true
+    const sessiz = secenek?.sessiz === true && asamaRef.current === 'secim'
     const nesil = ++nesilRef.current
     if (!kullanici()) { girisGoster(); return }
     adresAyarla('')
-    durumYaz({ asama: 'yukleniyor' })
+    if (!sessiz) durumYaz({ asama: 'yukleniyor' })
     try {
       const ben = await jsonAl('/v1/me')
       if (nesil !== nesilRef.current) return
@@ -94,7 +97,7 @@ function Kapi({ children }) {
         durumYaz({ asama, ben, liste, etkinlikId: kayit.etkinlikId })
       } else {
         if (kayit) kayitSil() // silinmiş / arşivli / bitmiş / başka kullanıcının seçimi
-        durumYaz({ asama, ben, liste })
+        durumYaz({ asama, ben, liste, guncelleme: new Date() })
       }
     } catch (hata) {
       if (nesil !== nesilRef.current) return
@@ -122,14 +125,19 @@ function Kapi({ children }) {
   // Çıkış bildirimi giriş ekranını zaten açar; oturum hiç açık sayılmadıysa diye bir kez daha.
   const cikis = useCallback(() => { cikisYap().finally(girisGoster) }, [girisGoster])
   const etkinlikDegistir = useCallback(() => { kayitSil(); denetle({ secim: true }) }, [denetle])
-  const secimYenile = useCallback(() => denetle({ secim: true }), [denetle])
+  const secimYenile = useCallback(async () => {
+    setYenileniyor(true)
+    try { await denetle({ secim: true, sessiz: true }) } finally { setYenileniyor(false) }
+  }, [denetle])
   // Seçiciden etkinliksiz Yönetim'e (organizatör/admin).
   const yonetimeGec = useCallback(() => {
+    nesilRef.current++ // süren "Listeyi yenile"nin geç gelen sonucu seçiciyi geri açmasın
     adresAyarla('')
     if (rotaAdi(window.location.hash) !== 'yonetim') window.location.hash = YONETIM_ADRESI
     durumYaz({ ...durum, asama: 'yonetim', etkinlikId: null })
   }, [durum, durumYaz])
   const sec = useCallback((etkinlikId) => {
+    nesilRef.current++ // süren "Listeyi yenile"nin geç gelen sonucu seçiciyi geri açmasın
     const ben = durum.ben
     kayitYaz({ kullaniciId: ben.id, etkinlikId })
     adresAyarla(`${apiKoku()}/v1/etkinlikler/${encodeURIComponent(etkinlikId)}`)
@@ -148,6 +156,7 @@ function Kapi({ children }) {
       return <SifreDegistirEkrani onTamam={denetle} onCikis={cikis} />
     case 'secim':
       return <EtkinlikSecici liste={secilebilirEtkinlikler(durum.liste, durum.ben?.rol)} kullanici={durum.ben}
+        guncelleme={durum.guncelleme} yenileniyor={yenileniyor}
         onSec={sec} onYenile={secimYenile} onCikis={cikis} onYonetim={yonetimDugmesi ? yonetimeGec : undefined} />
     case 'hata':
       return (

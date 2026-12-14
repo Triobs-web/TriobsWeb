@@ -53,6 +53,7 @@ const CIZIMLER = {
   sagOk: { kalinlik: 1.8, govde: <path d="M5 12h14M13 6l6 6-6 6" /> },
   solOk: { kalinlik: 1.8, govde: <path d="M19 12H5M11 6l-6 6 6 6" /> },
   ileri: { govde: <path d="m9 6 6 6-6 6" /> },
+  daha: { kalinlik: 2.6, govde: <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" /> }, // ⋯ (diğer eylemler menüsü)
   asagi: { kalinlik: 1.8, govde: <path d="m6 9 6 6 6-6" /> },
   onay: { kalinlik: 2, govde: <path d="M5 12.5l4.5 4.5L19 7.5" /> },
   kapat: { kalinlik: 1.7, govde: <path d="M6 6l12 12M18 6 6 18" /> },
