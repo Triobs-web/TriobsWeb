@@ -752,6 +752,11 @@ tarayıcıda 390 / 768 / 1280.
 | Sunum | `a1d4cf4` | Başlık seçili etkinliğin adından (Pano'daki etkinlik kartıyla aynı ad; önceden canlı akıştaki ad yazıyordu) |
 | Klavye odağı | `713e03b`, `50d0297` | Kart Ver'in telefondaki penceresinde Tab içeride döner; pencere ve açılır menüler (hesap, zil, ⋯) kapanınca odak açan düğmeye döner |
 | 901–1000 px | `be8f4cc` | Üst menü tek satır; Kart Ver listesi dar kalınca Meslek / İş sütunları adın altına iner |
+| Kart Ver (2. tur) | `6dc7118` | "Kart iadesi" ve "Uyarılar" kipleri kaldırıldı, sayfa yalnız kart verir; kişi panelindeki "Kartı iade al" kısayolu da gitti |
+| Pano (2. tur) | `e9e920a` | Yazılar ve boşluklar küçüldü (etkinlik adı 22, saat 32, Takip listesi başlığı 18 px); deneme sunucusunda takip listesi 8 örnek kişiyle açılır |
+| Rapor (2. tur) | `0b16513` | Rolden bağımsız: yatırımcı–girişimci bölümleri ve "Etkinlik sonrası yapılacaklar" kaldırıldı; "Kim kimle görüştü" tablosu, kişi × kişi matrisi |
+| Bağımlılık | `19e65c2` | `npm audit fix` (--force yok): vite 8.3.1 → 8.4.3, rolldown 1.4.0, source-map-js 1.3.0; `npm audit` 0 açık |
+| Etkinlik seçimi (2. tur) | `978bff0` | Telefonda süzgeçlerde ad üstte, sayı altta (360 / 320 px'de yan düğmeye taşıyordu) |
 
 **Ortak parçalar (tek yer):** `theme/ortak.css` — `.sayfa` (sayfa kabı), `.dugme`, `.kart`, `.hap`, `.bolmeli`, `.girdi`,
 `.secim`, `.arama`, `.tablo`, `.acilir`, `.iskelet`. Ekran CSS'leri yalnız yerleşimi tanımlar. Yeni yardımcılar testli:
@@ -781,8 +786,24 @@ yerde (`Kurulum/useEsikAyari.js`), başlıktaki küçük ayar ile eşik kartı o
 - ✅ Yazı tipi: `@fontsource-variable/chivo-mono` (OFL) eklendi, `main.jsx`'te yüklenir; dosyalar build'e yerel girer
   (uzak adres yok). `--yazi` önce "Chivo Mono Variable". `@fontsource-variable/inter` ve `space-grotesk` kaldırıldı.
   Yeni yazıyla bütün ekranlar 390 / 768 / 901 / 1024 / 1280'de yeniden tarandı: taşma ve hata yok.
-- `npm audit` vite ve launch-editor için 2 yüksek uyarı veriyor (bu değişiklikten önce de vardı; `npm audit fix`
-  bağımlılık sürümü değiştirir, ayrıca sorulmalı).
+- ✅ `npm audit fix` (Şevval: "en mantıklı ve doğru olanı uygula"): yalnız kilit dosyası değişti, package.json aynı.
+
+**İkinci tur istekleri (Şevval, 14.12.2026: "kart iadesi ve uyarıları kaldır … yazılar aşırı büyük … dummy veri …
+yatırımcı girişimci kelimelerini kaldır, herkes görüşmüş olabilir"):**
+- ✅ Kart Ver: Kart iadesi ve Uyarılar kipleri kaldırıldı (yanlış atamayı geri alma, kayıp kart uyarısı ve "Kartı
+  değiştir" kısayolu duruyor). `IadePaneli.jsx`, `BostakiKartlar.jsx`, `KuralPaneli.jsx`, `KuralFormu.jsx` artık hiçbir
+  yerden çağrılmıyor; silinmeleri **ayrıca sorulacak**. Uyarı kurallarını düzenleyecek ekran kalmadı (sunucudaki
+  kurallar Pano'da uyarı açmaya devam eder); gerekirse Yönetim'e taşınır.
+- ✅ Pano: ölçüler küçüldü. Takip listesi yalnız deneme sunucusunda (GET /api/demo) ilk açılışta 8 örnek kişiyle dolar
+  (`ornekTakip`: her gruptan bir kişi + iki boşta); etkinlik başına bir kez, boşaltılırsa yeniden dolmaz.
+- ✅ Rapor rolden bağımsız. Katılımcılar CSV'sinde "Rol" sütunu kayıt bilgisi olarak duruyor, "Karşı rolden kişi"
+  çıktı. Rapor dışında rol dili hâlâ var: Pano "Büyük görünüm" alt şeridinde "Yatırımcıya ulaşan girişimci",
+  kişi satırında "N girişimci / N yatırımcı" sayacı, Kart Ver'de "Meslek" sütunu.
+
+**Doğrulama (2. tur):** 363/363 test (rapor testleri yeni hesaplara göre yeniden yazıldı), build temiz. Vite 8.4.3 ayrı
+bir sunucuda (5183) açıldı; Pano, Kart Ver, Grafik, Rapor, Yönetim, Sunum × 390 / 768 / 1280 / 1440 taraması temiz
+(taşma ve konsol hatası yok). Rapor ve kişiye özel sayfalarda rol kelimesi kalmadığı tarayıcıda tarandı. Seçici
+süzgeçleri 320 / 360 / 390 / 430 px'de ölçüldü.
 
 **Doğrulama (tur sonu):** 364/364 test, build temiz. Tarama: Pano, Kart Ver, Grafik, Rapor, Yönetim, Sunum, bildirim
 paneli × 390 / 768 / 1280 ve görevli rolü — konsol hatası, 4xx/5xx yanıt ve yatay taşma yok. Klavye akışı (Kart Ver:
