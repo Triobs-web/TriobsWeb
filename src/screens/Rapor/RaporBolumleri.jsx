@@ -56,6 +56,9 @@ export function Ozet({ ozet, anlasma, yogunluk, saatYaz }) {
   )
 }
 
+// "Hareketi azalt" tercihinde kaydırma yumuşatılmaz.
+const kaydirmaTuru = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
+
 // Bölüm sekmeleri (tasarımdaki bölmeli seçici): bölüme kaydırır (adres çubuğundaki #/rapor rotası bozulmasın diye
 // bağlantı değil düğme). Yapışkan: sayfa kayarken üstte kalır, o an okunan bölüm seçili görünür.
 // Telefonda tek satır, yana kayar; seçili sekme görünür alana getirilir.
@@ -65,6 +68,7 @@ export function Icindekiler({ bolumler }) {
   const nobetciRef = useRef(null)
   const kanalRef = useRef(null)
   const tiklananRef = useRef(null) // tıklanınca kaydırma bitene kadar seçim o bölümde kalsın (arada atlamasın)
+  const sonKaydirmaRef = useRef(0) // son kaydırma olayının zamanı: tıklama hiç kaydırmadıysa kilit bırakılır
 
   useEffect(() => {
     let kare = 0
@@ -85,15 +89,21 @@ export function Icindekiler({ bolumler }) {
     // Tıklamayla başlayan yumuşak kaydırma durunca seçim yeniden kaydırmaya bağlanır.
     let durdu = 0
     const kaydirma = () => {
+      sonKaydirmaRef.current = performance.now()
       if (tiklananRef.current) { clearTimeout(durdu); durdu = setTimeout(() => { tiklananRef.current = null; dinle() }, 160) }
       dinle()
     }
+    // Kullanıcı kendisi kaydırmaya başlarsa (teker, dokunma) kilit hemen bırakılır: seçim yine kaydırmayı izler.
+    const birak = () => { if (tiklananRef.current) { tiklananRef.current = null; clearTimeout(durdu); dinle() } }
     hesapla()
     window.addEventListener('scroll', kaydirma, { passive: true })
+    window.addEventListener('wheel', birak, { passive: true })
+    window.addEventListener('touchmove', birak, { passive: true })
     window.addEventListener('resize', dinle)
     return () => {
       cancelAnimationFrame(kare); clearTimeout(durdu)
-      window.removeEventListener('scroll', kaydirma); window.removeEventListener('resize', dinle)
+      window.removeEventListener('scroll', kaydirma); window.removeEventListener('wheel', birak)
+      window.removeEventListener('touchmove', birak); window.removeEventListener('resize', dinle)
     }
   }, [bolumler])
 
@@ -111,14 +121,19 @@ export function Icindekiler({ bolumler }) {
     if (!dugme || kanal.scrollWidth <= kanal.clientWidth) return
     const sol = dugme.offsetLeft - kanal.offsetLeft
     if (sol < kanal.scrollLeft || sol + dugme.offsetWidth > kanal.scrollLeft + kanal.clientWidth) {
-      kanal.scrollTo({ left: Math.max(0, sol - 16), behavior: 'smooth' })
+      kanal.scrollTo({ left: Math.max(0, sol - 16), behavior: kaydirmaTuru() })
     }
   }, [etkin])
 
   const git = (id) => {
+    const an = performance.now()
     tiklananRef.current = id
     setEtkin(id)
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById(id)?.scrollIntoView({ behavior: kaydirmaTuru(), block: 'start' })
+    // Bölüm zaten yerindeyse (ya da kaydırma anlık bittiyse) kaydırma olayı gelmez: kilit kendiliğinden bırakılır.
+    setTimeout(() => {
+      if (tiklananRef.current === id && sonKaydirmaRef.current < an) tiklananRef.current = null
+    }, 250)
   }
   return (
     <>
