@@ -750,6 +750,8 @@ tarayıcıda 390 / 768 / 1280.
 | Giriş, Yönetim | `b345ded` | Giriş formunda alan kenarları (şifre alanı yeni temada görünmüyordu); Yönetim başlığı tek satır |
 | Rapor sekmeleri | `0635e00` | Sekmeye tıklayıp hemen tekerle kaydırınca seçim takılmıyor; "hareketi azalt" tercihinde yumuşak kaydırma yok |
 | Sunum | `a1d4cf4` | Başlık seçili etkinliğin adından (Pano'daki etkinlik kartıyla aynı ad; önceden canlı akıştaki ad yazıyordu) |
+| Klavye odağı | `713e03b`, `50d0297` | Kart Ver'in telefondaki penceresinde Tab içeride döner; pencere ve açılır menüler (hesap, zil, ⋯) kapanınca odak açan düğmeye döner |
+| 901–1000 px | `be8f4cc` | Üst menü tek satır; Kart Ver listesi dar kalınca Meslek / İş sütunları adın altına iner |
 
 **Ortak parçalar (tek yer):** `theme/ortak.css` — `.sayfa` (sayfa kabı), `.dugme`, `.kart`, `.hap`, `.bolmeli`, `.girdi`,
 `.secim`, `.arama`, `.tablo`, `.acilir`, `.iskelet`. Ekran CSS'leri yalnız yerleşimi tanımlar. Yeni yardımcılar testli:
