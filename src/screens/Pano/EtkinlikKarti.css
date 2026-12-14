@@ -1,23 +1,25 @@
-/* Pano etkinlik kartı (tasarım tuvali). Yalnız token. */
+/* Pano etkinlik kartı (tasarım tuvali). Yalnız token.
+   Ölçüler tasarımdakinden küçük (Şevval, 14.12.2026: "yazılar ve her şey çok büyük"): ad 22 px, saat 32 px. */
 
 .pano-etkinlik {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px 48px;
+  gap: 16px 40px;
 }
-.pe-sol { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.kart.pano-etkinlik { padding: 20px 24px; }
+.pe-sol { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .pe-hap { display: flex; }
 .pe-hap:empty { display: none; }
-.pe-ad { margin: 0; font-size: var(--punto-dev); line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.pe-ad { margin: 0; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; }
 .pe-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; color: var(--metin-2); }
 .pe-meta > span { display: inline-flex; align-items: center; gap: var(--aralik-2); }
 .pe-meta svg { flex: none; }
-.pe-eylem { display: flex; flex-wrap: wrap; gap: var(--aralik-2); margin-top: 10px; }
+.pe-eylem { display: flex; flex-wrap: wrap; gap: var(--aralik-2); margin-top: 4px; }
 
-.pe-sag { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-.pe-saat { font-size: 48px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+.pe-sag { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.pe-saat { font-size: 32px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
 .pe-durum { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--aralik-2); }
 .pe-esik { border: 0; font: inherit; font-size: var(--punto-kucuk); cursor: pointer; transition: background-color var(--gecis); }
 .pe-esik:hover { background: var(--cizgi); }
@@ -33,17 +35,18 @@
   }
   .pe-sol, .pe-sag { display: contents; }
   .pe-hap { grid-area: hap; align-self: center; }
-  .pe-saat { grid-area: saat; align-self: center; font-size: 24px; letter-spacing: -0.02em; }
-  .pe-ad { grid-area: ad; margin-top: 2px; font-size: var(--punto-buyuk); line-height: 1.15; }
+  .pe-saat { grid-area: saat; align-self: center; font-size: 20px; letter-spacing: -0.02em; }
+  .pe-ad { grid-area: ad; margin-top: 2px; font-size: 18px; line-height: 1.2; }
   .pe-meta { grid-area: meta; flex-direction: column; align-items: flex-start; gap: 4px; }
-  .pe-durum { grid-area: durum; justify-content: flex-start; margin-top: 8px; }
-  .pe-eylem { grid-area: eylem; margin-top: 8px; }
+  .pe-durum { grid-area: durum; justify-content: flex-start; margin-top: 4px; }
+  .pe-eylem { grid-area: eylem; margin-top: 4px; }
 }
 @media (min-width: 601px) and (max-width: 900px) {
-  .pe-saat { font-size: 32px; }
-  .pe-ad { font-size: 28px; }
+  .pe-saat { font-size: 24px; }
+  .pe-ad { font-size: 20px; }
 }
 @media (max-width: 600px) {
+  .kart.pano-etkinlik { padding: 16px; }
   .pe-eylem { flex-direction: column; }
   .pe-eylem .dugme { width: 100%; }
 }

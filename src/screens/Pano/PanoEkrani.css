@@ -6,7 +6,7 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 28px; /* Pano sık: yazılar ve boşluklar küçültüldü (Şevval, 14.12.2026: "her şey çok büyük") */
   padding: 16px 32px 96px;
   transition: opacity var(--gecis);
 }
@@ -17,7 +17,7 @@
 .pano--soluk > *:not(.hata-bantlari):not(.detay) { opacity: 0.5; transition: opacity var(--gecis); }
 
 .pano-gruplar-bas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aralik-3) var(--aralik-4); }
-.pano-gruplar-bas h2 { margin: 0; font-size: var(--punto-buyuk); letter-spacing: -0.015em; }
+.pano-gruplar-bas h2 { margin: 0; font-size: 18px; letter-spacing: -0.015em; }
 
 .bilgi { color: var(--metin-2); }
 
@@ -116,7 +116,7 @@
 
 /* Telefon: boşluklar küçülür, sekmeler dokunmatik boyda */
 @media (max-width: 600px) {
-  .pano { padding: 8px 16px 32px; gap: 28px; }
+  .pano { padding: 8px 16px 32px; gap: 20px; }
   .pano--gruplar { gap: var(--aralik-3); }
   .pano-sol, .pano-orta, .pano-sag { padding: var(--aralik-3); }
   .pano-sekme { min-height: 44px; }

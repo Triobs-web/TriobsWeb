@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   sadelestir, takipOnerileri, takibeEkle, takiptenCikar, takipSatirlari, takipOzeti, takipSuresi, sureBasamagi,
-  ONERI_EN_COK,
+  ONERI_EN_COK, ornekTakip,
 } from './takip.js'
 
 const K = [
@@ -59,4 +59,23 @@ test('süre yazısı ve basamağı', () => {
   assert.equal(takipSuresi(3840), '1 sa 4 dk')
   assert.equal(takipSuresi(3600), '1 sa')
   assert.deepEqual([null, 41, 299, 300, 599, 600, 1199, 1200].map(sureBasamagi), [0, 1, 1, 2, 2, 3, 3, 4])
+})
+
+test('örnek liste: her gruptan bir kişi (uzun görüşme önde), sonra boştakiler; görünmeyen ve atanmamış kart yok', () => {
+  const kisiler = [
+    ...K,
+    { id: 6, name: 'Kart 6', org: '', role: 'guest', status: 'idle', live: 0 },
+    { id: 8, name: 'Mert Can', org: 'Kule', role: 'investor', status: 'talking', live: 25 },
+    { id: 9, name: 'Zeynep Ak', org: 'Nova', role: 'founder', status: 'talking', live: 25 },
+    { id: 10, name: 'Ali Er', org: '', role: 'guest', status: 'idle', live: 0 },
+  ]
+  const canli = [{ a: 1, b: 2 }, { a: 2, b: 5 }, { a: 8, b: 9 }]
+  // 8–9 grubu (25 dk) önce, sonra 1–2–5 grubundan bir kişi; boştakiler 3 ve 10; 4 (görünmüyor) ve 6 (Kart 6) hiç
+  const secilen = ornekTakip(kisiler, canli, 6)
+  assert.deepEqual(secilen.slice(0, 2), [8, 1])
+  assert.ok(secilen.includes(3) && secilen.includes(10))
+  assert.ok(!secilen.includes(4) && !secilen.includes(6))
+  assert.equal(new Set(secilen).size, secilen.length)
+  assert.equal(secilen.length, 6) // yer kalınca aynı gruptan başkaları da eklenir
+  assert.deepEqual(ornekTakip([], []), [])
 })

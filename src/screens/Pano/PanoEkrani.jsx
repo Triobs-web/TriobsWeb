@@ -4,6 +4,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useCanli } from '../../api/CanliVeri.jsx'
 import { useKalici } from '../../api/useKalici.js'
+import { useDemo } from '../../api/useDemo.js'
+import { demoVarMi, adresTemizle } from '../../api/http.js'
+import { ornekTakip } from '../../api/takip.js'
 import EtkinlikKarti from './EtkinlikKarti.jsx'
 import TakipListesi, { SureLejanti } from './TakipListesi.jsx'
 import Simge from '../../components/Simge.jsx'
@@ -26,6 +29,8 @@ import './PanoEkrani.css'
 
 // Canlı bağlantı kurulmamışsa (olmaması gerekir: Pano yalnız bağlantılı rollerde açılır) boş bekleme hâli.
 const CANLI_YOK = { durum: null, baglandi: false, hata: null, baglanti: null, vurgulanan: [], setVurgulanan: () => {} }
+// Deneme sunucusu mu (yalnız mock GET /api/demo'yu sağlar; gerçek sunucuda 404)? Kart Ver ile aynı adrese sorulur.
+const DEMO_SORUSU = { demoVarMi: () => demoVarMi(adresTemizle()) }
 
 export default function PanoEkrani() {
   // Canlı veri uygulamada tek bağlantıdan gelir (CanliVeri); vurgulanan kişiler de orada (zildeki bildirime
@@ -37,7 +42,12 @@ export default function PanoEkrani() {
   // bildirimler) açar. Takip edilenler etkinlik başına tarayıcıda saklanır.
   const oturum = useOturum()
   const [gorunum, setGorunum] = useKalici('pano.gorunum', 'takip')
-  const [takip, setTakip] = useKalici(`pano.takip.${oturum?.etkinlik?.id ?? 'yerel'}`, [])
+  const etkinlikAnahtari = oturum?.etkinlik?.id ?? 'yerel'
+  const [takip, setTakip] = useKalici(`pano.takip.${etkinlikAnahtari}`, [])
+  // Deneme sunucusunda liste ilk açılışta örnek kişilerle dolar: canlı tablo kimse eklenmeden görülsün (Şevval
+  // isteği, 14.12.2026). Etkinlik başına bir kez yapılır; liste sonra boşaltılırsa yeniden doldurulmaz.
+  const demo = useDemo(DEMO_SORUSU)
+  const [ornekKondu, setOrnekKondu] = useKalici(`pano.takip.ornek.${etkinlikAnahtari}`, false)
   // Telefonda (≤600px) tek bölge gösterilir; son sekme korunur (brief §11).
   const [sekme, setSekme] = useKalici('pano.sekme', 'kisiler')
   // Orta bölge: "Şimdi" canlı gruplar (varsayılan), "Gün boyu" seçili kişinin gün boyu görüştükleri (ego).
@@ -51,6 +61,16 @@ export default function PanoEkrani() {
     window.addEventListener('keydown', tus)
     return () => window.removeEventListener('keydown', tus)
   }, [buyuk, setBuyuk])
+
+  useEffect(() => {
+    if (!demo || ornekKondu || !durum) return
+    if (takip.length === 0) {
+      const ornek = ornekTakip(durum.people, durum.live)
+      if (ornek.length === 0) return // kişiler henüz gelmedi: sonraki tikte yeniden denenir
+      setTakip(ornek)
+    }
+    setOrnekKondu(true)
+  }, [demo, ornekKondu, durum, takip.length, setTakip, setOrnekKondu])
 
   // Parıltı 3 sn sonra kendiliğinden söner (brief §7 tıkla-vurgula, sakin).
   useEffect(() => {

@@ -3,6 +3,7 @@
 // Kişiler canlı verinin kart no'suyla (people[].id) tutulur. "Kiminle": sunucunun şu an birlikte saydığı çiftler
 // (live); süre: kişinin şu anki görüşmesinin süresi (people[].live, DAKİKA).
 import { rozetHarfleri } from './ad.js'
+import { atanmamisKartMi } from './durum.js'
 
 // Türkçe harfleri sadeleştirip küçült: "Şükrü" ve "sukru" aynı aramada bulunsun.
 const SADE = { ş: 's', ğ: 'g', ı: 'i', ö: 'o', ü: 'u', ç: 'c', â: 'a', î: 'i', û: 'u' }
@@ -49,6 +50,37 @@ export function takipSatirlari(people, live = [], takip = []) {
     const durum = kiminle.length ? 'grup' : k.status === 'away' ? 'yok' : 'bosta'
     return { kisi: k, durum, kiminle, saniye: kiminle.length ? Math.round((k.live ?? 0) * 60) : null }
   })
+}
+
+export const ORNEK_TAKIP_ADET = 8
+
+/**
+ * Deneme sunucusunda boş listeyi dolduracak örnek kişiler (kart no'ları). Önce şu an grupta olanlar — her gruptan
+ * bir kişi, en uzun süren görüşme önde — sonra en çok iki boşta kişi; yer kalırsa geri kalanlardan.
+ * Böylece tablo ilk açılışta grupta / boşta durumlarını ve farklı süre renklerini birlikte gösterir.
+ * Atanmamış kartlar ("Kart N") ve görünmeyenler seçilmez.
+ */
+export function ornekTakip(people, live = [], adet = ORNEK_TAKIP_ADET) {
+  const adaylar = people.filter((k) => k.name && !atanmamisKartMi(k) && k.status !== 'away').map((k) => k.id)
+  const satirlar = takipSatirlari(people, live, adaylar)
+  const secilen = []
+  const yakin = new Set() // seçilenlerin grup arkadaşları: aynı gruptan ikinci kişi alınmaz
+  const gruptakiler = satirlar.filter((s) => s.durum === 'grup').sort((x, y) => y.saniye - x.saniye)
+  for (const s of gruptakiler) {
+    if (secilen.length >= adet - 2) break
+    if (yakin.has(s.kisi.id)) continue
+    secilen.push(s.kisi.id)
+    yakin.add(s.kisi.id)
+    s.kiminle.forEach((k) => yakin.add(k.id))
+  }
+  for (const s of satirlar.filter((x) => x.durum === 'bosta').slice(0, 2)) {
+    if (secilen.length < adet) secilen.push(s.kisi.id)
+  }
+  for (const s of satirlar) {
+    if (secilen.length >= adet) break
+    if (!secilen.includes(s.kisi.id)) secilen.push(s.kisi.id)
+  }
+  return secilen
 }
 
 /** Özet satırı: kaç kişi takipte, kaçı grupta, kaçı boşta (görünmeyenler boşta sayılmaz). */
