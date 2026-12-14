@@ -135,7 +135,11 @@ function SeciciCubugu({ kullanici, onYonetim, onCikis }) {
   useEffect(() => {
     if (!acik) return undefined
     const disari = (o) => { if (!kapRef.current?.contains(o.target)) setAcik(false) }
-    const tus = (o) => { if (o.key === 'Escape') setAcik(false) }
+    const tus = (o) => {
+      if (o.key !== 'Escape') return
+      if (kapRef.current?.contains(document.activeElement)) kapRef.current.querySelector('[aria-expanded]')?.focus()
+      setAcik(false)
+    }
     document.addEventListener('pointerdown', disari)
     document.addEventListener('keydown', tus)
     return () => { document.removeEventListener('pointerdown', disari); document.removeEventListener('keydown', tus) }
