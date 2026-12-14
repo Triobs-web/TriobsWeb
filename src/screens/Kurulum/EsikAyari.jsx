@@ -1,62 +1,23 @@
-// Eşik kaydırıcısı (brief §8): -95…-35 dBm. Görünüm mobildeki eşik kartıyla aynı (22.11.2026): kart başlığı ve
+// Eşik kartı (brief §8): -95…-35 dBm. Görünüm mobildeki eşik kartıyla aynı (22.11.2026): kart başlığı ve
 // açıklaması, ortada yay gösterge — içinde büyük değer ve "N çift üstünde" (yay eşik sıkılaştıkça dolar);
-// altında − / kaydırıcı / + ve uçlarda "gevşek" / "sıkı".
-// Sürüklerken gönderilmez; bırakınca ~250 ms sonra tek istek. Hata olursa sunucudaki değere döner.
-import { useEffect, useRef, useState } from 'react'
-import { ESIK_ALT, ESIK_UST, esikSinirla, gecikmeliGonderici, esikUstuCiftSayisi } from '../../api/esik.js'
+// altında − / kaydırıcı / + ve uçlarda "gevşek" / "sıkı". Durum useEsikAyari'dan (Canlı sinyal kartındaki
+// küçük − / + ile ortak). `EsikMini`: grafiğin başlığındaki küçük − değer + (grafiğe bakarken eşik ayarı).
+import { ESIK_ALT, ESIK_UST, esikUstuCiftSayisi } from '../../api/esik.js'
 import YayGosterge from '../../components/YayGosterge.jsx'
 import KartBasligi from '../../components/KartBasligi.jsx'
 import Simge from '../../components/Simge.jsx'
+import { dbm } from './useEsikAyari.js'
 
-// dBm yazısı: gerçek eksi işaretiyle (−72).
-const dbm = (v) => String(v).replace('-', '−')
+const KAYIT_YAZISI = (kayit, esik) => ({
+  kaydediliyor: 'Kaydediliyor…',
+  kaydedildi: '✓ Kaydedildi — pano ve eşleşmeler yeni eşikle çalışıyor.',
+  hata: `⚠ Kaydedilemedi — eşik ${dbm(esik)} dBm olarak kaldı. Tekrar deneyin.`,
+}[kayit] ?? '')
 
-// onTaslak: sürüklenen değer (ya da null) — grafik eşik çizgisini anında taşısın diye.
-export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
-  const [taslak, setTaslak] = useState(null) // sürüklenen / kaydedilmeyi bekleyen değer
-  const [kayit, setKayit] = useState('bos')  // bos | kaydediliyor | kaydedildi | hata
-
-  const gonderRef = useRef(onGonder)
-  gonderRef.current = onGonder
-  const gondericiRef = useRef(null)
-  if (gondericiRef.current === null) {
-    gondericiRef.current = gecikmeliGonderici(
-      (v) => gonderRef.current(v),
-      ({ hata }) => {
-        if (hata) { setTaslak(null); setKayit('hata') } else setKayit('kaydedildi')
-      },
-    )
-  }
-  useEffect(() => () => gondericiRef.current.iptal(), [])
-  useEffect(() => { onTaslak?.(taslak) }, [taslak, onTaslak])
-
-  // Sunucu yeni değeri yayınlayınca taslak bırakılır: gösterilen değer artık sunucunun.
-  useEffect(() => {
-    if (kayit === 'kaydedildi' && taslak !== null && esik === taslak) setTaslak(null)
-  }, [esik, taslak, kayit])
-
-  useEffect(() => {
-    if (kayit !== 'kaydedildi') return
-    const z = setTimeout(() => setKayit('bos'), 2500)
-    return () => clearTimeout(z)
-  }, [kayit])
-
-  const gosterilen = taslak ?? esik
+export default function EsikAyari({ ayar, signals }) {
+  const { esik, gosterilen, kayit, kaydir, birak } = ayar
   const ustte = esikUstuCiftSayisi(signals, gosterilen)
   const oran = (gosterilen - ESIK_ALT) / (ESIK_UST - ESIK_ALT)
-
-  function kaydir(v) {
-    setTaslak(esikSinirla(v))
-    setKayit('bos')
-  }
-  function birak(v) {
-    const deger = esikSinirla(v)
-    if (deger === esik && (taslak === null || kayit === 'kaydedildi')) return
-    if (deger === taslak && kayit === 'kaydediliyor') return
-    setTaslak(deger)
-    setKayit('kaydediliyor')
-    gondericiRef.current.planla(deger)
-  }
 
   return (
     <div className="esik">
@@ -75,7 +36,7 @@ export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
       </div>
 
       <div className="esik-kaydirici" style={{ '--oran': `${Math.round(oran * 1000) / 10}%` }}>
-        <button type="button" className="kartver-geri esik-adim" aria-label="Eşiği bir azalt"
+        <button type="button" className="dugme dugme--ikincil esik-adim" aria-label="Eşiği bir azalt"
           disabled={gosterilen <= ESIK_ALT} onClick={() => birak(gosterilen - 1)} data-test="esik-eksi"><Simge ad="eksi" /></button>
         <input
           type="range" min={ESIK_ALT} max={ESIK_UST} step={1}
@@ -88,7 +49,7 @@ export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
           onBlur={(e) => birak(e.currentTarget.value)}
           data-test="esik-kaydirici"
         />
-        <button type="button" className="kartver-geri esik-adim" aria-label="Eşiği bir artır"
+        <button type="button" className="dugme dugme--ikincil esik-adim" aria-label="Eşiği bir artır"
           disabled={gosterilen >= ESIK_UST} onClick={() => birak(gosterilen + 1)} data-test="esik-arti"><Simge ad="arti" /></button>
       </div>
       <div className="esik-olcek sayi" aria-hidden="true">
@@ -96,11 +57,30 @@ export default function EsikAyari({ esik, signals, onGonder, onTaslak }) {
         <span>sıkı · {dbm(ESIK_UST)}</span>
       </div>
 
-      <p className={`esik-kayit esik-kayit--${kayit}`} role="status" data-test="esik-kayit">
-        {kayit === 'kaydediliyor' && 'Kaydediliyor…'}
-        {kayit === 'kaydedildi' && '✓ Kaydedildi — pano ve eşleşmeler yeni eşikle çalışıyor.'}
-        {kayit === 'hata' && `⚠ Kaydedilemedi — eşik ${dbm(esik)} dBm olarak kaldı. Tekrar deneyin.`}
-      </p>
+      <p className={`esik-kayit esik-kayit--${kayit}`} role="status" data-test="esik-kayit">{KAYIT_YAZISI(kayit, esik)}</p>
+    </div>
+  )
+}
+
+// Canlı sinyal kartının başlığında: "Eşik  −  −72 dBm  +". Kayıt durumu büyük kartta okunur; burada yalnız simge.
+export function EsikMini({ ayar }) {
+  const { gosterilen, kayit, birak } = ayar
+  return (
+    <div className="esik-mini" role="group" aria-label="Eşik" data-test="esik-mini">
+      <span className="esik-mini-etiket">Eşik</span>
+      <button type="button" className="dugme dugme--ikon dugme--ikincil esik-mini-dugme" aria-label="Eşiği bir azalt"
+        disabled={gosterilen <= ESIK_ALT} onClick={() => birak(gosterilen - 1)} data-test="esik-mini-eksi">
+        <Simge ad="eksi" boyut={18} />
+      </button>
+      <span className="esik-mini-deger sayi" aria-live="polite" data-test="esik-mini-deger">
+        {dbm(gosterilen)} <span className="esik-birim">dBm</span>
+      </span>
+      <button type="button" className="dugme dugme--ikon dugme--ikincil esik-mini-dugme" aria-label="Eşiği bir artır"
+        disabled={gosterilen >= ESIK_UST} onClick={() => birak(gosterilen + 1)} data-test="esik-mini-arti">
+        <Simge ad="arti" boyut={18} />
+      </button>
+      {kayit === 'kaydediliyor' && <Simge ad="yukleniyor" boyut={16} className="simge-don esik-mini-durum" />}
+      {kayit === 'hata' && <span className="esik-mini-hata" role="status">Kaydedilemedi</span>}
     </div>
   )
 }

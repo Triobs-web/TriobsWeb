@@ -3,7 +3,8 @@
    kendi CSS'leri yalnız yerleşimi tanımlar. Yalnız token.
    .sayfa (sayfa kabı) · .dugme (+ --birincil / --ikincil / --hayalet / --metin / --ikon / --buyuk)
    .kart · .hap (+ --canli / --notr / --mavi / --ciddi) · .bolmeli / .bolmeli-dugme
-   .girdi (kenarlıklı form alanı) · .arama (dolgulu arama alanı) · .tablo · .acilir · .iskelet · .simge-don
+   .girdi (kenarlıklı form alanı) · .secim (dolgulu açılır seçim) · .arama (dolgulu arama alanı) · .tablo · .acilir
+   .iskelet · .simge-don
    ============================================================ */
 
 /* --- Sayfa kabı: 1280 px'e kadar ortalı, kenarlarda 32 px (telefonda 16 px); bölümler arası 32 px --- */
@@ -149,6 +150,30 @@
 .girdi[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--rozet-halka); }
 textarea.girdi { min-height: 88px; padding: 10px 14px; resize: vertical; }
 select.girdi { cursor: pointer; }
+
+/* --- Açılır seçim: dolgulu, sağda ok (.secim-kutu > select.secim + svg) --- */
+.secim-kutu { position: relative; display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+.secim-kutu > svg { position: absolute; right: 14px; color: var(--metin-2); pointer-events: none; }
+.secim {
+  -webkit-appearance: none;
+  appearance: none;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 40px 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--kose-girdi);
+  background: var(--girinti);
+  color: var(--metin);
+  font: inherit;
+  font-size: var(--punto);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  outline: none;
+  transition: background-color var(--gecis), box-shadow var(--gecis);
+}
+.secim:hover { background: var(--girdi-zemin); }
+.secim:focus-visible { border-color: var(--odak); background: var(--girdi-zemin); box-shadow: var(--odak-halka); }
 
 /* --- Arama / öneri alanı: dolgulu, kenarsız; solda simge (.arama-kutu > svg) --- */
 .arama-kutu { position: relative; display: block; }
