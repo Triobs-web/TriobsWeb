@@ -130,10 +130,13 @@
 }
 .ust-menu-hesap-oge:hover { background: var(--yuzey-2); }
 
-/* Dar masaüstü / tablet: ad ve organizasyon yer kaplamasın */
+/* Dar masaüstü / tablet: ad ve organizasyon yer kaplamasın; aralıklar biraz daralır (901 px'te de tek satır) */
 @media (max-width: 1100px) {
   .ust-menu-kisi-metin { display: none; }
   .ust-menu-kisi { padding: 0 4px; }
+  .ust-menu { gap: 12px 16px; }
+  .ust-menu-sol { gap: 12px 20px; }
+  .ust-menu-bag { padding: 0 12px; }
 }
 
 /* Telefon ve tablet dikey (≤900): üstte marka + zil + hesap; ekranlar alttaki sabit çubukta (beş sekme üst satıra

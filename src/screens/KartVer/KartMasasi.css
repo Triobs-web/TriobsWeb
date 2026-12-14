@@ -151,6 +151,14 @@
 }
 .kv-kayip:hover { background: var(--rozet); color: var(--metin-ters); }
 
+/* Liste sütunu daralınca (iki sütunlu düzende ~900–1000 px): Meslek ve İş sütunları gizlenir, adın altında
+   "Girişimci · Şehir Sensör" görünür — adlar harf harf kırılmasın. */
+.kv-sol { container-type: inline-size; }
+@container (max-width: 560px) {
+  .kv-tablo .kv-sutun-genis { display: none; }
+  .kv-meta { display: block; margin-top: 2px; color: var(--metin-2); font-size: var(--punto-kucuk); overflow-wrap: anywhere; }
+}
+
 /* ≤600: satırlar kart görünümü — ad + meta solda, kart işlemi sağda */
 @media (max-width: 600px) {
   .kv-tablo, .kv-tablo tbody { display: block; }
