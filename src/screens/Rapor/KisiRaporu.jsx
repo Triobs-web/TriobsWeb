@@ -57,12 +57,16 @@ export default function KisiRaporu({ r, etkinlik }) {
       </header>
 
       {k && (
-        <dl className="rp-ozet kr-ozet">
-          <div><dt>Tanıştığınız {k.tekil}</dt><dd className="sayi">{ozet.karsiSayisi}</dd></div>
-          <div><dt>Birlikte geçen süre</dt><dd className="sayi">{dk(ozet.karsiSn)}</dd></div>
-          <div><dt>En uzun</dt><dd className="kr-en-uzun">{enUzun ? <>{kisaAd(enUzun.kisi)} <span className="sayi">· {dk(enUzun.toplamSn)}</span></> : '—'}</dd></div>
-          {ozet.anlasma > 0 && <div><dt>Öne çıkan</dt><dd className="sayi">{ozet.anlasma}</dd><p className="rp-not">uzun ve verimli görüşme</p></div>}
-        </dl>
+        <div className="rp-izgara-kart kr-ozet-kap">
+          <dl className="rp-ozet kr-ozet">
+            <div className="rp-ozet-hucre"><dt>Tanıştığınız {k.tekil}</dt><dd className="rp-ozet-deger sayi">{ozet.karsiSayisi}</dd></div>
+            <div className="rp-ozet-hucre"><dt>Birlikte geçen süre</dt><dd className="rp-ozet-deger sayi">{dk(ozet.karsiSn)}</dd></div>
+            <div className="rp-ozet-hucre"><dt>En uzun</dt><dd className="rp-ozet-deger kr-en-uzun">{enUzun ? <>{kisaAd(enUzun.kisi)} <span className="sayi">· {dk(enUzun.toplamSn)}</span></> : '—'}</dd></div>
+            {ozet.anlasma > 0 && (
+              <div className="rp-ozet-hucre"><dt>Öne çıkan</dt><dd className="rp-ozet-deger sayi">{ozet.anlasma}</dd><dd className="rp-not">uzun ve verimli görüşme</dd></div>
+            )}
+          </dl>
+        </div>
       )}
 
       {k && (
@@ -71,6 +75,7 @@ export default function KisiRaporu({ r, etkinlik }) {
           {karsi.length === 0
             ? <p className="rp-soluk">Etkinlikte {k.hic} 1 dakikadan uzun yan yana kalmadınız.</p>
             : (
+              <div className="rp-kaydir">
               <table className="rp-tablo kr-tablo" data-test="kisi-raporu-karsi">
                 <thead><tr><th>{k.bas}</th><th className="sag">Süre</th><th className="sag">Kaç kez</th><th className="sag">İlk</th><th className="kr-takip">Dönüş yapacağım</th></tr></thead>
                 <tbody>
@@ -88,6 +93,7 @@ export default function KisiRaporu({ r, etkinlik }) {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
         </section>
       )}

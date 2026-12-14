@@ -14,5 +14,21 @@ export function tarihAraligi(e) {
   }
 }
 
+const GUN = { day: '2-digit', month: '2-digit', year: 'numeric' }
+
+/** Raporun başlığındaki gün: "16.11.2026"; birden çok güne yayılıyorsa "16.11.2026 – 17.11.2026"
+ *  (etkinliğin kendi saat diliminde). Tarih yoksa ya da bozuksa ''. */
+export function etkinlikGunu(e) {
+  if (!e?.baslangic) return ''
+  try {
+    const bicim = new Intl.DateTimeFormat('tr-TR', e.saatDilimi ? { ...GUN, timeZone: e.saatDilimi } : GUN)
+    const bas = bicim.format(new Date(e.baslangic))
+    const son = e.bitis ? bicim.format(new Date(e.bitis)) : bas
+    return son === bas ? bas : `${bas} – ${son}`
+  } catch {
+    return ''
+  }
+}
+
 /** Durum rozeti: süren "Canlı", gelecek "Yaklaşan", biten "Bitti". */
 export const DURUM_ROZETI = { suruyor: 'Canlı', gelecek: 'Yaklaşan', bitti: 'Bitti' }

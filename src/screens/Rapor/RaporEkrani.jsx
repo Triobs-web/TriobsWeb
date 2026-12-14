@@ -1,31 +1,43 @@
-// Etkinlik sonrası rapor (brief §4.4): kim kimle toplam kaç dakika, hangi girişimci
+// Etkinlik sonrası rapor (brief §4.4; tasarım tuvali "Rapor"): kim kimle toplam kaç dakika, hangi girişimci
 // kaç yatırımcıya ulaştı, en uzun görüşmeler. Yazdırılabilir / PDF'e uygun.
+// Üstte tasarımdaki gibi: "Etkinlik raporu", etkinliğin adı, gün · mekân · saat aralığı ve hazırlanma zamanı; sağda
+// Yenile, iki CSV ve Yazdır / PDF. Altında yapışkan bölüm sekmeleri: kaydırdıkça o anki bölüm seçili görünür.
 // Kaynak: kayıt defteri + görüşme kayıtları (ayrılanlar dahil) — /state yalnız etkinlik
 // başlığı, saat ve "potansiyel anlaşma" sayısı için — görüntü alınırken TEK seferlik okunur;
-// rapor sabit olduğu için canlı akış (2 Hz) dinlenmez, sayfa her tikte yeniden çizilmez.
+// rapor sabit olduğu için canlı akış (2 Hz) dinlenmez, sayfa her tikte yeniden çizilmez
+// (bu yüzden etkinlik bilgisi useCanli'den değil oturumdan okunur).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RaporApi } from '../../api/raporApi.js'
 import { raporHesapla, yatirimciMatrisi, kisiRaporu, raporAdi, etkinlikSaati, cizelgeAraligi,
   gunIciYogunluk, gunBasiSn, gucluEslesmeler, onerilenTanistirmalar, takipListesi } from '../../api/rapor.js'
 import { raporKisisi, kisiRaporuAdresi, RAPOR_ADRESI } from '../../api/useRota.js'
+import { etkinlikGunu } from '../../api/etkinlik.js'
 import KisiRaporu from './KisiRaporu.jsx'
 import { tarihSaatYazisi } from '../../api/format.js'
 import { katilimcilarCsv, gorusmelerCsv, csvIndir, dosyaAdi } from '../../api/csvDisa.js'
 import { Ozet, Icindekiler, Takip, GucluEslesmeler, Yogunluk, Girisimciler, Yatirimcilar, EnUzun, Kisiler, Ciftler, Matris } from './RaporBolumleri.jsx'
-import './RaporEkrani.css'
 import { EtkinlikDegistir } from '../../components/SayfaBasligi.jsx'
+import { useOturum } from '../Giris/OturumKapisi.jsx'
+import Simge from '../../components/Simge.jsx'
+import './RaporEkrani.css'
+
+const BOLUMLER = [['bolum-ozet', 'Özet'], ['bolum-takip', 'Yapılacaklar'], ['bolum-eslesme', 'Eşleşmeler'], ['bolum-akis', 'Gün içi akış'],
+  ['bolum-girisimci', 'Girişimciler'], ['bolum-yatirimci', 'Yatırımcılar'], ['bolum-matris', 'Matris'], ['bolum-ayrinti', 'Ayrıntılar']]
 
 export default function RaporEkrani() {
   const apiRef = useRef(null)
   if (apiRef.current === null) apiRef.current = new RaporApi()
   const [veri, setVeri] = useState(null) // anlık görüntü: kayıtlar + o anki saat/geçen süre/başlık
   const [hata, setHata] = useState(null)
+  const [yukleniyor, setYukleniyor] = useState(false)
+  const acik = useOturum()?.etkinlik ?? null // API modunda seçili etkinlik (ad, tarih, mekân); değilse null
 
   // Rapor bir anlık görüntüdür (yazdırırken değişmesin): açılışta ve "Yenile" ile alınır.
   // Kayıtlarla birlikte o anki etkinlik saniyesi, saat, başlık ve anlaşma sayısı da donar;
   // yoksa süren görüşmelerin süresi canlı saatle büyümeye devam ederdi.
   const yukle = useCallback(async () => {
     setHata(null)
+    setYukleniyor(true)
     try {
       const api = apiRef.current
       const [kisiler, oturumlar, d] = await Promise.all([api.kisileriGetir(), api.oturumlariGetir(), api.durumGetir()])
@@ -35,6 +47,8 @@ export default function RaporEkrani() {
       })
     } catch {
       setHata('Rapor verisi alınamadı — sunucuya ulaşılamıyor.')
+    } finally {
+      setYukleniyor(false)
     }
   }, [])
   useEffect(() => { yukle() }, [yukle])
@@ -66,7 +80,28 @@ export default function RaporEkrani() {
   }, [veri, secili])
 
   if (!veri) {
-    return <main className="rapor"><p className="rp-bos">{hata ?? 'Rapor hazırlanıyor…'}</p></main>
+    return (
+      <main className="sayfa rapor" aria-busy={hata ? undefined : 'true'}>
+        <header className="rp-bas">
+          <div className="rp-bas-sol">
+            <p className="rp-ust">Etkinlik raporu</p>
+            <h1>{acik?.ad ?? 'Rapor'}</h1>
+          </div>
+        </header>
+        {hata ? (
+          <div className="kart rp-durum" role="alert">
+            <p>{hata}</p>
+            <button type="button" className="dugme dugme--ikincil" onClick={yukle} disabled={yukleniyor}>
+              <Simge ad="yenile" boyut={16} /> Tekrar dene
+            </button>
+          </div>
+        ) : (
+          <div className="kart rp-ozet rp-ozet--iskelet" aria-label="Rapor hazırlanıyor">
+            {Array.from({ length: 6 }, (_, i) => <div key={i} className="rp-ozet-hucre"><span className="iskelet" /><span className="iskelet" /></div>)}
+          </div>
+        )}
+      </main>
+    )
   }
 
   const { simdi, saat, etkinlik } = veri
@@ -77,21 +112,25 @@ export default function RaporEkrani() {
   const kisiSecici = (
     <label className="kr-secici">
       <span>Kişiye özel rapor</span>
-      <select value={secili && secili !== 'yatirimcilar' ? secili : ''} onChange={kisiSec} data-test="kisi-raporu-sec">
-        <option value="">— kişi seçin —</option>
-        <optgroup label="Yatırımcılar">{secenekler('investor')}</optgroup>
-        <optgroup label="Girişimciler">{secenekler('founder')}</optgroup>
-      </select>
+      <span className="secim-kutu">
+        <select className="secim" value={secili && secili !== 'yatirimcilar' ? secili : ''} onChange={kisiSec} data-test="kisi-raporu-sec">
+          <option value="">Kişi seçin</option>
+          <optgroup label="Yatırımcılar">{secenekler('investor')}</optgroup>
+          <optgroup label="Girişimciler">{secenekler('founder')}</optgroup>
+        </select>
+        <Simge ad="asagi" boyut={18} />
+      </span>
     </label>
   )
 
   if (kisiSayfalari) {
     return (
-      <main className="rapor kr-sayfalar" data-test="kisi-raporlari">
-        <div className="rp-araclar kr-araclar">
-          <a className="kartver-geri" href={RAPOR_ADRESI}>← Genel rapor</a>
+      <main className="sayfa rapor kr-sayfalar" data-test="kisi-raporlari">
+        <div className="kr-araclar">
+          <a className="dugme dugme--ikincil" href={RAPOR_ADRESI}><Simge ad="solOk" boyut={16} /> Genel rapor</a>
           {kisiSecici}
-          <button type="button" className="kisisec-ekle" onClick={() => window.print()} data-test="kisi-raporu-yazdir">
+          <button type="button" className="dugme dugme--birincil" onClick={() => window.print()} data-test="kisi-raporu-yazdir">
+            <Simge ad="yazdir" boyut={16} />
             Yazdır / PDF{kisiSayfalari.length > 1 ? ` (${kisiSayfalari.length} sayfa)` : ''}
           </button>
         </div>
@@ -102,32 +141,51 @@ export default function RaporEkrani() {
 
   const saatYaz = (sn) => etkinlikSaati(sn, saat, simdi)
   const aralik = veri.oturumlar.length ? cizelgeAraligi(veri.oturumlar, simdi) : null
-  const bolumler = [['bolum-ozet', 'Özet'], ['bolum-takip', 'Yapılacaklar'], ['bolum-eslesme', 'Eşleşmeler'], ['bolum-akis', 'Gün içi akış'],
-    ['bolum-girisimci', 'Girişimciler'], ['bolum-yatirimci', 'Yatırımcılar'], ['bolum-matris', 'Matris'], ['bolum-ayrinti', 'Ayrıntılar']]
+  // Gün ve mekân: API modunda seçili etkinlikten; değilse (eski pano / mock) durumdaki tarih satırı olduğu gibi.
+  const gun = etkinlikGunu(acik) || etkinlik.date || ''
+  const mekan = acik?.mekan ?? ''
   return (
-    <main className="rapor" data-test="rapor">
+    <main className="sayfa rapor" data-test="rapor">
       <header className="rp-bas">
-        <div>
-          <p className="rp-ust">Etkinlik raporu</p>
-          <h1>{etkinlik.name ?? 'Etkinlik'}</h1>
-          <p className="rp-alt">{[etkinlik.date, aralik && `${saatYaz(aralik.bas)}–${saatYaz(simdi)}`,
-            `Hazırlanma: ${tarihSaatYazisi(veri.zaman)}`].filter(Boolean).join(' · ')}</p>
+        <div className="rp-bas-sol">
+          {/* Etkinlik değiştir üst yazının yanında: sağdaki dört araç tasarımdaki gibi başlıkla aynı satıra sığsın. */}
+          <div className="rp-ust-satir">
+            <p className="rp-ust">Etkinlik raporu</p>
+            <EtkinlikDegistir className="dugme dugme--metin rp-etkinlik-degistir" />
+          </div>
+          <h1>{acik?.ad || etkinlik.name || 'Etkinlik'}</h1>
+          {(gun || mekan || aralik) && (
+            <ul className="rp-meta">
+              {gun && <li className="sayi"><Simge ad="takvim" boyut={16} />{gun}</li>}
+              {mekan && <li><Simge ad="konum" boyut={16} />{mekan}</li>}
+              {aralik && <li className="sayi"><Simge ad="saat" boyut={16} />{saatYaz(aralik.bas)}–{saatYaz(simdi)}</li>}
+            </ul>
+          )}
+          <p className="rp-hazir">Hazırlanma: <span className="sayi">{tarihSaatYazisi(veri.zaman)}</span></p>
         </div>
         <div className="rp-araclar" data-test="rapor-araclar">
-          <EtkinlikDegistir />
-          <button type="button" className="kisisec-ekle" onClick={() => window.print()} data-test="rapor-yazdir">Yazdır / PDF</button>
-          <button type="button" className="kartver-geri" data-test="csv-katilimcilar"
-            onClick={() => csvIndir(dosyaAdi('katilimcilar', veri.zaman), katilimcilarCsv(r))}>⇩ Katılımcılar (CSV)</button>
-          <button type="button" className="kartver-geri" data-test="csv-gorusmeler"
-            onClick={() => csvIndir(dosyaAdi('gorusmeler', veri.zaman), gorusmelerCsv(veri.oturumlar, veri.kisiler, simdi, saat))}>⇩ Görüşmeler (CSV)</button>
-          <button type="button" className="kartver-geri" onClick={yukle} data-test="rapor-yenile">Yenile</button>
+          <button type="button" className="dugme dugme--ikincil" onClick={yukle} disabled={yukleniyor} data-test="rapor-yenile">
+            <Simge ad={yukleniyor ? 'yukleniyor' : 'yenile'} boyut={16} className={yukleniyor ? 'simge-don' : undefined} />
+            {yukleniyor ? 'Yenileniyor…' : 'Yenile'}
+          </button>
+          <button type="button" className="dugme dugme--ikincil" data-test="csv-katilimcilar"
+            onClick={() => csvIndir(dosyaAdi('katilimcilar', veri.zaman), katilimcilarCsv(r))}>
+            <Simge ad="indir" boyut={16} /> Katılımcılar (CSV)
+          </button>
+          <button type="button" className="dugme dugme--ikincil" data-test="csv-gorusmeler"
+            onClick={() => csvIndir(dosyaAdi('gorusmeler', veri.zaman), gorusmelerCsv(veri.oturumlar, veri.kisiler, simdi, saat))}>
+            <Simge ad="indir" boyut={16} /> Görüşmeler (CSV)
+          </button>
+          <button type="button" className="dugme dugme--birincil" onClick={() => window.print()} data-test="rapor-yazdir">
+            <Simge ad="yazdir" boyut={16} /> Yazdır / PDF
+          </button>
         </div>
       </header>
       {hata && <p className="kartsec-uyari" role="alert">{hata}</p>}
-      <Icindekiler bolumler={bolumler} />
+      <Icindekiler bolumler={BOLUMLER} />
 
-      <section className="rp-bolum" id="bolum-ozet">
-        <h2 className="rp-gizli-baslik">Özet</h2>
+      <section className="rp-bolum" id="bolum-ozet" aria-labelledby="rp-ozet-baslik">
+        <h2 id="rp-ozet-baslik">Özet</h2>
         <Ozet ozet={r.ozet} anlasma={veri.anlasma} yogunluk={ek.yogunluk} saatYaz={saatYaz} />
       </section>
 
@@ -137,8 +195,10 @@ export default function RaporEkrani() {
       </section>
 
       <section className="rp-bolum" id="bolum-eslesme">
-        <h2>En güçlü yatırımcı–girişimci eşleşmeleri</h2>
-        <p className="rp-aciklama">Gün boyu en uzun birlikte kalan çiftler: takip görüşmesi için ilk adaylar.</p>
+        <div className="rp-bolum-bas">
+          <h2>En güçlü yatırımcı–girişimci eşleşmeleri</h2>
+          <p className="rp-aciklama">Gün boyu en uzun birlikte kalan çiftler: takip görüşmesi için ilk adaylar.</p>
+        </div>
         <GucluEslesmeler eslesmeler={ek.eslesmeler} />
       </section>
 
@@ -157,17 +217,21 @@ export default function RaporEkrani() {
         <Yatirimcilar yatirimcilar={r.yatirimcilar} />
       </section>
       <section className="rp-bolum" id="bolum-matris">
-        <h2>Yatırımcı × girişimci (dakika)</h2>
-        <p className="rp-aciklama">Gün boyu kim kiminle ne kadar: koyu hücre = uzun görüşme. Boş satır, hiçbir girişimciyle görüşmemiş yatırımcı.</p>
+        <div className="rp-bolum-bas">
+          <h2>Yatırımcı × girişimci (dakika)</h2>
+          <p className="rp-aciklama">Gün boyu kim kiminle ne kadar: koyu hücre = uzun görüşme. Boş satır, hiçbir girişimciyle görüşmemiş yatırımcı.</p>
+        </div>
         <Matris m={matris} />
       </section>
 
       <section className="rp-bolum kr-giris-bolum">
-        <h2>Katılımcılara verilecek raporlar</h2>
-        <p className="rp-aciklama">Her yatırımcı ve girişimci için yalnız kendi görüşmelerini gösteren tek sayfa (yazdırılır ya da PDF).</p>
-        <div className="kr-giris-araclar">
+        <div className="rp-bolum-bas">
+          <h2>Katılımcılara verilecek raporlar</h2>
+          <p className="rp-aciklama">Her yatırımcı ve girişimci için yalnız kendi görüşmelerini gösteren tek sayfa (yazdırılır ya da PDF).</p>
+        </div>
+        <div className="kart kr-giris-araclar">
           {kisiSecici}
-          <a className="kartver-geri" href={kisiRaporuAdresi('yatirimcilar')} data-test="kisi-raporu-hepsi">Bütün yatırımcıların sayfaları</a>
+          <a className="dugme dugme--ikincil" href={kisiRaporuAdresi('yatirimcilar')} data-test="kisi-raporu-hepsi">Bütün yatırımcıların sayfaları</a>
         </div>
       </section>
 
@@ -178,8 +242,10 @@ export default function RaporEkrani() {
           <EnUzun enUzun={r.enUzun} saat={saat} simdi={simdi} />
         </section>
         <section className="rp-bolum">
-          <h3>Katılımcılar <span className="rp-sayi">{r.kisiSatirlari.length}</span></h3>
-          <p className="rp-aciklama">Kartını iade edip ayrılanlar da dahil; süreleri silinmez.</p>
+          <div className="rp-bolum-bas">
+            <h3>Katılımcılar <span className="rp-sayi">{r.kisiSatirlari.length}</span></h3>
+            <p className="rp-aciklama">Kartını iade edip ayrılanlar da dahil; süreleri silinmez.</p>
+          </div>
           <Kisiler satirlar={r.kisiSatirlari} />
         </section>
         <section className="rp-bolum">

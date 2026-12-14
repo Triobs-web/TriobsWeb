@@ -1,6 +1,6 @@
 // Rapor sayfasının bölümleri (brief §4.4). Yalnız görüntüler; hesaplar api/rapor.js'te.
-import { useState } from 'react'
-import KartBasligi from '../../components/KartBasligi.jsx'
+import { useEffect, useRef, useState } from 'react'
+import Simge from '../../components/Simge.jsx'
 import { aralikYogunlugu, yogunlukSaatleri } from '../../api/rapor.js'
 import { raporAdi, kisaAd, kisiDurumYazisi, etkinlikSaati } from '../../api/rapor.js'
 import { sureYazisi } from '../../api/format.js'
@@ -19,49 +19,124 @@ function Ad({ kisi }) {
   )
 }
 
-// Üstteki özet kartları: tek bakışta etkinliğin sonucu. Oran kartında ilerleme çubuğu.
+const binlik = (n) => Number(n ?? 0).toLocaleString('tr-TR') // 5705 → "5.705"
+
+// Özet (tasarım tuvali "Rapor"): tek kartta 3 × 2 gösterge, aralarında ince çizgi. Oran göstergesinde ilerleme çubuğu.
 export function Ozet({ ozet, anlasma, yogunluk, saatYaz }) {
-  const oran = ozet.girisimci ? Math.round((ozet.ulasan / ozet.girisimci) * 100) : 0
+  const oran = ozet.girisimci ? Math.round((ozet.ulasan / ozet.girisimci) * 100) : null
   const dagilim = [[ozet.yatirimci, 'yatırımcı'], [ozet.girisimci, 'girişimci'], [ozet.misafir, 'misafir']]
     .filter(([n]) => n).map(([n, ad]) => `${n} ${ad}`).join(' · ')
   const kutu = [
-    { ad: 'Katılımcı', deger: `${ozet.kisi}`, not: [dagilim, ozet.ayrilan ? `${ozet.ayrilan} kişi ayrıldı` : null].filter(Boolean).join(' · ') },
-    { ad: 'Görüşme', deger: `${ozet.gorusme}`,
+    { ad: 'Katılımcı', deger: binlik(ozet.kisi), not: [dagilim, ozet.ayrilan ? `${ozet.ayrilan} kişi ayrıldı` : null].filter(Boolean).join(' · ') },
+    { ad: 'Görüşme', deger: binlik(ozet.gorusme),
       not: [ozet.gorusme ? `ortalama ${dkKisa(ozet.ortalamaSn)}` : null, ozet.suren ? `${ozet.suren} tanesi sürüyor` : null].filter(Boolean).join(' · ') },
     { ad: 'Yatırımcı–girişimci süresi', deger: dkKisa(ozet.karmaSn), not: 'iki tarafın birlikte geçirdiği toplam' },
-    { ad: 'Yatırımcıya ulaşan girişimci', deger: `${ozet.ulasan}/${ozet.girisimci}`, oran, vurgu: true },
-    { ad: 'Potansiyel anlaşma', deger: `${anlasma}`, not: anlasma ? 'uzun ve tekrarlı görüşmeler' : null, olumlu: anlasma > 0 },
+    { ad: 'Yatırımcıya ulaşan girişimci', deger: `${ozet.ulasan}/${ozet.girisimci}`, oran },
+    { ad: 'Potansiyel anlaşma', deger: binlik(anlasma), not: 'uzun ve tekrarlı görüşmeler' },
     { ad: 'En yoğun zaman', deger: yogunluk.enYogun ? `${saatYaz(yogunluk.enYogun.bas)}` : '—',
       not: yogunluk.enYogun ? `${saatYaz(yogunluk.enYogun.bas)}–${saatYaz(yogunluk.enYogun.son)} · ${yogunluk.enYogun.adet} görüşme` : null },
   ]
   return (
-    <dl className="rp-ozet" data-test="rapor-ozet">
-      {kutu.map((k) => (
-        <div key={k.ad} className={`rp-ozet-kart${k.vurgu ? ' rp-ozet-kart--vurgu' : ''}${k.olumlu ? ' rp-ozet-kart--olumlu' : ''}`}>
-          <dt>{k.ad}</dt>
-          <dd className="sayi">{k.deger}{k.oran != null && <span className="rp-oran"> %{k.oran}</span>}</dd>
-          {k.oran != null && (
-            <div className="rp-cubuk" role="img" aria-label={`Yüzde ${k.oran}`}><span style={{ width: `${k.oran}%` }} /></div>
-          )}
-          {k.not && <p className="rp-not">{k.not}</p>}
-        </div>
-      ))}
-    </dl>
+    <div className="kart rp-izgara-kart">
+      <dl className="rp-ozet" data-test="rapor-ozet">
+        {kutu.map((k) => (
+          <div key={k.ad} className="rp-ozet-hucre">
+            <dt>{k.ad}</dt>
+            <dd className="rp-ozet-deger sayi">{k.deger}{k.oran != null && <span className="rp-oran">%{k.oran}</span>}</dd>
+            {k.oran != null && (
+              <dd className="rp-cubuk-satir">
+                <div className="rp-cubuk" role="img" aria-label={`Yüzde ${k.oran}`}><span style={{ width: `${k.oran}%` }} /></div>
+              </dd>
+            )}
+            {k.not && <dd className="rp-not">{k.not}</dd>}
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }
 
-// Sayfa içi gezinme: bölüme kaydırır (adres çubuğundaki #/rapor rotası bozulmasın diye bağlantı değil düğme).
+// Bölüm sekmeleri (tasarımdaki bölmeli seçici): bölüme kaydırır (adres çubuğundaki #/rapor rotası bozulmasın diye
+// bağlantı değil düğme). Yapışkan: sayfa kayarken üstte kalır, o an okunan bölüm seçili görünür.
+// Telefonda tek satır, yana kayar; seçili sekme görünür alana getirilir.
 export function Icindekiler({ bolumler }) {
-  const git = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const [etkin, setEtkin] = useState(bolumler[0][0])
+  const [yapisik, setYapisik] = useState(false)
+  const nobetciRef = useRef(null)
+  const kanalRef = useRef(null)
+  const tiklananRef = useRef(null) // tıklanınca kaydırma bitene kadar seçim o bölümde kalsın (arada atlamasın)
+
+  useEffect(() => {
+    let kare = 0
+    const hesapla = () => {
+      kare = 0
+      if (tiklananRef.current) return
+      const sinir = 140
+      let secili = bolumler[0][0]
+      for (const [id] of bolumler) {
+        const oge = document.getElementById(id)
+        if (oge && oge.getBoundingClientRect().top <= sinir) secili = id
+      }
+      const kok = document.documentElement
+      if (window.innerHeight + window.scrollY >= kok.scrollHeight - 2) secili = bolumler.at(-1)[0]
+      setEtkin(secili)
+    }
+    const dinle = () => { if (!kare) kare = requestAnimationFrame(hesapla) }
+    // Tıklamayla başlayan yumuşak kaydırma durunca seçim yeniden kaydırmaya bağlanır.
+    let durdu = 0
+    const kaydirma = () => {
+      if (tiklananRef.current) { clearTimeout(durdu); durdu = setTimeout(() => { tiklananRef.current = null; dinle() }, 160) }
+      dinle()
+    }
+    hesapla()
+    window.addEventListener('scroll', kaydirma, { passive: true })
+    window.addEventListener('resize', dinle)
+    return () => {
+      cancelAnimationFrame(kare); clearTimeout(durdu)
+      window.removeEventListener('scroll', kaydirma); window.removeEventListener('resize', dinle)
+    }
+  }, [bolumler])
+
+  // Yapışınca (sayfanın üstüne değince) gölge: altından geçen kartlardan ayrılsın.
+  useEffect(() => {
+    const gozcu = new IntersectionObserver(([g]) => setYapisik(!g.isIntersecting), { rootMargin: '-13px 0px 0px 0px' })
+    gozcu.observe(nobetciRef.current)
+    return () => gozcu.disconnect()
+  }, [])
+
+  // Telefonda seçili sekme kanalın dışında kaldıysa yatayda görünür alana getirilir (sayfa dikeyde kaymaz).
+  useEffect(() => {
+    const kanal = kanalRef.current
+    const dugme = kanal?.querySelector('[aria-current="true"]')
+    if (!dugme || kanal.scrollWidth <= kanal.clientWidth) return
+    const sol = dugme.offsetLeft - kanal.offsetLeft
+    if (sol < kanal.scrollLeft || sol + dugme.offsetWidth > kanal.scrollLeft + kanal.clientWidth) {
+      kanal.scrollTo({ left: Math.max(0, sol - 16), behavior: 'smooth' })
+    }
+  }, [etkin])
+
+  const git = (id) => {
+    tiklananRef.current = id
+    setEtkin(id)
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   return (
-    <nav className="rp-icindekiler" aria-label="Rapor bölümleri">
-      {bolumler.map(([id, ad]) => <button key={id} type="button" onClick={() => git(id)}>{ad}</button>)}
-    </nav>
+    <>
+      <div ref={nobetciRef} className="rp-sekme-nobetci" aria-hidden="true" />
+      <nav className={`rp-sekmeler ${yapisik ? 'rp-sekmeler--yapisik' : ''}`} aria-label="Rapor bölümleri">
+        <div className="bolmeli rp-sekme-kanal" ref={kanalRef}>
+          {bolumler.map(([id, ad]) => (
+            <button key={id} type="button" className="bolmeli-dugme" aria-current={etkin === id ? 'true' : undefined}
+              onClick={() => git(id)} data-test="rapor-sekme">{ad}</button>
+          ))}
+        </div>
+      </nav>
+    </>
   )
 }
 
 function KisiListesi({ kisiler, bos, test }) {
-  if (!kisiler.length) return <p className="rp-tamam">✓ {bos}</p>
+  if (!kisiler.length) return <p className="rp-tamam"><Simge ad="onay" boyut={16} /> {bos}</p>
   return (
     <ul className="rp-liste" data-test={test}>
       {kisiler.map((k) => (
@@ -71,26 +146,36 @@ function KisiListesi({ kisiler, bos, test }) {
   )
 }
 
-// Etkinlik sonrası yapılacaklar: tanıştırılması gerekenler ve ilgi alanı tutan ama karşılaşmamış çiftler.
+// Takip kartının bir sütunu: başlık ve sağında sayı, altında bir satır açıklama, sonra liste.
+function TakipSutunu({ baslik, aciklama, sayi, test, children }) {
+  return (
+    <article className="rp-takip-sutun" data-test={test}>
+      <div className="rp-takip-bas">
+        <h3>{baslik}</h3>
+        <span className="rp-takip-sayi sayi">{sayi}</span>
+      </div>
+      <p className="rp-takip-aciklama">{aciklama}</p>
+      {children}
+    </article>
+  )
+}
+
+// Etkinlik sonrası yapılacaklar (tasarım tuvali: tek kartta üç sütun): tanıştırılması gerekenler ve ilgi alanı
+// tutan ama karşılaşmamış çiftler.
 export function Takip({ takip, oneriler, sektorVar }) {
   return (
-    <div className="rp-takip">
-      <article className="rp-panel rp-panel--uyari" data-test="takip-girisimci">
-        <KartBasligi seviye={3} simge="kisi" simgeRengi="var(--uyari)" baslik="Yatırımcıyla görüşmeyen girişimciler"
-          aciklama="Etkinliğe geldi ama hiçbir yatırımcıyla yan yana gelmedi. Etkinlik sonrası tanıştırın."
-          sayi={takip.girisimciler.length} />
+    <div className="kart rp-izgara-kart">
+      <div className="rp-takip">
+      <TakipSutunu baslik="Yatırımcıyla görüşmeyen girişimciler" sayi={takip.girisimciler.length} test="takip-girisimci"
+        aciklama="Etkinliğe geldi ama hiçbir yatırımcıyla yan yana gelmedi.">
         <KisiListesi kisiler={takip.girisimciler} bos="Her girişimci en az bir yatırımcıyla görüştü." test="takip-girisimci-liste" />
-      </article>
-      <article className="rp-panel rp-panel--uyari" data-test="takip-yatirimci">
-        <KartBasligi seviye={3} simge="kisi" simgeRengi="var(--uyari)" baslik="Girişimciyle görüşmeyen yatırımcılar"
-          aciklama="Geldi ama hiçbir girişimciyle görüşmedi. İlgi alanına uygun girişimleri gönderin."
-          sayi={takip.yatirimcilar.length} />
+      </TakipSutunu>
+      <TakipSutunu baslik="Girişimciyle görüşmeyen yatırımcılar" sayi={takip.yatirimcilar.length} test="takip-yatirimci"
+        aciklama="Geldi ama hiçbir girişimciyle görüşmedi.">
         <KisiListesi kisiler={takip.yatirimcilar} bos="Her yatırımcı en az bir girişimciyle görüştü." test="takip-yatirimci-liste" />
-      </article>
-      <article className="rp-panel rp-panel--kural" data-test="takip-oneri">
-        <KartBasligi seviye={3} simge="salon" simgeRengi="var(--kural)" baslik="Önerilen tanıştırmalar"
-          aciklama="Yatırımcının ilgi alanı girişimin sektörünü tutuyor ama gün boyu karşılaşmadılar."
-          sayi={oneriler.length} />
+      </TakipSutunu>
+      <TakipSutunu baslik="Önerilen tanıştırmalar" sayi={oneriler.length} test="takip-oneri"
+        aciklama="Yatırımcının ilgi alanı girişimin sektörünü tutuyor ama gün boyu karşılaşmadılar.">
         {oneriler.length ? (
           <ul className="rp-liste rp-liste--cift">
             {oneriler.slice(0, 12).map((o) => (
@@ -106,7 +191,8 @@ export function Takip({ takip, oneriler, sektorVar }) {
             ? 'Önerilecek yeni eşleşme yok.'
             : 'Kişilere sektör ve ilgi alanı girilince burada eşleşme önerileri çıkar.'}</p>
         )}
-      </article>
+      </TakipSutunu>
+      </div>
     </div>
   )
 }
@@ -299,7 +385,7 @@ export function Ciftler({ ciftler }) {
 
 // Gün boyu özeti (Şevval kararı 2026-10: Rapor'da): satır yatırımcı, sütun girişimci, hücre dakika; renk koyuluğu süre.
 export function Matris({ m }) {
-  if (m.satirlar.length === 0 || m.sutunlar.length === 0) return <p className="rp-soluk">Yatırımcı ya da girişimci yok.</p>
+  if (m.satirlar.length === 0 || m.sutunlar.length === 0) return <p className="rp-bos">Yatırımcı ya da girişimci yok.</p>
   return (
     <div className="rp-kaydir">
       <table className="rp-tablo rp-matris" data-test="rapor-matris">
