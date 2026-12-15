@@ -28,8 +28,7 @@ export default function CsvYukle({ api, onYuklendi, onKapat }) {
 
   return (
     <div className="csv" data-test="csv-panel">
-      <h2 className="kontrol-baslik">CSV ile toplu yükleme</h2>
-      <p className="kontrol-not">
+      <p className="csv-not">
         Sütunlar: <strong>ad, soyad, rol, kurum, yıldız</strong>. Rol: Yatırımcı / Girişimci / Misafir.
         İlk satır başlık olabilir; ayraç <code>;</code> ya da <code>,</code>.
         Rapor için isteğe bağlı: <strong>sektör</strong> (yatırımcıda ilgi alanları), <strong>aşama</strong> (Fikir /
@@ -37,17 +36,17 @@ export default function CsvYukle({ api, onYuklendi, onKapat }) {
       </p>
       <pre className="csv-ornek" aria-label="Örnek">{'ad;soyad;rol;kurum;yıldız;sektör;aşama;tanıtım;web;e-posta;izin\nAyşe;Demir;Yatırımcı;Atlas Ventures;4;Sağlık, Enerji;;;;ayse@atlas.vc;evet\nCem;Erdem;Girişimci;Nova Robotik;;Robotik;MVP;Depo robotları;nova.ai;cem@nova.ai;evet'}</pre>
 
-      <label className={`kisisec-ekle csv-sec ${durum === 'gonderiliyor' ? 'csv-sec--mesgul' : ''}`}>
-        {durum === 'gonderiliyor' ? 'Yükleniyor…' : '⇪ CSV dosyası seç'}
+      <label className={`dugme dugme--birincil dugme--buyuk csv-sec ${durum === 'gonderiliyor' ? 'csv-sec--mesgul' : ''}`}>
+        {durum === 'gonderiliyor' ? 'Yükleniyor…' : 'CSV dosyası seç'}
         <input type="file" accept=".csv,text/csv,text/plain" className="csv-girdi" data-test="csv-dosya"
           disabled={durum === 'gonderiliyor'} onChange={dosyaSecildi} />
       </label>
 
-      {hata && <p className="kartsec-uyari" role="alert">{hata}</p>}
+      {hata && <p className="kv-hata kv-hata--kutu" role="alert">{hata}</p>}
 
       {sonuc && (
         <div className="csv-sonuc" role="status" data-test="csv-sonuc">
-          <p><strong>✓ {sonuc.eklenen} kişi eklendi</strong> — "kart bekliyor" listesinde.</p>
+          <p><strong>{sonuc.eklenen} kişi eklendi</strong>; listede “Bekliyor” süzgecinde.</p>
           {sonuc.atlanan.length > 0 && (
             <>
               <p>{sonuc.atlanan.length} satır atlandı:</p>
@@ -59,8 +58,8 @@ export default function CsvYukle({ api, onYuklendi, onKapat }) {
         </div>
       )}
 
-      <div className="kisisec-form-dugmeler">
-        <button type="button" className="kartver-geri" onClick={onKapat} data-test="csv-kapat">
+      <div className="kv-dugmeler">
+        <button type="button" className="dugme dugme--hayalet" onClick={onKapat} data-test="csv-kapat">
           {sonuc ? 'Listeye dön' : 'İptal'}
         </button>
       </div>

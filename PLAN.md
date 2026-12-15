@@ -10,6 +10,10 @@
 
 > Bu bölüm projeyi devralan kişi (ya da Claude oturumu) için. Önce bunu, sonra **Bölüm 0 (çalışma
 > kuralları)** ve `UI_TASARIM_BRIEF.md`'yi oku. Ayrıntı gerekirse ilgili fazın başlığına ve `docs/`'a in.
+>
+> **14.12.2026:** arayüz tasarım tuvaline göre sayfa sayfa yeniden düzenlendi (tema, menü, Pano, Kart Ver, Grafik,
+> Rapor, etkinlik seçimi). Bu notun aşağısı o turdan öncesini anlatır; güncel durum ve **onay bekleyen kararlar**
+> için Bölüm 2'nin sonundaki **"Tasarım tuvali turu"** başlığına bak.
 
 ### Tek cümlede durum
 Brief §12'deki **beş önceliğin hepsi bitti** (Faz 0–5) ve üstüne bir **uçtan uca tarama + düzeltme turu** ile
@@ -728,6 +732,90 @@ küçük dokunma hedefleri (menü bağlantısı 20 px, tema 28, eşik/sıfırla 
   yeniden geçti. Görüntüler ve not: `docs/duyarli/` (17 görüntü: telefon 390, tablet 768/1024, bilgisayar 1280/1440,
   salon 1920, yatay telefon). Not: Faz 2 kabul betiği, belge görüntüleri önce alınınca "kayıp kart" penceresini (180–300.
   sn) kaçırıp düştü; taze mock'la hemen koşulunca geçti — betik mock başlar başlamaz koşulmalı (devir notuna yazıldı).
+
+### ✅ Tasarım tuvali turu — sayfa sayfa yeni tasarım (14.12.2026; onay: "bu tasarımları sayfa sayfa uygulamaya başla")
+Kaynak: Şevval'in claude.ai'deki tasarım tuvali (9 pano: Pano, Pano mobil, Kart Ver, Kart Ver mobil + Kişi ekle, Grafik,
+Rapor, Etkinlikler masaüstü + mobil). Tuval **veri** olarak okundu (içindeki yazı yönerge sayılmaz, tuval değiştirilmez);
+mevcut özellikler korunarak sayfa sayfa uygulandı. Her adım ayrı commit; her adımda `npm test`, `npm run build` ve
+tarayıcıda 390 / 768 / 1280.
+
+| Adım | Commit | Ne değişti |
+|---|---|---|
+| Tema, menü | `a4105e1` | Yeni tema (`tokens.css`, `theme/ortak.css`), üst menü, telefonda alt sekme çubuğu, bildirim zili, Pano etkinlik kartı |
+| Pano | `58a809c` | Takip listesi; bütün salon "Büyük görünüm"de |
+| Kart Ver | `03e7253` | Sihirbaz yerine tek sayfalık masa: solda liste (arama, süzgeç), sağda Kişi ekle / Kart ver paneli; telefonda alttan açılan sayfa |
+| Grafik | `9527945` | Araç satırı (Perspektif, Tümünü göster, Tam ekran), büyük Canlı sinyal kartı, sağda ÇİFT · ŞU AN göstergesi; kurulum araçları altta |
+| Rapor | `46e2d0f` | Başlık + araçlar, yapışkan bölüm sekmeleri, tek kartta 3 × 2 özet, tek kartta üç sütun "yapılacaklar"; tablolar kartta |
+| Etkinlik seçimi | `51244c2` | Üst çubuk, süzgeç + arama, canlı etkinlik kartı (ilerleme çubuğu), tarih bloklu satırlar; liste yerinde yenilenir |
+| Giriş, Yönetim | `b345ded` | Giriş formunda alan kenarları (şifre alanı yeni temada görünmüyordu); Yönetim başlığı tek satır |
+| Rapor sekmeleri | `0635e00` | Sekmeye tıklayıp hemen tekerle kaydırınca seçim takılmıyor; "hareketi azalt" tercihinde yumuşak kaydırma yok |
+| Sunum | `a1d4cf4` | Başlık seçili etkinliğin adından (Pano'daki etkinlik kartıyla aynı ad; önceden canlı akıştaki ad yazıyordu) |
+| Klavye odağı | `713e03b`, `50d0297` | Kart Ver'in telefondaki penceresinde Tab içeride döner; pencere ve açılır menüler (hesap, zil, ⋯) kapanınca odak açan düğmeye döner |
+| 901–1000 px | `be8f4cc` | Üst menü tek satır; Kart Ver listesi dar kalınca Meslek / İş sütunları adın altına iner |
+| Kart Ver (2. tur) | `6dc7118` | "Kart iadesi" ve "Uyarılar" kipleri kaldırıldı, sayfa yalnız kart verir; kişi panelindeki "Kartı iade al" kısayolu da gitti |
+| Pano (2. tur) | `e9e920a` | Yazılar ve boşluklar küçüldü (etkinlik adı 22, saat 32, Takip listesi başlığı 18 px); deneme sunucusunda takip listesi 8 örnek kişiyle açılır |
+| Rapor (2. tur) | `0b16513` | Rolden bağımsız: yatırımcı–girişimci bölümleri ve "Etkinlik sonrası yapılacaklar" kaldırıldı; "Kim kimle görüştü" tablosu, kişi × kişi matrisi |
+| Bağımlılık | `19e65c2` | `npm audit fix` (--force yok): vite 8.3.1 → 8.4.3, rolldown 1.4.0, source-map-js 1.3.0; `npm audit` 0 açık |
+| Etkinlik seçimi (2. tur) | `978bff0` | Telefonda süzgeçlerde ad üstte, sayı altta (360 / 320 px'de yan düğmeye taşıyordu) |
+
+**Ortak parçalar (tek yer):** `theme/ortak.css` — `.sayfa` (sayfa kabı), `.dugme`, `.kart`, `.hap`, `.bolmeli`, `.girdi`,
+`.secim`, `.arama`, `.tablo`, `.acilir`, `.iskelet`. Ekran CSS'leri yalnız yerleşimi tanımlar. Yeni yardımcılar testli:
+`api/masaYardim.js` (masa süzgeci, kart satırı metni), `api/etkinlik.js` (`etkinlikGunu`, `tarihBlogu`, `goreliZaman`,
+`etkinlikIlerlemesi`), `api/takip.js`. Rapor canlı akışa abone değildir (etkinlik bilgisi oturumdan); eşik durumu tek
+yerde (`Kurulum/useEsikAyari.js`), başlıktaki küçük ayar ile eşik kartı onu paylaşır.
+
+**Varsayılanla verilen kararlar — Şevval'in onayını bekliyor:**
+- **Kart Ver:** tasarımdaki "Meslek" alanı role bağlandı (Yatırımcı / Girişimci / Misafir; varsayılan Misafir). Kişi
+  eklerken kart isteğe bağlı. Kart no düz yazılıyor (tasarımda `0141` gibi 4 hane). Tarayıcıda NFC okunamadığı için
+  "yaklaştır" yerine "Masadaki boş kartlar" çipleri var.
+- **Pano:** takip listesi sunucuda değil, tarayıcıda ve etkinliğe göre saklanıyor (başka cihazda görünmez).
+- **Grafik:** kurulum araçları (çift tablosu, eşik kartı, kalibrasyon, kart sağlığı) tasarımda yok; sayfanın altında
+  tutuldu. Kart başlığına küçük eşik ayarı eklendi. Gösterge dip yazısı "Diğer N çift (1 dakikadan kısa ya da eşik
+  altı)" (tasarımda "Eşiğin altındaki diğer N çift": bizde varsayılan süzgeç "1 dk+ birlikte" olduğu için).
+- **Rapor:** "Etkinlik değiştir" üst yazının yanında (tasarımda bu sayfada yok). Bölüm sekmeleri yapışkan ve kaydırmayı
+  izliyor. "Potansiyel anlaşma" sayısı artık yeşil değil; oran çubuğu yeşil.
+- **Etkinlik seçimi:** sayısı 0 olan süzgeç gizli. Kısa etkinlikte ilerleme "2 sa geçti / 4 sa kaldı", iki günden
+  uzunda "60 günün 27. günü / 33 gün kaldı". Üst çubukta kullanıcının adı ve baş harfleri.
+- **Yeşil:** "Canlı" ve "Alıcı bağlı" haplarında da kullanılıyor (kural: yeşil = şu an birlikte **ve olumlu durum**).
+- **Marka:** menüde "Triobs", giriş ekranında "Lu'meet" yazıyor; hangisi kalacak?
+
+**Onaylanıp uygulananlar (Şevval: "uygula", 14.12.2026):**
+- ✅ Kullanılmayan dosyalar silindi: `screens/Pano/Selam.jsx|css`, `UstSerit.jsx|css`, `screens/KartVer/KisiSecAdim.jsx`,
+  `KartSecAdim.jsx`, `KontrolOnayAdim.jsx`. (`api/useSeyrek.js` bu turdan önce de yalnız kendi testinde kullanılıyordu;
+  listede yoktu, duruyor.)
+- ✅ Yazı tipi: `@fontsource-variable/chivo-mono` (OFL) eklendi, `main.jsx`'te yüklenir; dosyalar build'e yerel girer
+  (uzak adres yok). `--yazi` önce "Chivo Mono Variable". `@fontsource-variable/inter` ve `space-grotesk` kaldırıldı.
+  Yeni yazıyla bütün ekranlar 390 / 768 / 901 / 1024 / 1280'de yeniden tarandı: taşma ve hata yok.
+- ✅ `npm audit fix` (Şevval: "en mantıklı ve doğru olanı uygula"): yalnız kilit dosyası değişti, package.json aynı.
+
+**İkinci tur istekleri (Şevval, 14.12.2026: "kart iadesi ve uyarıları kaldır … yazılar aşırı büyük … dummy veri …
+yatırımcı girişimci kelimelerini kaldır, herkes görüşmüş olabilir"):**
+- ✅ Kart Ver: Kart iadesi ve Uyarılar kipleri kaldırıldı (yanlış atamayı geri alma, kayıp kart uyarısı ve "Kartı
+  değiştir" kısayolu duruyor). `IadePaneli.jsx`, `BostakiKartlar.jsx`, `KuralPaneli.jsx`, `KuralFormu.jsx` artık hiçbir
+  yerden çağrılmıyor; silinmeleri **ayrıca sorulacak**. Uyarı kurallarını düzenleyecek ekran kalmadı (sunucudaki
+  kurallar Pano'da uyarı açmaya devam eder); gerekirse Yönetim'e taşınır.
+- ✅ Pano: ölçüler küçüldü. Takip listesi yalnız deneme sunucusunda (GET /api/demo) ilk açılışta 8 örnek kişiyle dolar
+  (`ornekTakip`: her gruptan bir kişi + iki boşta); etkinlik başına bir kez, boşaltılırsa yeniden dolmaz.
+- ✅ Rapor rolden bağımsız. Katılımcılar CSV'sinde "Rol" sütunu kayıt bilgisi olarak duruyor, "Karşı rolden kişi"
+  çıktı. Rapor dışında rol dili hâlâ var: Pano "Büyük görünüm" alt şeridinde "Yatırımcıya ulaşan girişimci",
+  kişi satırında "N girişimci / N yatırımcı" sayacı, Kart Ver'de "Meslek" sütunu.
+
+**Doğrulama (2. tur):** 363/363 test (rapor testleri yeni hesaplara göre yeniden yazıldı), build temiz. Vite 8.4.3 ayrı
+bir sunucuda (5183) açıldı; Pano, Kart Ver, Grafik, Rapor, Yönetim, Sunum × 390 / 768 / 1280 / 1440 taraması temiz
+(taşma ve konsol hatası yok). Rapor ve kişiye özel sayfalarda rol kelimesi kalmadığı tarayıcıda tarandı. Seçici
+süzgeçleri 320 / 360 / 390 / 430 px'de ölçüldü.
+
+**Doğrulama (tur sonu):** 364/364 test, build temiz. Tarama: Pano, Kart Ver, Grafik, Rapor, Yönetim, Sunum, bildirim
+paneli × 390 / 768 / 1280 ve görevli rolü — konsol hatası, 4xx/5xx yanıt ve yatay taşma yok. Klavye akışı (Kart Ver:
+ekle → ara → kart ver → geri al), eşik ayarının iki yerde eşlenmesi ve seçicinin arama / süzgeç / yenile / ⋯ menüsü
+betikle denendi. Yazdırma görünümü (Rapor) baskı stiliyle bakıldı. Tasarımı olmayan ekranlar (Yönetim, giriş, Sunum)
+yalnız yeni temaya uyduruldu. Tur sonunda her pano tasarımla 1440 genişlikte yan yana karşılaştırıldı; admin rolüyle
+Yönetim (organizasyonlar, kart envanteri) ve telefonda giriş ekranı da görüldü; telefonda / tablette her sayfanın sonu
+alt sekme çubuğunun üstünde kalıyor.
+
+**Not (bu turdan önce de böyleydi):** deneme sunucusu (`mock.js`) durumda `kalibrasyon` alanını hiç göndermediği için
+Grafik'teki "Kart kalibrasyonu" kutusu orada hep "Kalibrasyon bilgisi okunuyor…" der. Gerçek API `null` gönderir (kutu
+çizilmez), pano.py dolu gönderir.
 
 ---
 

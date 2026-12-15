@@ -2,16 +2,22 @@
    üst şerit · gövde (3 sütun) · alt şerit. */
 
 .pano {
-  min-height: 100vh;
+  max-width: 1280px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--aralik-4);
-  padding: var(--aralik-4);
+  gap: 28px; /* Pano sık: yazılar ve boşluklar küçültüldü (Şevval, 14.12.2026: "her şey çok büyük") */
+  padding: 16px 32px 96px;
   transition: opacity var(--gecis);
 }
-.pano--bos { align-items: center; justify-content: center; }
-/* Bağlantı kopunca içerik solar ama SİLİNMEZ; bantlar net kalır (brief §11) */
-.pano--soluk > *:not(.hata-bantlari) { opacity: 0.5; transition: opacity var(--gecis); }
+/* Büyük görünüm (bütün salon): bölgeler sık */
+.pano--gruplar { gap: var(--aralik-4); }
+.pano--bos { min-height: 60vh; align-items: center; justify-content: center; }
+/* Bağlantı kopunca içerik solar ama SİLİNMEZ; bantlar ve ayrıntı paneli net kalır (brief §11) */
+.pano--soluk > *:not(.hata-bantlari):not(.detay) { opacity: 0.5; transition: opacity var(--gecis); }
+
+.pano-gruplar-bas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aralik-3) var(--aralik-4); }
+.pano-gruplar-bas h2 { margin: 0; font-size: 18px; letter-spacing: -0.015em; }
 
 .bilgi { color: var(--metin-2); }
 
@@ -110,14 +116,14 @@
 
 /* Telefon: boşluklar küçülür, sekmeler dokunmatik boyda */
 @media (max-width: 600px) {
-  .pano { padding: var(--aralik-2); gap: var(--aralik-3); }
+  .pano { padding: 8px 16px 32px; gap: 20px; }
+  .pano--gruplar { gap: var(--aralik-3); }
   .pano-sol, .pano-orta, .pano-sag { padding: var(--aralik-3); }
   .pano-sekme { min-height: 44px; }
 }
 
 /* Orta bölge üst satırı: görünüm seçici (Şimdi / Gün boyu) + Büyük görünüm */
 .pano-ag-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--aralik-3); flex-wrap: wrap; margin-bottom: var(--aralik-3); }
-.pano-buyut { min-height: 36px; font-size: var(--punto-kucuk); font-weight: 700; }
 .pano-buyut[aria-pressed='true'] { background: var(--vurgu-zemin); }
 
 /* Büyük görünüm: yalnız orta bölge, tam genişlik (kişiler ve bildirimler katlanır) */

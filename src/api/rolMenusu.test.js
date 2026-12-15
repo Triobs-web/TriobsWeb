@@ -6,7 +6,7 @@ import { sekmeler, izinliRota, kayitliEtkinlikGecerli, secilebilirEtkinlikler, k
 const DORT = [
   { rota: 'pano', yol: '#/', etiket: 'Pano' },
   { rota: 'kart-ver', yol: '#/kart-ver', etiket: 'Kart Ver' },
-  { rota: 'kurulum', yol: '#/kurulum', etiket: 'Kurulum' },
+  { rota: 'kurulum', yol: '#/kurulum', etiket: 'Grafik' },
   { rota: 'rapor', yol: '#/rapor', etiket: 'Rapor' },
 ]
 

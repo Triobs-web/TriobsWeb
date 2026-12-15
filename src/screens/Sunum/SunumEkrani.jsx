@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { usePano } from '../../api/usePano.js'
 import { ozetKutulari, veriCanli, beklemeMetni } from '../../api/durum.js'
 import { isimsizMi, sunumAdresi, SUNUMDAN_CIKIS } from '../../api/useRota.js'
+import { useOturum } from '../Giris/OturumKapisi.jsx'
 import CanliGruplar from '../../components/CanliGruplar.jsx'
 import HataBantlari from '../../components/HataBantlari.jsx'
 import '../../components/TemaSecici.css'
@@ -12,6 +13,8 @@ import './SunumEkrani.css'
 
 export default function SunumEkrani() {
   const { durum, baglandi, hata } = usePano()
+  // Başlık Pano'daki etkinlik kartıyla aynı addan: API modunda seçili etkinlik, değilse canlı verideki ad.
+  const etkinlikAdi = useOturum()?.etkinlik?.ad
   const [isimsiz, setIsimsiz] = useState(() => isimsizMi(window.location.search))
 
   // Seçim adreste durur: salon ekranı yenilense de aynı görünüm gelir.
@@ -49,7 +52,7 @@ export default function SunumEkrani() {
       {araclar}
       <header className="sunum-ust">
         <div>
-          <h1 className="sunum-ad">{durum.event.name}</h1>
+          <h1 className="sunum-ad">{etkinlikAdi || durum.event.name}</h1>
           {durum.event.sub && <p className="sunum-alt">{durum.event.sub}</p>}
         </div>
         <time className="sunum-saat sayi">{durum.clock.slice(0, 5)}</time>

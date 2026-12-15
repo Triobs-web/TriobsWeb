@@ -1,8 +1,8 @@
-// Rapor: kişi/çift toplamları, girişimci → yatırımcı, en uzunlar, ayrılanlar, saat.
+// Rapor: kişi/çift toplamları, kim kimle (rolden bağımsız), en uzunlar, ayrılanlar, saat.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { raporHesapla, kisiOturumlari, oturumSuresiSn, oturumBitisSn, etkinlikSaati, raporAdi, kisaAd, kisiDurumYazisi, cizelgeAraligi, cizelgeYuzde, yatirimciMatrisi, kisiRaporu, ilgiEslesir,
-  gunIciYogunluk, gucluEslesmeler, onerilenTanistirmalar, takipListesi, aralikYogunlugu, gunBasiSn, yogunlukSaatleri } from './rapor.js'
+import { raporHesapla, kisiOturumlari, oturumSuresiSn, oturumBitisSn, etkinlikSaati, raporAdi, kisaAd, kisiDurumYazisi, cizelgeAraligi, cizelgeYuzde, kisiMatrisi, kisiRaporu, ortakAlanVar,
+  raporKisileri, gunIciYogunluk, gucluEslesmeler, aralikYogunlugu, gunBasiSn, yogunlukSaatleri } from './rapor.js'
 
 const K = [
   { kisiId: 'k1', ad: 'Ayşe Demir', rol: 'investor', kurum: 'Atlas', atananKart: '10', ayrildi: false },
@@ -40,7 +40,7 @@ test('raporHesapla / kisiOturumlari API modunda liveEnd ile sayar (Pano edges.mi
   const r = raporHesapla(K, O_API, SIMDI)
   const eski = raporHesapla(K, O, SIMDI)
   assert.equal(r.ozet.suren, 1, 'liveEnd olsa da görüşme sürüyor sayılır')
-  assert.equal(r.ozet.karmaSn, eski.ozet.karmaSn - 42.8)
+  assert.equal(r.ozet.toplamSn, eski.ozet.toplamSn - 42.8)
   const k1 = kisiOturumlari('k1', O_API, K, SIMDI).find((o) => o.suruyor)
   assert.equal(k1.sureSn, 557.2)
   assert.equal(k1.suruyor, true)
@@ -50,12 +50,14 @@ test('raporHesapla / kisiOturumlari API modunda liveEnd ile sayar (Pano edges.mi
   assert.ok(Math.abs(cift.toplamSn / 60 - panoMin) < 1e-9)
 })
 
-test('raporHesapla: özet; ayrılan kişi raporda; hiç görüşmeyen de listede', () => {
+test('raporHesapla: özet rolden bağımsız; ayrılan kişi raporda; hiç görüşmeyen de listede', () => {
   const r = raporHesapla(K, O, SIMDI)
-  assert.deepEqual(r.ozet, { gorusme: 5, suren: 1, karmaSn: 1000, ulasan: 2, girisimci: 3, yatirimci: 1, misafir: 1, kisi: 5, ayrilan: 1, ortalamaSn: 218 })
+  // toplamSn: bütün görüşmelerin toplamı (300+100+600+60+30); gelen: kart almış ya da ayrılmış (k5 gelmedi);
+  // görüşen: en az bir görüşmesi olan.
+  assert.deepEqual(r.ozet, { gorusme: 5, suren: 1, toplamSn: 1090, gelen: 4, gorusen: 4, kisi: 5, ayrilan: 1, ortalamaSn: 218 })
   const cem = r.kisiSatirlari.find((x) => x.kisi.kisiId === 'k2')
   assert.equal(cem.toplamSn, 400, 'ayrılan kişinin süresi silinmez')
-  assert.equal(cem.gorusmeSayisi, 2); assert.equal(cem.kisiSayisi, 1); assert.equal(cem.karsiRolSayisi, 1)
+  assert.equal(cem.gorusmeSayisi, 2); assert.equal(cem.kisiSayisi, 1)
   const ayse = r.kisiSatirlari[0]
   assert.equal(ayse.kisi.kisiId, 'k1', 'en uzun toplam üstte'); assert.equal(ayse.toplamSn, 1000)
   assert.equal(r.kisiSatirlari.find((x) => x.kisi.kisiId === 'k5').toplamSn, 0)
@@ -63,15 +65,16 @@ test('raporHesapla: özet; ayrılan kişi raporda; hiç görüşmeyen de listede
   assert.ok(r.ciftler.some((c) => c.a.ad === 'Kart 14 (kayıtsız)' || c.b.ad === 'Kart 14 (kayıtsız)'), 'kayıtsız kartın görüşmesi çiftlerde kalır')
 })
 
-test('raporHesapla: çift toplamları yönden bağımsız; girişimci → yatırımcı; en uzunlar', () => {
+test('raporHesapla: çift toplamları yönden bağımsız; herkesin görüştükleri (rol ayrımı yok); en uzunlar', () => {
   const r = raporHesapla(K, O, SIMDI)
   const ac = r.ciftler.find((c) => [c.a.kisiId, c.b.kisiId].sort().join() === 'k1,k2')
   assert.equal(ac.toplamSn, 400); assert.equal(ac.adet, 2)
   assert.equal(r.ciftler[0].toplamSn, 600)
-  const g = Object.fromEntries(r.girisimciler.map((x) => [x.kisi.kisiId, x]))
-  assert.deepEqual(g.k3.yatirimcilar.map((y) => [y.kisi.kisiId, y.toplamSn]), [['k1', 600]])
-  assert.equal(g.k5.yatirimcilar.length, 0, 'hiç ulaşamayan')
-  assert.equal(r.girisimciler.at(-1).kisi.kisiId, 'k5', 'ulaşamayan en altta')
+  const esler = (id) => r.kisiSatirlari.find((x) => x.kisi.kisiId === id).esler.map((e) => [e.kisi.kisiId, e.toplamSn])
+  assert.deepEqual(esler('k1'), [['k3', 600], ['k2', 400]])
+  assert.deepEqual(esler('k3'), [['k1', 600], ['k4', 60]], 'misafirle görüşme de sayılır')
+  assert.deepEqual(esler('k4'), [['k3', 60], ['kart:14', 30]], 'kayıtsız kart da görüştükleri arasında')
+  assert.deepEqual(esler('k5'), [])
   assert.deepEqual(r.enUzun.map((x) => x.sureSn), [600, 300, 100, 60, 30])
   assert.equal(r.enUzun[0].suruyor, true)
 })
@@ -107,66 +110,64 @@ test('cizelgeAraligi / cizelgeYuzde: ilk görüşme → şimdi; boşta en az 1 d
   assert.deepEqual(cizelgeAraligi([], 10), { bas: 0, son: 60 })
 })
 
-test('yatirimciMatrisi: satır yatırımcı, sütun girişimci, hücre birlikte geçen sn; görüşmeyen de listede', () => {
+test('kisiMatrisi: kişi × kişi, iki yönde aynı; yalnız kayıtlı biriyle görüşmüş kayıtlılar, toplam süreye göre', () => {
   const kisiler = [...K, { kisiId: 'k6', ad: 'Fuat Ak', rol: 'investor', kurum: 'Fon', atananKart: '15', ayrildi: false }]
-  const m = yatirimciMatrisi(raporHesapla(kisiler, O, SIMDI), kisiler)
-  assert.deepEqual(m.satirlar.map((k) => k.kisiId), ['k1', 'k6'], 'en çok görüşen yatırımcı üstte; hiç görüşmeyen de var')
-  assert.deepEqual(m.sutunlar.map((k) => k.kisiId), ['k3', 'k2', 'k5'], 'girişimciler rapordaki sırayla')
+  const m = kisiMatrisi(raporHesapla(kisiler, O, SIMDI))
+  assert.deepEqual(m.kisiler.map((k) => k.kisiId), ['k1', 'k3', 'k2', 'k4'], 'k5 ve k6 kimseyle görüşmedi: matriste yok')
   assert.equal(m.hucre.get('k1|k2'), 400)
-  assert.equal(m.hucre.get('k1|k3'), 600)
-  assert.equal(m.hucre.get('k6|k3'), undefined)
+  assert.equal(m.hucre.get('k2|k1'), 400)
+  assert.equal(m.hucre.get('k3|k4'), 60, 'misafirle görüşme de hücrede')
+  assert.equal(m.hucre.get('k4|kart:14'), undefined, 'kayıtsız kart matriste yok')
   assert.equal(m.enCok, 600)
 })
 
-test('kisiRaporu: karşı rol süreye göre, ilk saat, anlaşma; aynı rol ayrı; gelip görüşülmeyenler "kaçırdıkların"', () => {
+test('kisiRaporu: görüştüğü herkes süreye göre (rol ayrımı yok), ilk saat, anlaşma', () => {
   const kisiler = [...K, { kisiId: 'k7', ad: 'Gül Ay', rol: 'founder', kurum: 'Mavi', atananKart: '20', ayrildi: false }]
   const alerts = [{ kind: 'deal', kisiler: ['k3', 'k1'] }, { kind: 'repeat', kisiler: ['k2', 'k1'] }]
   const r = kisiRaporu('k1', kisiler, O, SIMDI, { saat: '10:00:00', elapsed: SIMDI, alerts })
 
   assert.equal(r.kisi.kisiId, 'k1')
-  assert.deepEqual(r.karsi.map((x) => [x.kisi.kisiId, x.toplamSn, x.adet, x.ilkSaat, x.anlasma]),
+  assert.deepEqual(r.tanistiklari.map((x) => [x.kisi.kisiId, x.toplamSn, x.adet, x.ilkSaat, x.anlasma]),
     [['k3', 600, 1, '09:50', true], ['k2', 400, 2, '09:35', false]])
-  assert.deepEqual(r.diger, [])
-  assert.deepEqual(r.kacirilan.map((k) => k.kisiId), ['k7'], 'k5 hiç kart almadı (gelmedi): kaçırılan sayılmaz')
-  assert.deepEqual(r.ozet, { karsiSayisi: 2, karsiSn: 1000, toplamSn: 1000, anlasma: 1 })
+  assert.deepEqual(r.kacirilan, [], 'sektör / ilgi alanı girilmemiş: kaçırılan önerilmez')
+  assert.deepEqual(r.ozet, { kisiSayisi: 2, toplamSn: 1000, anlasma: 1 })
 })
 
-test('kisiRaporu girişimci için: karşı rol yatırımcılar, misafir "diğer"', () => {
+test('kisiRaporu: misafirle görüşme de aynı listede', () => {
   const r = kisiRaporu('k3', K, O, SIMDI, { saat: '10:00:00', elapsed: SIMDI, alerts: [] })
-  assert.deepEqual(r.karsi.map((x) => x.kisi.kisiId), ['k1'])
-  assert.deepEqual(r.diger.map((x) => [x.kisi.kisiId, x.toplamSn]), [['k4', 60]])
+  assert.deepEqual(r.tanistiklari.map((x) => [x.kisi.kisiId, x.toplamSn]), [['k1', 600], ['k4', 60]])
 })
 
 test('kisiRaporu: kayıtsız kart ("kart:N") katılımcıya gösterilmez', () => {
   const r = kisiRaporu('k4', K, O, SIMDI, {})
-  assert.deepEqual(r.diger.map((x) => x.kisi.kisiId), ['k3'])
+  assert.deepEqual(r.tanistiklari.map((x) => x.kisi.kisiId), ['k3'])
 })
 
-test('ilgiEslesir: yatırımcının ilgi alanları (virgüllü) girişimin sektörünü içeriyor mu; büyük-küçük ve Türkçe harf farkı yok', () => {
-  assert.equal(ilgiEslesir('Sağlık, Enerji', 'sağlık'), true)
-  assert.equal(ilgiEslesir('SAĞLIK;Enerji', 'Enerji'), true)
-  assert.equal(ilgiEslesir('Fintek', 'Sağlık'), false)
-  assert.equal(ilgiEslesir('', 'Sağlık'), false)
-  assert.equal(ilgiEslesir('Sağlık', ''), false)
+test('ortakAlanVar: iki listede (virgül / noktalı virgül) ortak alan; büyük-küçük ve Türkçe harf farkı yok', () => {
+  assert.equal(ortakAlanVar('Sağlık, Enerji', 'sağlık'), true)
+  assert.equal(ortakAlanVar('SAĞLIK;Enerji', 'Enerji'), true)
+  assert.equal(ortakAlanVar('Sağlık, Enerji', 'Tarım; enerji'), true)
+  assert.equal(ortakAlanVar('Fintek', 'Sağlık'), false)
+  assert.equal(ortakAlanVar('', 'Sağlık'), false)
+  assert.equal(ortakAlanVar('Sağlık', undefined), false)
 })
 
-test('kisiRaporu kaçırılanlar: yatırımcının ilgi alanındaki girişimler önde ve işaretli', () => {
+test('kisiRaporu kaçırılanlar: gelmiş, hiç yan yana gelinmemiş ve alanı örtüşen herkes (rolü ne olursa olsun)', () => {
   const kisiler = [
     { ...K[0], sektor: 'Sağlık, Enerji' },
-    ...K.slice(1),
+    { ...K[1], sektor: 'Enerji' }, // görüştü: kaçırılan değil
+    ...K.slice(2, 4),
+    { ...K[4], sektor: 'Sağlık' }, // kart almadı (gelmedi): kaçırılan değil
     { kisiId: 'k7', ad: 'Gül Ay', rol: 'founder', kurum: 'Ağaç', sektor: 'Tarım', atananKart: '20', ayrildi: false },
     { kisiId: 'k8', ad: 'Ali Su', rol: 'founder', kurum: 'Zirve', sektor: 'Sağlık', atananKart: '21', ayrildi: false },
+    { kisiId: 'k9', ad: 'Can Er', rol: 'investor', kurum: 'Fon', sektor: 'Enerji', atananKart: '22', ayrildi: false },
   ]
   const r = kisiRaporu('k1', kisiler, O, SIMDI, {})
-  assert.deepEqual(r.kacirilan.map((k) => k.kisiId), ['k8', 'k7'], 'ad sırası Ağaç < Zirve olsa da ilgi alanındaki önde')
-  assert.deepEqual([...r.ilgiAlaninda], ['k8'])
+  assert.deepEqual(r.kacirilan.map((k) => k.kisiId), ['k9', 'k8'], 'ad sırasıyla; Tarım (k7) örtüşmüyor')
 })
 
-test('raporHesapla yatırımcılar: görüştüğü girişimciler süreye göre; hiç görüşmeyen en altta', () => {
-  const kisiler = [...K, { kisiId: 'k6', ad: 'Fuat Ak', rol: 'investor', kurum: 'Fon', atananKart: '15', ayrildi: false }]
-  const r = raporHesapla(kisiler, O, SIMDI)
-  assert.deepEqual(r.yatirimcilar.map((y) => [y.kisi.kisiId, y.girisimciler.map((g) => [g.kisi.kisiId, g.toplamSn]), y.girisimciSn]),
-    [['k1', [['k3', 600], ['k2', 400]], 1000], ['k6', [], 0]])
+test('raporKisileri: etkinliğe gelmiş (kart almış ya da ayrılmış) kişiler, ad sırasıyla', () => {
+  assert.deepEqual(raporKisileri(K).map((k) => k.kisiId), ['k1', 'k4', 'k2', 'k3'], 'k5 kart almadı')
 })
 
 test('gunIciYogunluk: dilim başına süren görüşme sayısı; en yoğun dilim; boşta boş', () => {
@@ -192,35 +193,12 @@ test('gunIciYogunluk: dilimler saatin katlarına hizalanır; uzun etkinlikte dil
   assert.equal(gunIciYogunluk([{ a: 'k1', b: 'k2', start: 0, end: 8 * 3600 }], 8 * 3600).dilimSn, 1800)
 })
 
-test('gucluEslesmeler: yalnız yatırımcı–girişimci çiftleri, toplam süreye göre; anlaşma işareti', () => {
+test('gucluEslesmeler: kayıtlı her çift (rol ayrımı yok), toplam süreye göre; kayıtsız kart yok; anlaşma işareti', () => {
   const r = raporHesapla(K, O, SIMDI)
   const e = gucluEslesmeler(r, [{ kind: 'deal', kisiler: ['k3', 'k1'] }])
-  assert.deepEqual(e.map((x) => [x.yatirimci.kisiId, x.girisimci.kisiId, x.toplamSn, x.adet, x.anlasma]),
-    [['k1', 'k3', 600, 1, true], ['k1', 'k2', 400, 2, false]])
+  assert.deepEqual(e.map((x) => [x.a.kisiId, x.b.kisiId, x.toplamSn, x.adet, x.anlasma]),
+    [['k1', 'k3', 600, 1, true], ['k1', 'k2', 400, 2, false], ['k3', 'k4', 60, 1, false]])
   assert.equal(gucluEslesmeler(r, [], 1).length, 1)
-})
-
-test('onerilenTanistirmalar: ilgi alanı tutan ama hiç yan yana gelmemiş, ikisi de gelmiş çiftler', () => {
-  const kisiler = [
-    { ...K[0], sektor: 'Sağlık, Enerji', yildiz: 3 },
-    { ...K[1], sektor: 'Enerji' }, // görüştü
-    { ...K[2], sektor: 'Sağlık' }, // görüştü
-    K[3],
-    { ...K[4], sektor: 'Sağlık' }, // kart almadı: gelmedi
-    { kisiId: 'k8', ad: 'Ali Su', rol: 'founder', kurum: 'Zirve', sektor: 'Sağlık', atananKart: '21', ayrildi: false },
-    { kisiId: 'k9', ad: 'Can Er', rol: 'founder', kurum: 'Bulut', sektor: 'Fintek', atananKart: '22', ayrildi: false },
-  ]
-  assert.deepEqual(onerilenTanistirmalar(kisiler, O).map((x) => [x.yatirimci.kisiId, x.girisimci.kisiId, x.sektor]),
-    [['k1', 'k8', 'Sağlık']])
-})
-
-test('takipListesi: gelmiş ama karşı rolle hiç görüşmemiş girişimci ve yatırımcılar', () => {
-  const kisiler = [...K,
-    { kisiId: 'k6', ad: 'Fuat Ak', rol: 'investor', kurum: 'Fon', atananKart: '15', ayrildi: false },
-    { kisiId: 'k7', ad: 'Gül Ay', rol: 'founder', kurum: 'Mavi', atananKart: '20', ayrildi: false }]
-  const t = takipListesi(raporHesapla(kisiler, O, SIMDI))
-  assert.deepEqual(t.girisimciler.map((k) => k.kisiId), ['k7'], 'k5 kart almadı (gelmedi): listede yok')
-  assert.deepEqual(t.yatirimcilar.map((k) => k.kisiId), ['k6'])
 })
 
 test('gunIciYogunluk: tam şimdi başlayan (sıfır süreli) görüşme de sayılır', () => {

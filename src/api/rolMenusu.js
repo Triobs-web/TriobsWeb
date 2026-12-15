@@ -5,7 +5,7 @@
 const DORT_SEKME = [
   { rota: 'pano', yol: '#/', etiket: 'Pano' },
   { rota: 'kart-ver', yol: '#/kart-ver', etiket: 'Kart Ver' },
-  { rota: 'kurulum', yol: '#/kurulum', etiket: 'Kurulum' },
+  { rota: 'kurulum', yol: '#/kurulum', etiket: 'Grafik' }, // sinyal grafiği + eşik/kalibrasyon (eski adı Kurulum)
   { rota: 'rapor', yol: '#/rapor', etiket: 'Rapor' },
 ]
 const YONETIM_SEKMESI = { rota: 'yonetim', yol: '#/yonetim', etiket: 'Yönetim' }

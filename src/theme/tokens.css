@@ -1,83 +1,107 @@
 /* ============================================================
-   PUS MAVİSİ — mobil uygulamayla aynı görsel dil (22.11.2026; kaynak: saasBridgeMobil
-   docs/tasarim/PUS.md ve lib/tema/). Tek tema vardır ve açıktır: yukarıdan aşağı puslu mavi
-   zemin, beyaz yarı saydam cam kartlar, lacivert yazı, koyu lacivert birincil öğeler.
+   TRIOBS — tasarım tuvalindeki yeni görsel dil (14.12.2026; kaynak: claude.ai tasarım tuvali
+   "Pano / Kart Ver / Grafik / Rapor / Etkinlik seçimi" panoları). Tek tema vardır ve açıktır:
+   yukarıdan aşağı puslu mavi zemin, opak açık kartlar (cam ve bulanıklık yok), lacivert yazı,
+   koyu lacivert birincil öğeler, eşit genişlikli (mono) yazı.
+   Token ADLARI eski Pus Mavisi temasıyla aynıdır (ekranlar değişmeden yeni değerleri alır);
+   eski cam token'ları artık opak karşılıklarını taşır.
    Kurallar:
    - Açık zeminde beyaz yazı okunmaz: yazılar laciverttir; beyaz yazı yalnız lacivert ya da
      renkli dolgunun üstündedir (--metin-ters).
-   - Yeşil: "şu an birlikte" ve olumlu bildirim (mobille aynı; --birlikte, --olumlu).
-   - Turuncu (--sicak) tek sıcak vurgudur: seçili sekme, gösterge, grafik çubuğu. Başka anlamda kullanılmaz.
-   - Büyük harfli, aralıklı üst etiket kullanılmaz: bölüm başlıkları cümle düzeninde 18 px'tir.
+   - Yeşil: "şu an birlikte" ve olumlu durum (--birlikte, --olumlu). Tasarım "Canlı" ve
+     "Alıcı bağlı" rozetlerinde de yeşil kullanır: bunlar --olumlu ile çizilir.
+   - Seçili sekme ve birincil düğme koyu laciverttir (--vurgu); --sicak artık turuncu değil, çubuk ve
+     göstergelerin mavi vurgusudur (tasarımın odak/bağlantı mavisi).
    - Kişi renkleri kimliği tek başına taşımaz; yanında ad + rol şekli olur.
-   - Kişi paleti bu zeminde yeniden adımlandı (her renk zemin ve kartta ≥3:1, tüm çiftler
-     OKLab ΔE ≥15, yeşile ≥15); #199e70 yine petrole eşlenir.
    - Tüm değerler kontrast testiyle denetlenir: kontrast.test.js
    ============================================================ */
 
 :root {
   color-scheme: light;
 
-  /* --- Zemin: yukarıdan aşağı --zemin-ust → --zemin (body::before; ışık lekesi, parlama yok) --- */
-  --zemin: #c6d7ea;        /* geçişin altı ve düz zemin */
-  --zemin-ust: #b4c7db;    /* geçişin üstü */
+  /* --- Zemin: yukarıdan aşağı --zemin-ust → --zemin-orta → --zemin (body::before) --- */
+  --zemin: #ccd7e5;        /* geçişin altı ve düz zemin */
+  --zemin-orta: #c9d4e3;   /* geçişin ortası (%55) */
+  --zemin-ust: #bac8da;    /* geçişin üstü (en koyu yer; kontrast burada ölçülür) */
 
   /* --- Yüzeyler --- */
-  --yuzey: #f2f6fa;        /* kartın opak karşılığı: girdi, açılır liste, pencere */
-  --yuzey-2: #d5e1ec;      /* girinti, ikincil dolgu */
-  --cizgi: rgba(20, 50, 77, 0.12);         /* ince ayırıcı: cam kartın içinde de görünsün diye saydam lacivert */
-  --cizgi-koyu: rgba(20, 50, 77, 0.28);    /* belirgin kenarlık (girdi, açılır liste) */
-  --cam: rgba(255, 255, 255, 0.35);        /* cam kart dolgusu */
-  --cam-kenar: rgba(255, 255, 255, 0.6);   /* cam kartın kenarı */
-  --cam-parlak: rgba(255, 255, 255, 0.7);  /* vurgulu (daha beyaz) cam */
-  --ic-ayrac: rgba(20, 50, 77, 0.12);      /* cam kart içindeki satır ayracı */
-  --secili: rgba(255, 255, 255, 0.95);     /* seçili çip / sekme: beyaz dolgu, üstünde --vurgu */
-  --menu-cam: rgba(20, 50, 77, 0.95);      /* yüzen menünün koyu lacivert dolgusu */
-  --menu-uzerinde: rgba(255, 255, 255, 0.14); /* menüde üzerine gelinen sekme */
-  --halka-zemin: rgba(255, 255, 255, 0.5); /* açık etiket dolgusu (kart etiketi) */
-  --girinti: rgba(20, 50, 77, 0.07);       /* cam üstünde ikincil dolgu (bilgi kutusu, boş durum) */
-  --sayfa-cam: rgba(234, 241, 247, 0.92);  /* yan panel ve pencere: bulanık, az saydam (yazı rahat okunsun) */
-  --cam-yapiskan: rgba(214, 226, 239, 0.82); /* kayan içeriğin üstünde duran yapışkan çubuk (bulanık) */
-  --cam-opak: #dae5f1;     /* camın opak karşılığı: yapışkan tablo hücreleri */
+  --yuzey: #f5f7fa;        /* kart, açılır liste, pencere */
+  --yuzey-2: #e6ebf2;      /* ikincil düğme, bölmeli seçicinin kanalı */
+  --cizgi: #dce3ec;        /* satır ayracı, ince çizgi */
+  --cizgi-koyu: #7c8aa0;   /* girdi kenarı (≥3:1), belirgin kenarlık */
+  --cizgi-acik: #d5dde7;   /* alt menünün üst çizgisi, sakin kenarlık */
+  --cam: #f5f7fa;          /* eski "cam kart" = opak kart */
+  --cam-kenar: transparent; /* kartın kenarı yok (dolguyla ayrılır) */
+  --cam-parlak: #fbfcfe;   /* kartın üzerine gelinmiş / vurgulu hâli */
+  --ic-ayrac: #dce3ec;     /* kart içindeki satır ayracı */
+  --secili: #f5f7fa;       /* bölmeli seçicide seçili parça (gölgeli) */
+  --menu-cam: #f5f7fa;     /* alt menünün dolgusu */
+  --menu-uzerinde: rgba(20, 32, 51, 0.07); /* hayalet düğme / menü öğesi üzerinde */
+  --halka-zemin: #e6ebf2;  /* açık etiket dolgusu (kart etiketi) */
+  --girinti: #edf1f6;      /* kart üstünde ikincil dolgu (girdi, bilgi kutusu, boş durum) */
+  --sayfa-cam: #f5f7fa;    /* yan panel ve pencere */
+  --cam-yapiskan: rgba(245, 247, 250, 0.94); /* kayan içeriğin üstünde duran yapışkan çubuk */
+  --cam-opak: #f5f7fa;     /* yapışkan tablo hücreleri (kartla aynı) */
+  --seg-zemin: #d3dce8;    /* zemindeki bölmeli seçicinin kanalı (Kart Ver süzgeci, etkinlik süzgeci) */
+  --iskelet: #e9eef4;      /* yüklenirken iskelet blokları */
+  --tablo-baslik: #e7ecf2; /* tablo başlık satırı */
+  --satir-uzerinde: #f9fafc; /* tablo satırının üzerine gelinince */
+  --seg-uzerinde: #dee5ee; /* bölmeli seçicide seçili olmayan parçanın üzerine gelinince */
+  --girdi-zemin: #fbfcfe;  /* kenarlıklı form girdisi */
 
   /* --- Metin (lacivert) --- */
-  --metin: #0f2236;        /* ana metin  (≥7:1) */
-  --metin-2: #3a536c;      /* ikincil    (≥4.5:1) */
-  --metin-soluk: #42576d;  /* ipucu */
+  --metin: #142033;        /* ana metin  (≥7:1) */
+  --metin-2: #3b4860;      /* ikincil    (≥4.5:1, zeminin en koyu yerinde de) */
+  --metin-soluk: #475367;  /* ipucu (zeminin en koyu yerinde de ≥4.5:1) */
+  --metin-yer: #5d6a80;    /* girdi yer tutucusu (yalnız açık girdi dolgusunda) */
   --metin-ters: #ffffff;   /* lacivert ya da renkli dolgu üstü metin */
 
-  /* --- Vurgu (koyu lacivert: birincil düğme, menü çerçevesi, seçim) --- */
-  --vurgu: #14324d;
-  --vurgu-basili: #24496b;
-  --vurgu-zemin: #d3dbe2;
+  /* --- Vurgu (koyu lacivert: birincil düğme, seçili sekme, avatar) --- */
+  --vurgu: #1a2b45;
+  --vurgu-basili: #23395a; /* birincil düğmenin üzerine gelinmiş hâli */
+  --vurgu-zemin: #d9e4f2;  /* açık mavi dolgu (grupta rozeti) */
+  --odak: #2c5c9c;         /* odak çerçevesi, bağlantı */
+  --odak-halka: 0 0 0 3px rgba(44, 92, 156, 0.18);
 
-  /* --- Tek sıcak vurgu (turuncu; mobille aynı, 18.11.2026): seçili sekme, göstergenin dolu kısmı, grafik
-         çubukları. Süs için kullanılmaz; üstündeki yazı beyazdır (--metin-ters, 4,7:1). --- */
-  --sicak: #c94a12;
-  --sicak-zemin: rgba(201, 74, 18, 0.2);   /* çubuk ve göstergenin boş kısmının açık tonu */
+  /* --- Mavi vurgu (eski turuncu "sıcak vurgu"nun yeri): göstergenin dolu kısmı, grafik çubukları.
+         Üstündeki yazı beyazdır (--metin-ters, 6,7:1). --- */
+  --sicak: #2c5c9c;
+  --sicak-zemin: rgba(44, 92, 156, 0.18);
 
   /* --- Durumlar: her zaman ikon + yazı ile birlikte kullanılır --- */
-  --birlikte: #0b5e3f;         /* YEŞİL = "şu an birlikte" */
-  --birlikte-zemin: #c8dbd8;
-  --olumlu: #0b5e3f;           /* anlaşma / olumlu bildirim: mobildeki gibi yeşil */
-  --olumlu-zemin: #c8dbd8;
+  --birlikte: #155c39;         /* YEŞİL = "şu an birlikte" */
+  --birlikte-zemin: #d3ebdc;
+  --birlikte-nokta: #23945c;   /* "Canlı" / "Alıcı bağlı" rozetindeki nokta */
+  --birlikte-halka: rgba(35, 148, 92, 0.2);
+  --olumlu: #155c39;           /* olumlu durum / bildirim */
+  --olumlu-zemin: #d3ebdc;
+  --olumlu-uzerinde: rgba(21, 92, 57, 0.12); /* yeşil not içindeki düğmenin üzerine gelince */
   --uyari: #6e4604;            /* amber: yalnız kaldı vb. */
-  --uyari-zemin: #e0ddd8;
-  --ciddi: #a3263d;            /* kart kayboldu, alıcı yok, yıkıcı eylem */
-  --ciddi-zemin: #e7d9e0;
-  --pasif: #4f6276;            /* görünmüyor / boşta */
-  --pasif-zemin: #dbe1e8;
-  --yildiz: #0f2236;           /* yatırımcı yıldızları: mobildeki gibi adın rengiyle (yeşil değil) */
+  --uyari-zemin: #efe3cc;
+  --ciddi: #8e2f1c;            /* kart kayboldu, alıcı yok, yıkıcı eylem */
+  --ciddi-zemin: #f5dcd5;
+  --rozet: #b8432e;            /* okunmamış bildirim sayısı (üstünde beyaz yazı, 5,4:1); hatalı girdinin kenarı */
+  --rozet-halka: rgba(184, 67, 46, 0.2);
+  --pasif: #4a566a;            /* görünmüyor / boşta */
+  --pasif-zemin: #e0e6ee;
+  --grup: #22487a;             /* "Grupta" durum rozeti */
+  --grup-zemin: #d9e4f2;
+  --yildiz: #142033;           /* yatırımcı yıldızları: adın rengiyle (yeşil değil) */
 
-  /* --- Görüşme süresi (salon figürleri): gri → mavi → mor → pembe. Turuncu uygulamanın vurgusu olduğu için
-     10–20 dk mordur (mobille aynı). Her zaman yazılı süre + açıklamayla birlikte. --- */
-  --sure-1: #8496ab;           /* 1–5 dk */
-  --sure-5: #2a84c4;           /* 5–10 dk */
-  --sure-10: #6f4fb8;          /* 10–20 dk */
-  --sure-20: #d23f64;          /* 20 dk+ */
+  /* --- Görüşme süresi: gri → mavi → mor → kırmızı. Her zaman yazılı süre + açıklamayla birlikte.
+         --sure-N: lejant noktası ve figür halkası; -metin/-zemin: süre hapı (Takip listesi). --- */
+  --sure-1: #8693a6;           /* 1–5 dk */
+  --sure-5: #3d6fb6;           /* 5–10 dk */
+  --sure-10: #7556b5;          /* 10–20 dk */
+  --sure-20: #c2503a;          /* 20 dk+ */
+  --sure-1-metin: #3b4860;  --sure-1-zemin: #e0e6ee;
+  --sure-5-metin: #1f4a85;  --sure-5-zemin: #d6e2f3;
+  --sure-10-metin: #4e3584; --sure-10-zemin: #e5ddf3;
+  --sure-20-metin: #8e2f1c; --sure-20-zemin: #f5dcd5;
 
   /* --- Uyarı kuralı (organizatörün kuralı; açılır pencere) --- */
-  --kural: #1b5299;
-  --kural-zemin: #d4dfec;
+  --kural: #2c5c9c;
+  --kural-zemin: #dbe5f2;
 
   /* --- Kişi paleti (sıra sunucu paletiyle eş). Zemin ve kartta her renk ≥3:1; normal görüşte tüm
          çiftler OKLab ΔE ≥15; renk körlüğünde (protan/deutan) sıra komşuları ≥8. kontrast.test.js denetler. --- */
@@ -90,15 +114,15 @@
   --kisi-petrol: #03709e; /* sunucudan #199e70 gelirse buna eşlenir */
   --kisi-gri: #0e1216;
 
-  /* --- Yazı: gövde Inter, başlık ve rakamlar Space Grotesk. İkisi de pakete gömülüdür
-         (@fontsource-variable; main.jsx): etkinlik yerinde internet olmayabilir. --- */
-  --yazi: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --yazi-baslik: "Space Grotesk Variable", "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* --- Yazı: tasarımdaki gibi eşit genişlikli Chivo Mono — yerel paket (@fontsource-variable/chivo-mono, main.jsx'te
+         yüklenir; uzak font yasak: etkinlik yerinde internet olmayabilir). Yüklenemezse sistemin mono yazısı. --- */
+  --yazi: "Chivo Mono Variable", "Chivo Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --yazi-baslik: var(--yazi);
   --punto-kucuk: 13px;
-  --punto: 15px;
-  --punto-orta: 17px;
-  --punto-buyuk: 22px;
-  --punto-dev: 30px;      /* 2–3 metreden okunacak değerler */
+  --punto: 14px;
+  --punto-orta: 16px;
+  --punto-buyuk: 24px;
+  --punto-dev: 32px;      /* sayfa başlığı; 2–3 metreden okunacak değerler */
 
   /* --- Boşluk ve biçim --- */
   --aralik-1: 4px;
@@ -107,19 +131,23 @@
   --aralik-4: 16px;
   --aralik-5: 24px;
   --aralik-6: 32px;
-  --kose-kucuk: 10px;
-  --kose: 16px;           /* girdi, liste satırı */
-  --kose-kart: 22px;      /* cam kart */
-  --kose-buyuk: 26px;     /* büyük kart, form gövdesi */
-  --kose-tam: 999px;      /* düğme, çip, etiket: hap */
-  --golge: 0 1px 3px rgba(20, 50, 77, 0.1), 0 6px 18px rgba(20, 50, 77, 0.1);   /* yumuşak lacivert gölge */
-  --golge-menu: 0 10px 28px rgba(20, 50, 77, 0.2);    /* yüzen menünün gölgesi */
-  --golge-isilti: 0 6px 18px rgba(20, 50, 77, 0.18);  /* birincil düğme ve seçili öğe: yalnız "önemli ya da etkin" olanda */
-  --golge-panel: -8px 0 40px rgba(20, 50, 77, 0.2);
-  --yari-saydam: rgba(255, 255, 255, 0.35);
+  --kose-kucuk: 8px;      /* süre hapı, küçük etiket */
+  --kose: 10px;           /* düğme, liste satırı */
+  --kose-girdi: 12px;     /* girdi, açılır liste */
+  --kose-kart: 20px;      /* kart (telefonda 18) */
+  --kose-buyuk: 20px;     /* büyük kart, form gövdesi */
+  --kose-tam: 999px;      /* çip, durum rozeti, nokta */
+  --golge: none;          /* kartlar gölgesizdir (dolguyla ayrılır) */
+  --golge-menu: 0 1px 2px rgba(20, 32, 51, 0.08), 0 12px 32px -8px rgba(20, 32, 51, 0.28); /* açılır menü, öneri listesi */
+  --golge-isilti: 0 1px 2px rgba(20, 32, 51, 0.1), 0 1px 1px rgba(20, 32, 51, 0.04);       /* seçili bölme */
+  --golge-panel: 0 1px 2px rgba(20, 32, 51, 0.08), 0 16px 40px -12px rgba(20, 32, 51, 0.32);
+  --golge-kart-uzerinde: 0 1px 2px rgba(20, 32, 51, 0.06), 0 12px 32px -16px rgba(20, 32, 51, 0.28); /* tıklanır kartın üzerine gelince */
+  --yari-saydam: rgba(245, 247, 250, 0.6);
+  --perde: rgba(20, 32, 51, 0.32); /* alttan açılan pencerenin arkasındaki örtü */
 
-  /* --- Sakin hareket (brief: zıplama yok, yumuşak geçiş) --- */
-  --gecis: 300ms ease;
+  /* --- Sakin hareket: kısa renk geçişleri; zıplama yok --- */
+  --egri: cubic-bezier(0.2, 0, 0, 1);
+  --gecis: 120ms cubic-bezier(0.2, 0, 0, 1);
   --gecis-yavas: 600ms ease;
 }
 
@@ -139,7 +167,7 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(to bottom, var(--zemin-ust) 5%, var(--zemin) 85%);
+  background: linear-gradient(180deg, var(--zemin-ust) 0%, var(--zemin-orta) 55%, var(--zemin) 100%);
 }
 @media print { body::before { display: none; } }
 
@@ -150,21 +178,35 @@ body {
   color: var(--metin);
   font-family: var(--yazi);
   font-size: var(--punto);
-  line-height: 1.5;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
 
 /* Form öğeleri tarayıcının siyahını değil sayfanın lacivert yazı rengini ve yazı tipini kullanır. */
 button, input, select, textarea { font-family: inherit; color: inherit; }
+input::placeholder, textarea::placeholder { color: var(--metin-yer); }
 
-/* Başlıklar Space Grotesk, hafif sıkı harf aralığı. */
-h1, h2, h3 { font-family: var(--yazi-baslik); letter-spacing: -0.025em; }
+/* Başlıklar: 600 ağırlık, hafif sıkı harf aralığı. */
+h1, h2, h3 { font-family: var(--yazi-baslik); font-weight: 600; letter-spacing: -0.02em; }
 
-/* Rakamlar Space Grotesk ve eşit genişlikli: sayı sütunları titremesin (saat, süre) */
+/* Rakamlar eşit genişlikli: sayı sütunları titremesin (saat, süre) */
 .sayi { font-family: var(--yazi-baslik); font-variant-numeric: tabular-nums; }
+
+a { color: inherit; }
+
+/* Klavye odağı: tasarımın mavi çerçevesi (her etkileşimli öğede aynı). */
+a:focus-visible, button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--odak);
+  outline-offset: 2px;
+}
 
 /* Yalnız ekran okuyucu için metin (görsel olarak gizli). */
 .gorunmez {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Hareket azaltma tercih edilmişse geçiş ve canlandırma yok. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

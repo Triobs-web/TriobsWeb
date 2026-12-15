@@ -150,3 +150,90 @@ test('açık kart eşiği: eski yol 8 sn, API modu (10 sn paket ritmi) 20 sn (sp
   assert.deepEqual(acikKartlar(kartlar, acikEsikSn(true)).map((k) => k.kart), ['1', '2'], '15 açık, 25 değil')
   assert.deepEqual(bostakiKartlar(kartlar, acikEsikSn(true)).map((k) => k.kart), ['1', '2'])
 })
+
+test('masa süzgeci: Tümü / Bekliyor (ayrılan hariç) / Verildi ve sayıları', async () => {
+  const { masaSuz, masaSayilari } = await import('./masaYardim.js')
+  const L = [{ kisiId: 'a', atananKart: '3' }, { kisiId: 'b' }, { kisiId: 'c', ayrildi: true }]
+  assert.deepEqual(masaSuz(L, 'bekliyor').map((k) => k.kisiId), ['b'])
+  assert.deepEqual(masaSuz(L, 'verildi').map((k) => k.kisiId), ['a'])
+  assert.deepEqual(masaSayilari(L), { tumu: 3, bekliyor: 1, verildi: 1 })
+})
+
+test('kişi metası: rol · kurum; ikisi de yoksa açıklama', async () => {
+  const { kisiMetasi } = await import('./masaYardim.js')
+  assert.equal(kisiMetasi({ rol: 'investor', kurum: 'Kovan' }), 'Yatırımcı · Kovan')
+  assert.equal(kisiMetasi({ rol: 'guest', kurum: '' }), 'Misafir')
+  assert.equal(kisiMetasi({}), 'Meslek ve iş girilmemiş')
+})
+
+test('kart durumu: boş, geçersiz, başkasında (onaysız engel), duyulmuyor uyarısı', async () => {
+  const { kartDurumu } = await import('./masaYardim.js')
+  const kartlar = [{ kart: '5', seenAgo: 2 }, { kart: '7', seenAgo: 300 }]
+  const katilimcilar = [{ kisiId: 'x', ad: 'Ayşe', atananKart: '5' }]
+  const ortak = { kartlar, katilimcilar }
+  assert.match(kartDurumu('', ortak).engel, /yazın/)
+  assert.match(kartDurumu('150', ortak).engel, /1–99/)
+  const baskasi = kartDurumu('005', { ...ortak, kisiId: 'y' })
+  assert.equal(baskasi.kart, '5')
+  assert.equal(baskasi.sahip.ad, 'Ayşe')
+  assert.match(baskasi.engel, /Ayşe/)
+  assert.equal(kartDurumu('5', { ...ortak, kisiId: 'y', geriAlindi: true }).engel, null)
+  assert.equal(kartDurumu('5', { ...ortak, kisiId: 'x' }).sahip, null) // kendi kartı
+  assert.equal(kartDurumu('7', ortak).duyulmuyor, true)
+  assert.equal(kartDurumu('9', ortak).duyulmuyor, true) // hiç duyulmamış
+  assert.equal(kartDurumu('5', { ...ortak, kisiId: 'x' }).duyulmuyor, false)
+})
+
+test('masa sırası ada göre (Türkçe alfabe); boş liste yazısı süzgece ve aramaya göre', async () => {
+  const { masaSirala, masaBosMetni } = await import('./masaYardim.js')
+  const adlar = masaSirala([{ ad: 'Zeynep' }, { ad: 'Çağrı' }, { ad: 'Can' }, { ad: 'İrem' }, { ad: 'Ilgaz' }]).map((k) => k.ad)
+  assert.deepEqual(adlar, ['Can', 'Çağrı', 'Ilgaz', 'İrem', 'Zeynep'])
+  assert.equal(masaBosMetni('tumu', ' ali '), '“ali” adında kimse yok.')
+  assert.equal(masaBosMetni('bekliyor', 'ali'), '“ali” bu süzgeçte yok.')
+  assert.equal(masaBosMetni('bekliyor', ''), 'Kart bekleyen kimse kalmadı.')
+  assert.equal(masaBosMetni('verildi', ''), 'Henüz kimseye kart verilmedi.')
+})
+
+test('aynı adlı kişi: büyük-küçük harf ve fazla boşluk önemsiz; boş ad eşleşmez', async () => {
+  const { ayniAdliKisi, BOS_KISI_FORMU, formGecerli } = await import('./masaYardim.js')
+  const L = [{ kisiId: 'a', ad: 'Ayşe  Demir' }, { kisiId: 'b', ad: 'İrem Kaya' }]
+  assert.equal(ayniAdliKisi(L, ' ayşe demir ')?.kisiId, 'a')
+  assert.equal(ayniAdliKisi(L, 'irem kaya')?.kisiId, 'b')
+  assert.equal(ayniAdliKisi(L, 'Ayşe'), null)
+  assert.equal(ayniAdliKisi(L, '  '), null)
+  assert.equal(BOS_KISI_FORMU.rol, 'guest')
+  assert.equal(formGecerli({ ...BOS_KISI_FORMU, ad: 'Yeni' }), true)
+})
+
+test('kart satırı: boş (isteğe bağlı / zorunlu), geçersiz, kendi kartı, başkasında, duyulmuyor, tamam', async () => {
+  const { kartDurumu, kartSatiri } = await import('./masaYardim.js')
+  const kartlar = [{ kart: '5', seenAgo: 2 }, { kart: '6', seenAgo: 1 }, { kart: '7', seenAgo: 300 }]
+  const katilimcilar = [{ kisiId: 'x', ad: 'Ayşe', atananKart: '5' }, { kisiId: 'y', ad: 'Cem', atananKart: '6' }]
+  const ortak = { kartlar, katilimcilar }
+  const cem = katilimcilar[1]
+  const satir = (g, ek = {}, se = {}) => kartSatiri(g, kartDurumu(g, { ...ortak, ...ek }), se)
+
+  assert.deepEqual(satir('', {}, { istegeBagli: true }), { tur: 'bilgi', metin: 'Boş bırakırsanız kişi “kart bekliyor” olarak eklenir.', engel: null })
+  assert.equal(satir('').tur, 'bilgi')
+  assert.match(satir('').engel, /yazın/)
+  assert.equal(satir('150').tur, 'hata')
+  assert.match(satir('150').engel, /1–99/)
+  assert.match(satir('6', { kisiId: 'y' }, { kisi: cem }).engel, /zaten bu kişide/)
+  const baskasi = satir('5', { kisiId: 'y' }, { kisi: cem })
+  assert.equal(baskasi.tur, 'uyari')
+  assert.match(baskasi.engel, /Ayşe/)
+  const onayli = satir('5', { kisiId: 'y', geriAlindi: true }, { kisi: cem })
+  assert.equal(onayli.engel, null)
+  assert.match(onayli.metin, /Ayşe adına olan atama kapanır/)
+  assert.deepEqual(satir('7', { kisiId: 'y' }, { kisi: cem }).tur, 'uyari')
+  assert.equal(satir('7', { kisiId: 'y' }, { kisi: cem }).engel, null)
+  assert.deepEqual(satir('9', {}, { istegeBagli: true }).tur, 'uyari') // hiç duyulmamış
+  const bos = { kartlar: [...kartlar, { kart: '8', seenAgo: 1 }], katilimcilar }
+  assert.deepEqual(kartSatiri('8', kartDurumu('8', bos)), { tur: 'tamam', metin: 'Kart 8 açık ve boşta.', engel: null })
+})
+
+test('bostakiKartlar: kişi listesinde atanmış görünen kart (yoklama gecikse de) boş sayılmaz', () => {
+  const kartlar = [{ kart: '3', seenAgo: 1 }, { kart: '4', seenAgo: 1 }]
+  assert.deepEqual(bostakiKartlar(kartlar, 8, [{ kisiId: 'a', atananKart: '3' }, { kisiId: 'b' }]).map((k) => k.kart), ['4'])
+  assert.deepEqual(bostakiKartlar(kartlar, 8).map((k) => k.kart), ['3', '4'])
+})

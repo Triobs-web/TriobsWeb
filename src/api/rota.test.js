@@ -1,7 +1,7 @@
 // Hash yönlendirme: panodaki "Kişi ata" masayı o kartla açar.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { YONETIM_ADRESI, rotaAdi, rotaKart, kartVerAdresi, rotaParametresi, kartDegistirAdresi, kartIadeAdresi, sunumModuMu, isimsizMi, sunumAdresi, raporKisisi, kisiRaporuAdresi } from './useRota.js'
+import { YONETIM_ADRESI, rotaAdi, rotaKart, kartVerAdresi, rotaParametresi, kartDegistirAdresi, sunumModuMu, isimsizMi, sunumAdresi, raporKisisi, kisiRaporuAdresi } from './useRota.js'
 
 test('rotaAdi: kart-ver (parametreli ya da değil), kurulum; diğer her şey pano', () => {
   assert.equal(rotaAdi('#/kart-ver'), 'kart-ver')
@@ -25,12 +25,11 @@ test('kartVerAdresi: gidiş-dönüş', () => {
   assert.equal(kartVerAdresi(null), '#/kart-ver')
 })
 
-test('kısayol adresleri: değiştir / iade parametreleri', () => {
+test('kısayol adresi: değiştir parametresi kart parametresiyle karışmaz', () => {
   assert.equal(rotaAdi(kartDegistirAdresi('14')), 'kart-ver')
   assert.equal(rotaParametresi(kartDegistirAdresi('14'), 'degistir'), '14')
-  assert.equal(rotaParametresi(kartIadeAdresi('7'), 'iade'), '7')
-  assert.equal(rotaParametresi(kartIadeAdresi('7'), 'degistir'), null)
-  assert.equal(rotaKart(kartIadeAdresi('7')), null)
+  assert.equal(rotaParametresi(kartDegistirAdresi('14'), 'iade'), null)
+  assert.equal(rotaKart(kartDegistirAdresi('14')), null)
 })
 
 test('sunum modu: ?clean=1 (brief §4.5), isimsiz ayrı bayrak; adres hash rotasından bağımsız', () => {
@@ -44,10 +43,10 @@ test('sunum modu: ?clean=1 (brief §4.5), isimsiz ayrı bayrak; adres hash rotas
   assert.equal(sunumAdresi(true), '?clean=1&isimsiz=1#/')
 })
 
-test('kişiye özel rapor adresi: #/rapor?kisi=k3 → Rapor; kimlik ya da "yatirimcilar" (hepsi)', () => {
+test('kişiye özel rapor adresi: #/rapor?kisi=k3 → Rapor; kimlik ya da "hepsi"', () => {
   assert.equal(rotaAdi('#/rapor?kisi=k3'), 'rapor')
   assert.equal(raporKisisi('#/rapor?kisi=k3'), 'k3')
-  assert.equal(raporKisisi('#/rapor?kisi=yatirimcilar'), 'yatirimcilar')
+  assert.equal(raporKisisi('#/rapor?kisi=hepsi'), 'hepsi')
   assert.equal(raporKisisi('#/rapor'), null)
   assert.equal(raporKisisi('#/rapor?kisi=<script>'), null)
   assert.equal(raporKisisi(kisiRaporuAdresi('k12')), 'k12')

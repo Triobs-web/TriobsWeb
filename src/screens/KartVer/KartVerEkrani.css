@@ -1,393 +1,328 @@
-/* Karşılama masası — dokunmatik-ayakta: büyük hedefler, geniş boşluk. Token. */
+/* Kart Ver sayfası + birçok ekranın paylaştığı eski form/liste sınıfları (Yönetim, Kurulum, Rapor, giriş da
+   kullanır: kartver-geri, kisisec-ekle, kisisec-girdi, kisisec-etiket, kartsec-uyari, kontrol-*, kisisec-liste…).
+   Bu sınıflar tasarım tuvalinin diline çekildi (ortak.css'teki .dugme / .girdi ile aynı ölçüler). Yalnız token.
+   Tek sayfalık masanın kendi stili KartMasasi.css'te. */
 
-.kartver {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: var(--aralik-5) var(--aralik-4);
-}
+/* --- Sayfa --- */
+.kartver-alan { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-.kartver-bas { text-align: center; margin-bottom: var(--aralik-5); }
-.kartver-bas h1 { margin: 0; font-size: var(--punto-dev); }
-.kartver-alt { margin: var(--aralik-1) 0 0; color: var(--metin-2); font-size: var(--punto-orta); }
-
-/* Adım göstergesi (mobildeki AdimGostergesi): cam kartta üç numaralı daire (Kişi · Kart · Onay), aralarında çizgi.
-   Etkin adım koyu lacivert ve yumuşak ışıltılı; biten adım onay işaretli; bekleyen adım soluk. */
-.kartver-adimlar {
-  list-style: none;
-  margin: 0 auto var(--aralik-5);
-  padding: 14px 22px 12px;
-  max-width: 420px;
-  display: flex;
-  align-items: flex-start;
-  background: var(--cam);
-  border: 1px solid var(--cam-kenar);
-  border-radius: var(--kose-buyuk);
-}
-.kartver-adim { display: flex; align-items: flex-start; flex: none; }
-/* Adımın önündeki çizgi; geçilen adımların çizgisi laciverttir. */
-.kartver-adim + .kartver-adim { flex: 1; }
-.kartver-adim + .kartver-adim::before {
-  content: "";
-  flex: 1;
-  height: 2px;
-  margin: 15px 10px 0;
-  border-radius: 1px;
-  background: var(--cizgi-koyu);
-}
-.kartver-adim--etkin::before, .kartver-adim--bitti::before { background: var(--vurgu-basili) !important; }
-.kartver-adim-ic { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.kartver-adim-no {
-  display: grid; place-items: center;
-  width: 32px; height: 32px; border-radius: 50%;
-  background: var(--cam);
-  border: 1px solid var(--cizgi-koyu);
-  font-family: var(--yazi-baslik);
-  font-size: var(--punto-kucuk);
-  font-weight: 700;
-  color: var(--metin);
-}
-.kartver-adim-ad { font-size: 12.5px; font-weight: 500; color: var(--metin-2); }
-.kartver-adim--etkin .kartver-adim-no {
-  background: var(--vurgu); border-color: var(--vurgu); color: var(--metin-ters);
-  box-shadow: 0 0 0 4px var(--girinti), 0 0 22px rgba(20, 50, 77, 0.18);
-}
-.kartver-adim--etkin .kartver-adim-ad { color: var(--metin); font-weight: 600; }
-.kartver-adim--bitti .kartver-adim-no { background: var(--vurgu-zemin); border-color: var(--vurgu-basili); }
-
-.kartver-govde {
-  min-height: 320px;
-  background: var(--cam);
-  border: 1px solid var(--cam-kenar);
-  border-radius: var(--kose-buyuk);
-  box-shadow: none;
-  padding: var(--aralik-5);
-  display: grid;
-  /* Sütun içeriğin en dar hâline göre genişlemesin (uzun ad dar ekranda sayfayı yana taşırmasın). */
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
-}
-.kartver-iskele { color: var(--metin-soluk); font-size: var(--punto-orta); }
-.kartver-govde { align-items: stretch; }  /* form/liste tam genişlik */
-.kartver-yer { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-3); align-items: center; }
-.kartver-secili { font-size: var(--punto-orta); }
-
-.kartver-geri {
-  font: inherit; cursor: pointer;
-  background: var(--cam); border: 1px solid var(--cam-kenar);
-  color: var(--metin-2); border-radius: var(--kose-tam);
-  padding: var(--aralik-2) var(--aralik-4);
-}
-.kartver-geri:hover { background: var(--cam-parlak); }
-
-/* --- Adım 1: kişi seç / yeni kişi --- */
-.kisisec { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-3); }
-
-.kisisec-arama {
-  font: inherit; font-size: var(--punto-orta);
-  width: 100%; padding: var(--aralik-3) var(--aralik-4);
-  border: 1px solid var(--cizgi-koyu); border-radius: var(--kose);
-  background: var(--cam); color: var(--metin);
-}
-.kisisec-arama:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 1px; }
-
-/* Liste (mobildeki KatilimciListesi): satırlar tek kartın içinde, aralarında ince ayraç; satırın kendi
-   kutusu yok. Satır: rol rozeti, başlık + ikinci satır, sağda kart etiketi. */
-.kisisec-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 340px; overflow: auto; }
-.kisisec-liste > li + li { border-top: 1px solid var(--ic-ayrac); }
-.kisisec-oge {
-  width: 100%; display: flex; align-items: center; gap: var(--aralik-3);
-  text-align: left; font: inherit; cursor: pointer;
-  min-height: 64px; padding: 10px var(--aralik-2);
-  background: none; border: 1px solid transparent; border-radius: var(--kose);
-  transition: background var(--gecis);
-}
-.kisisec-oge:hover { background: var(--cam-parlak); }
-.kisisec-renk { width: 16px; height: 16px; border-radius: var(--kose-tam); flex: none; }
-.kisisec-ad { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.kisisec-ad strong { font-size: var(--punto); font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kisisec-durum { color: var(--metin-2); font-size: 12.5px; line-height: 1.3; }
-
-/* Kart etiketi (mobildeki KartEtiketi): küçük açık etiket — "Kart 24"; kartı olmayanda amber "Kart bekliyor". */
-.kart-etiketi {
-  flex: none; display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px;
-  background: var(--halka-zemin); border: 1px solid var(--cam-kenar); border-radius: 10px;
-  font-family: var(--yazi-baslik); font-size: 12.5px; font-weight: 600; line-height: 1.2; font-style: normal;
-  font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--metin);
-}
-.kart-etiketi::first-letter { text-transform: uppercase; }
-
-.kisisec-yeni, .kisisec-ekle {
-  font: inherit; font-weight: 700; cursor: pointer;
-  min-height: 52px; padding: var(--aralik-3) var(--aralik-5);
-  border-radius: var(--kose-tam); border: none;
-}
-.kisisec-yeni { background: var(--girinti); color: var(--metin); border: 1px dashed var(--cizgi-koyu); }
-.kisisec-yeni:hover { background: var(--vurgu-zemin); }
-.kisisec-ekle { background: var(--vurgu); color: var(--metin-ters); box-shadow: var(--golge-isilti); }
-.kisisec-ekle:disabled { opacity: 0.5; cursor: not-allowed; }
-
-/* Form */
-.kisisec-form { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-3); }
-.kisisec-etiket { font-weight: 700; color: var(--metin-2); font-size: var(--punto-kucuk); display: flex; flex-direction: column; gap: var(--aralik-1); }
-.kisisec-girdi {
-  font: inherit; font-size: var(--punto-orta);
-  padding: var(--aralik-3); border: 1px solid var(--cizgi-koyu);
-  border-radius: var(--kose); background: var(--cam); color: var(--metin);
-}
-.kisisec-girdi:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 1px; }
-
-.kisisec-rol { display: flex; gap: var(--aralik-2); }
-.kisisec-rol-dugme {
-  flex: 1; font: inherit; font-weight: 700; cursor: pointer;
-  min-height: 56px; border-radius: var(--kose-tam);
-  border: 2px solid var(--cam-kenar); background: var(--cam); color: var(--metin);
-}
-.kisisec-rol-dugme--secili { background: var(--secili); border-color: var(--secili); color: var(--vurgu); box-shadow: var(--golge-isilti); }
-
-.kisisec-yildizlar { display: flex; gap: var(--aralik-1); }
-.kisisec-yildiz {
-  font: inherit; font-size: var(--punto-dev); cursor: pointer; line-height: 1;
-  background: none; border: none; color: var(--metin-soluk); padding: 0 var(--aralik-1); /* boş yıldız ≥3:1 */
-}
-.kisisec-yildiz--dolu { color: var(--yildiz); }
-
-.kisisec-form-dugmeler { display: flex; gap: var(--aralik-3); justify-content: flex-end; margin-top: var(--aralik-2); }
-
-/* --- Adım 2: kart seç --- */
-.kartsec { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-3); }
-.kartsec-numara {
-  font: inherit; font-size: var(--punto-dev); font-weight: 700;
-  font-variant-numeric: tabular-nums; letter-spacing: 0.04em;
-  padding: var(--aralik-3) var(--aralik-4);
-  border: 2px solid var(--cizgi-koyu); border-radius: var(--kose);
-  background: var(--cam); color: var(--metin);
-}
-.kartsec-numara:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 1px; }
-.kartsec-uyari {
-  margin: 0; padding: var(--aralik-2) var(--aralik-3);
-  background: var(--uyari-zemin); color: var(--uyari);
-  border-radius: var(--kose); font-weight: 600;
-}
-.kartsec-bas {
-  display: flex; align-items: center; gap: var(--aralik-2);
-  font-size: 18px; color: var(--metin); font-family: var(--yazi-baslik); font-weight: 600; letter-spacing: -0.3px; line-height: 1.3;
-}
-.kartsec-sayi { font-family: var(--yazi-baslik); font-size: var(--punto); font-weight: 500; letter-spacing: 0; color: var(--metin-2); font-variant-numeric: tabular-nums; }
-.kartsec-oneriler {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--aralik-2); max-height: 280px; overflow: auto;
-}
-.kartsec-oge {
-  width: 100%; display: flex; align-items: center; gap: var(--aralik-2);
-  font: inherit; cursor: pointer; text-align: left;
-  min-height: 56px; padding: var(--aralik-2) var(--aralik-3);
-  background: var(--cam); border: 1px solid var(--cizgi); border-radius: var(--kose);
-}
-.kartsec-oge:hover { background: var(--cam-parlak); border-color: var(--cizgi-koyu); }
-/* "Açık" işareti bilerek YEŞİL DEĞİL: yeşil yalnız "şu an birlikte" (brief §10). */
-.kartsec-acik {
-  width: 10px; height: 10px; border-radius: var(--kose-tam); flex: none;
-  background: var(--metin); box-shadow: 0 0 0 3px var(--girinti);
-}
-.kartsec-no { font-weight: 700; font-size: var(--punto-orta); }
-
-/* Sekme düğmeleri (Kart ver / iade / uyarılar; kişi listesi süzgeci) */
-.kartsec-mod { display: flex; gap: var(--aralik-2); }
-.kartsec-mod-dugme {
-  flex: 1; font: inherit; font-weight: 700; cursor: pointer;
-  min-height: 52px; border-radius: var(--kose-tam);
-  border: 2px solid var(--cam-kenar); background: var(--cam); color: var(--metin);
-}
-.kartsec-mod-dugme--secili { background: var(--secili); border-color: var(--secili); color: var(--vurgu); box-shadow: var(--golge-isilti); }
-
-/* Demo düğmeleri (Kurulum → kalibrasyon sihirbazı; yalnız mock sunucuda) */
-.yaklastir-demo {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--aralik-2);
-  padding-top: var(--aralik-3); border-top: 1px dashed var(--cizgi);
-}
-.yaklastir-demo-etiket { width: 100%; font-size: var(--punto-kucuk); color: var(--metin-soluk); }
-
-/* --- Adım 3: kontrol + onay --- */
-.kontrol { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-3); }
-.kontrol-baslik { margin: 0; font-size: 18px; color: var(--metin); font-family: var(--yazi-baslik); font-weight: 600; letter-spacing: -0.3px; line-height: 1.3; }
-.kontrol-bilgi { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--aralik-3); }
-.kontrol-bilgi > div { background: var(--cam); border: 1px solid var(--cizgi); border-radius: var(--kose); padding: var(--aralik-3); }
-.kontrol-bilgi dt { color: var(--metin-2); font-size: var(--punto-kucuk); }
-.kontrol-bilgi dd { margin: 0; font-weight: 700; font-size: var(--punto-orta); }
-
-.kontrol-uyari {
-  background: var(--uyari-zemin); border: 2px solid var(--uyari); border-radius: var(--kose);
-  padding: var(--aralik-3) var(--aralik-4);
-}
-.kontrol-uyari p { margin: 0 0 var(--aralik-2); font-size: var(--punto-orta); color: var(--metin); }
-.kontrol-onay-kutu { display: flex; align-items: center; gap: var(--aralik-2); font-weight: 700; color: var(--uyari); cursor: pointer; min-height: 44px; }
-.kontrol-onay-kutu input { width: 24px; height: 24px; accent-color: var(--uyari); }
-.kontrol-not { margin: 0; color: var(--metin-2); }
-
-/* Onay kartı: kişinin rengi yalnız işaret/kenarda; metin normal renkte (brief §10) */
-.onay-kart {
-  display: flex; align-items: center; gap: var(--aralik-3);
-  padding: var(--aralik-4) var(--aralik-5);
-  background: var(--cam); border: 2px solid var(--cam-kenar);
-  border-left: 10px solid var(--kisi-renk);
-  border-radius: var(--kose-buyuk);
-}
-.onay-renk { width: 22px; height: 22px; border-radius: var(--kose-tam); background: var(--kisi-renk); flex: none; }
-.onay-metin { font-size: var(--punto-buyuk); }
-.onay-dugme { min-width: 160px; font-size: var(--punto-orta); }
-
-/* Onay sonrası kısa bildirim — yeşil DEĞİL (yeşil = birlikte) */
-.kartver-verildi {
-  margin: 0 0 var(--aralik-4); text-align: center;
-  padding: var(--aralik-3) var(--aralik-4);
-  background: var(--olumlu-zemin); color: var(--metin);
-  border: 1px solid var(--olumlu); border-radius: var(--kose);
-  font-weight: 700; font-size: var(--punto-orta);
-}
-.kartsec-etiket { margin-left: auto; font-size: var(--punto-kucuk); color: var(--metin-2); }
-
-/* --- 2.10: işlem seçimi, son atamayı geri al, kart iadesi --- */
-.kartver-mod { margin-bottom: var(--aralik-4); }
-
-/* Son atama şeridi: brief §6 "birkaç dakika" geri alınabilir */
-.kartver-sonatama {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: var(--aralik-3); flex-wrap: wrap; text-align: left;
-}
-.kartver-geri-al { min-height: 44px; font-weight: 700; background: var(--cam); }
-.kartver-geri-al:disabled { opacity: 0.5; cursor: not-allowed; }
-
-/* İade / geri al sonucu — nötr bilgi (yeşil değil: yeşil = birlikte) */
+/* Ekleme / geri al / düzenleme sonucu — nötr bilgi (yeşil değil: yeşil = birlikte ve olumlu durum notu) */
 .kartver-bilgi {
-  margin: 0 0 var(--aralik-4); text-align: center;
-  padding: var(--aralik-3) var(--aralik-4);
-  background: var(--girinti); color: var(--metin);
-  border: 1px solid var(--cizgi-koyu); border-radius: var(--kose);
-  font-weight: 600;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--kose-girdi);
+  background: var(--yuzey);
+  color: var(--metin);
+  font-size: var(--punto);
+  font-weight: 500;
+  line-height: 1.45;
+  animation: kartver-gir 180ms var(--egri);
 }
-
-/* --- 2.11: kişi düzenleme --- */
-.kisisec-satir { display: flex; gap: var(--aralik-2); align-items: center; }
-.kisisec-satir .kisisec-oge { flex: 1; min-width: 0; }
-.kisisec-duzenle { flex: none; min-width: 88px; min-height: 40px; font-size: var(--punto-kucuk); font-weight: 600; border-radius: var(--kose-tam); }
-.kisiform-renk {
-  margin: 0; display: flex; align-items: center; gap: var(--aralik-2);
-  color: var(--metin-2); font-size: var(--punto-kucuk);
-}
-
-/* --- 2.12: kart bekliyor / ayrıldı etiketleri + CSV toplu yükleme --- */
-/* Etiket renk + yazı ile verilir; yeşil kullanılmaz (yeşil = birlikte) */
-.kisisec-etiket-durum { font-weight: 700; }
-.kisisec-etiket-durum--bekliyor {
-  background: var(--vurgu-zemin); color: var(--metin);
-  border-radius: var(--kose-tam); padding: 0 var(--aralik-2);
-}
-.kisisec-etiket-durum--ayrildi { color: var(--metin-soluk); font-style: italic; font-weight: 400; }
-/* Kart etiketi biçiminde: dolgu etiketin kendisinden; durum yalnız yazı rengini belirler. */
-.kart-etiketi.kisisec-etiket-durum--bekliyor { background: var(--halka-zemin); color: var(--uyari); border-radius: 10px; padding: 4px 10px; }
-.kart-etiketi.kisisec-etiket-durum--ayrildi { font-style: normal; font-weight: 600; }
-
-.kisisec-alt { display: grid; grid-template-columns: 1fr 1fr; gap: var(--aralik-2); }
-@media (max-width: 480px) { .kisisec-alt { grid-template-columns: 1fr; } }
-
-.csv { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-3); }
-.csv-ornek {
-  margin: 0; padding: var(--aralik-3); overflow-x: auto;
-  background: var(--cam); border: 1px dashed var(--cizgi-koyu); border-radius: var(--kose);
-  font-size: var(--punto-kucuk); color: var(--metin-2);
-}
-.csv-sec { display: grid; place-items: center; cursor: pointer; position: relative; }
-.csv-sec--mesgul { opacity: 0.6; cursor: progress; }
-.csv-sec:focus-within { outline: 2px solid var(--vurgu); outline-offset: 2px; }
-/* Dosya girdisi görünmez ama klavye ve ekran okuyucu için erişilebilir kalır */
-.csv-girdi { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.csv-sonuc {
-  padding: var(--aralik-3) var(--aralik-4);
-  background: var(--girinti); border: 1px solid var(--cizgi-koyu); border-radius: var(--kose);
-}
-.csv-sonuc p { margin: 0 0 var(--aralik-1); }
-.csv-atlanan { margin: 0; padding-left: var(--aralik-5); color: var(--uyari); font-weight: 600; }
-
-/* --- 2.13: kayıp kart uyarısı + boştaki kartlar şeridi --- */
-/* Kayıp = ciddi (brief lost: serious): renk + ⚠ ikon + yazı birlikte */
-.kisisec-etiket-durum--kayip { color: var(--ciddi); }
-.kayip-liste { list-style: none; margin: 0 0 var(--aralik-4); padding: 0; display: flex; flex-direction: column; gap: var(--aralik-2); }
-.kayip {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--aralik-3); flex-wrap: wrap;
-  padding: var(--aralik-2) var(--aralik-4);
-  background: var(--ciddi-zemin); color: var(--metin);
-  border: 2px solid var(--ciddi); border-radius: var(--kose);
-}
-.kayip--bekleniyor { background: var(--girinti); border: 1px dashed var(--cizgi-koyu); color: var(--metin-2); }
-.kayip-dugme { min-height: 44px; font-weight: 700; background: var(--cam); }
-.kayip-secenek { display: grid; grid-template-columns: 1fr 1fr; gap: var(--aralik-3); }
-@media (max-width: 480px) { .kayip-secenek { grid-template-columns: 1fr; } }
-.kayip-secenek .kisisec-yeni { display: flex; flex-direction: column; gap: var(--aralik-1); min-height: 88px; }
-.kayip-aciklama { font-weight: 400; font-size: var(--punto-kucuk); color: var(--metin-2); }
-
-.stok {
-  margin-top: var(--aralik-5); padding: var(--aralik-4);
-  background: var(--cam); border: 1px solid var(--cam-kenar); border-radius: var(--kose-buyuk);
-}
-.stok .kontrol-baslik { display: flex; align-items: center; gap: var(--aralik-2); margin-bottom: var(--aralik-3); }
-.stok-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--aralik-2); }
-.stok-kart {
-  display: flex; align-items: center; gap: var(--aralik-2);
-  padding: var(--aralik-2) var(--aralik-3);
-  background: var(--cam); border: 1px solid var(--cizgi); border-radius: var(--kose);
-}
-
-/* Panodan "Kişi ata" ile gelindi: bilgi şeridi (başarı değil) */
-.kartver-hedef { background: var(--vurgu-zemin); border-color: var(--vurgu); }
+@keyframes kartver-gir { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
 /* Sunucu kopukken son liste solar ama silinmez; bant net kalır (brief §11, pano ile aynı). */
 .kartver--soluk > *:not(.hata-bantlari) { opacity: 0.6; transition: opacity var(--gecis); }
 
-/* Dar telefon (≤480): ad sütununa yer kalsın — boşluklar ve "Düzenle" daralır */
+/* --- Ortak düğmeler (eski adlar) --- */
+.kartver-geri, .kisisec-ekle, .kisisec-yeni {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--aralik-2);
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--kose);
+  font: inherit;
+  font-size: var(--punto);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--gecis), color var(--gecis);
+}
+.kartver-geri { background: var(--yuzey-2); color: var(--metin); }
+.kartver-geri:hover:not(:disabled) { background: var(--cizgi); }
+.kisisec-ekle { min-height: 44px; padding: 0 20px; background: var(--vurgu); color: var(--metin-ters); font-weight: 600; }
+.kisisec-ekle:hover:not(:disabled) { background: var(--vurgu-basili); }
+.kisisec-yeni { min-height: 44px; background: var(--yuzey-2); color: var(--metin); }
+.kisisec-yeni:hover:not(:disabled) { background: var(--cizgi); }
+.kartver-geri:disabled, .kisisec-ekle:disabled, .kisisec-yeni:disabled { opacity: 0.55; cursor: not-allowed; }
+@media (max-width: 1024px) { .kartver-geri { min-height: 44px; } }
+
+/* --- Ortak form alanları --- */
+.kisisec-form { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-4); }
+.kisisec-etiket { display: flex; flex-direction: column; gap: var(--aralik-2); color: var(--metin-2); font-size: var(--punto-kucuk); font-weight: 500; }
+.kisisec-girdi, .kisisec-arama {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--cizgi-koyu);
+  border-radius: var(--kose);
+  background: var(--girdi-zemin);
+  color: var(--metin);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+  transition: border-color var(--gecis), box-shadow var(--gecis);
+}
+.kisisec-girdi:hover, .kisisec-arama:hover { border-color: var(--metin-soluk); }
+.kisisec-girdi:focus, .kisisec-arama:focus { border-color: var(--odak); box-shadow: var(--odak-halka); }
+textarea.kisisec-girdi { min-height: 88px; padding: 10px 14px; }
+.kisisec-form-dugmeler { display: flex; flex-wrap: wrap; gap: var(--aralik-3); justify-content: flex-end; margin-top: var(--aralik-1); }
+
+/* Uyarı / hata notu (eski ad) */
+.kartsec-uyari {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--kose-girdi);
+  background: var(--uyari-zemin);
+  color: var(--uyari);
+  font-size: var(--punto);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.kartver-iskele { color: var(--metin-soluk); font-size: var(--punto); }
+.kartsec-sayi { color: var(--metin-soluk); font-size: var(--punto); font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.kartsec-no { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* "Açık kart" işareti bilerek YEŞİL DEĞİL: yeşil yalnız "şu an birlikte" ve olumlu durum (brief §10). */
+.kartsec-acik { flex: none; width: 8px; height: 8px; border-radius: var(--kose-tam); background: var(--metin); }
+
+/* --- Ortak liste (iade, Yönetim listeleri) --- */
+.kisisec { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-3); }
+.kisisec-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 420px; overflow: auto; }
+.kisisec-liste > li + li { border-top: 1px solid var(--ic-ayrac); }
+.kisisec-oge {
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: var(--aralik-3);
+  padding: 10px var(--aralik-2);
+  border: 0;
+  border-radius: var(--kose);
+  background: none;
+  color: var(--metin);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--gecis);
+}
+.kisisec-oge:hover { background: var(--satir-uzerinde); }
+.kisisec-ad { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.kisisec-ad strong { overflow: hidden; font-size: var(--punto); font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.kisisec-durum { color: var(--metin-2); font-size: var(--punto-kucuk); line-height: 1.3; }
+.kisisec-satir { display: flex; align-items: center; gap: var(--aralik-2); }
+.kisisec-satir .kisisec-oge { flex: 1; min-width: 0; }
+.kisisec-duzenle { flex: none; min-width: 88px; font-size: var(--punto-kucuk); }
+.kisisec-alt { display: grid; grid-template-columns: 1fr 1fr; gap: var(--aralik-2); }
+@media (max-width: 480px) { .kisisec-alt { grid-template-columns: 1fr; } }
+
+/* Kart etiketi: "Kart 24" */
+.kart-etiketi {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--kose-kucuk);
+  background: var(--yuzey-2);
+  color: var(--metin);
+  font-size: var(--punto-kucuk);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kart-etiketi::first-letter { text-transform: uppercase; }
+/* Durum etiketi renk + yazıyla verilir */
+.kisisec-etiket-durum { font-weight: 600; }
+.kisisec-etiket-durum--bekliyor { border-radius: var(--kose-tam); padding: 0 var(--aralik-2); background: var(--uyari-zemin); color: var(--uyari); }
+.kisisec-etiket-durum--ayrildi { color: var(--metin-soluk); }
+.kisisec-etiket-durum--kayip { color: var(--ciddi); }
+.kart-etiketi.kisisec-etiket-durum--bekliyor { border-radius: var(--kose-kucuk); padding: 0 10px; }
+
+/* --- Kontrol / onay blokları (iade onayı, Yönetim pencereleri) --- */
+.kontrol { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-4); }
+.kontrol-baslik { margin: 0; color: var(--metin); font-size: 18px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.kontrol-not { margin: 0; color: var(--metin-2); line-height: 1.55; }
+.kontrol-uyari { padding: 12px 16px; border-radius: var(--kose-girdi); background: var(--uyari-zemin); color: var(--metin); }
+.kontrol-uyari p { margin: 0 0 var(--aralik-2); }
+.onay-kart {
+  display: flex;
+  align-items: center;
+  gap: var(--aralik-3);
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--girinti);
+}
+.onay-renk { flex: none; width: 12px; height: 12px; border-radius: var(--kose-tam); background: var(--kisi-renk); }
+.onay-metin { font-size: var(--punto-orta); }
+.onay-dugme { min-width: 160px; }
+
+/* --- Kayıp kart uyarısı (brief lost: serious): renk + ikon + yazı birlikte --- */
+.kayip-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--aralik-2); }
+.kayip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--kose-girdi);
+  background: var(--ciddi-zemin);
+  color: var(--ciddi);
+}
+.kayip > svg { flex: none; }
+.kayip-metin { flex: 1 1 16rem; min-width: 0; color: var(--metin); line-height: 1.45; }
+.kayip--bekleniyor { padding: 10px 14px; background: var(--yuzey); color: var(--metin-2); }
+.kayip--bekleniyor .kayip-metin { color: var(--metin-2); }
+.kayip-dugme { flex: none; background: var(--yuzey); }
+.kayip-secenek { display: grid; grid-template-columns: 1fr 1fr; gap: var(--aralik-3); }
+@media (max-width: 480px) { .kayip-secenek { grid-template-columns: 1fr; } }
+.kayip-secim {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--aralik-1);
+  padding: 14px 16px;
+  border: 1px solid var(--cizgi);
+  border-radius: 14px;
+  background: var(--girdi-zemin);
+  color: var(--metin);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--gecis), background-color var(--gecis);
+}
+.kayip-secim:hover { border-color: var(--cizgi-koyu); background: var(--yuzey); }
+.kayip-aciklama { color: var(--metin-2); font-size: var(--punto-kucuk); font-weight: 400; line-height: 1.45; }
+.kayip-aciklama-metin { color: var(--metin-2); line-height: 1.5; }
+
+/* --- CSV ile toplu yükleme --- */
+.csv { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-4); }
+.csv-not { margin: 0; color: var(--metin-2); font-size: var(--punto-kucuk); line-height: 1.6; }
+.csv-ornek {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: var(--kose-girdi);
+  background: var(--girinti);
+  color: var(--metin-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.csv-sec { position: relative; cursor: pointer; }
+.csv-sec--mesgul { opacity: 0.6; cursor: progress; }
+.csv-sec:focus-within { outline: 2px solid var(--odak); outline-offset: 2px; }
+/* Dosya girdisi görünmez ama klavye ve ekran okuyucu için erişilebilir kalır */
+.csv-girdi { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.csv-sonuc { padding: 12px 14px; border-radius: var(--kose-girdi); background: var(--olumlu-zemin); color: var(--metin); font-size: var(--punto); }
+.csv-sonuc p { margin: 0 0 var(--aralik-1); }
+.csv-atlanan { margin: 0; padding-left: var(--aralik-5); color: var(--uyari); font-weight: 500; }
+
+/* --- Boştaki kartlar (stok) --- */
+.stok { padding: 20px 24px; border-radius: var(--kose-kart); background: var(--yuzey); }
+.stok .kontrol-baslik { display: flex; align-items: center; gap: var(--aralik-2); margin-bottom: var(--aralik-3); }
+.stok-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--aralik-2); }
+.stok-kart {
+  display: flex;
+  align-items: center;
+  gap: var(--aralik-2);
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose);
+  background: var(--girdi-zemin);
+}
+
+/* --- Demo düğmeleri (Kurulum → kalibrasyon sihirbazı; yalnız mock sunucuda) --- */
+.yaklastir-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aralik-2);
+  padding-top: var(--aralik-3);
+  border-top: 1px dashed var(--cizgi);
+}
+.yaklastir-demo-etiket { width: 100%; color: var(--metin-soluk); font-size: var(--punto-kucuk); }
+
+/* --- Uyarı kuralları (Kart Ver → Uyarılar) --- */
+.kurallar { display: flex; flex-direction: column; gap: var(--aralik-4); }
+.kurallar-bas { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--aralik-3); }
+.kurallar-bas .kontrol-not { flex: 1 1 22rem; margin: 0; }
+.kurallar-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--aralik-2); }
+.kural {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aralik-3);
+  padding: var(--aralik-3) var(--aralik-4);
+  border-left: 4px solid var(--kural);
+  border-radius: var(--kose);
+  background: var(--girinti);
+}
+.kural--kapali { border-left-color: var(--cizgi-koyu); opacity: 0.75; }
+.kural-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 18rem; }
+.kural-cumle { color: var(--metin-2); font-size: var(--punto-kucuk); }
+.kural-dugmeler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aralik-2); }
+.kural-acik {
+  min-height: 40px;
+  padding: 0 var(--aralik-3);
+  border: 0;
+  border-radius: var(--kose);
+  background: var(--yuzey-2);
+  color: var(--metin);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.kural-acik--acik { background: var(--kural); color: var(--metin-ters); }
+.kural-soru { font-weight: 600; }
+.kural-sil-onay {
+  min-height: 40px;
+  padding: 0 var(--aralik-3);
+  border: 0;
+  border-radius: var(--kose);
+  background: var(--ciddi);
+  color: var(--metin-ters);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.kuralform-taraf { margin: 0; padding: var(--aralik-3) var(--aralik-4); border: 1px solid var(--cizgi); border-radius: 14px; display: flex; flex-direction: column; gap: var(--aralik-2); }
+.kuralform-taraf legend { padding: 0 var(--aralik-1); }
+.kuralform-secilen, .kuralform-sonuc { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--aralik-1); }
+.kuralform-secilen li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aralik-1);
+  padding: 2px var(--aralik-1) 2px var(--aralik-2);
+  border-radius: var(--kose-tam);
+  background: var(--kural-zemin);
+  font-weight: 600;
+}
+.kuralform-secilen button { border: none; background: none; font: inherit; font-size: 1.1em; cursor: pointer; color: var(--metin-2); }
+.kuralform-sonuc button {
+  min-height: 36px;
+  padding: 0 var(--aralik-3);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose-tam);
+  background: var(--girdi-zemin);
+  color: var(--metin);
+  font: inherit;
+  cursor: pointer;
+}
+.kuralform-secenek { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aralik-2); }
+.kuralform-secenek input[type='radio'] { width: 20px; height: 20px; margin: 0; accent-color: var(--vurgu); }
+.kuralform-dakika { width: 5.5rem; }
+.kuralform-onizleme { margin: 0; padding: var(--aralik-3); border-radius: var(--kose); background: var(--kural-zemin); color: var(--metin); }
+.kuralform-onizleme span { color: var(--kural); font-weight: 600; }
+
+/* Dar telefon (≤480): ad sütununa yer kalsın */
 @media (max-width: 480px) {
-  .kartver { padding-left: var(--aralik-2); padding-right: var(--aralik-2); }
   .kisisec-oge { gap: var(--aralik-2); }
   .kisisec-duzenle { min-width: 72px; padding-left: var(--aralik-2); padding-right: var(--aralik-2); }
 }
-
-/* Kişi formu: rapor bilgileri (isteğe bağlı) */
-.kisiform-rapor { border: 1px solid var(--cizgi); border-radius: var(--kose); padding: var(--aralik-3); margin: 0; display: flex; flex-direction: column; gap: var(--aralik-2); }
-.kisiform-rapor legend { padding: 0 var(--aralik-1); }
-.kisiform-izin { display: flex; gap: var(--aralik-2); align-items: flex-start; font-size: var(--punto-kucuk); color: var(--metin-2); }
-.kisiform-izin input { width: 20px; height: 20px; margin: 0; flex: none; }
-
-/* --- Uyarı kuralları (Kart Ver → Uyarılar) --- */
-.kurallar { display: flex; flex-direction: column; gap: var(--aralik-3); }
-.kurallar-bas { display: flex; gap: var(--aralik-3); align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
-.kurallar-bas .kontrol-not { flex: 1 1 22rem; margin: 0; }
-.kurallar-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--aralik-2); }
-.kural { display: flex; gap: var(--aralik-3); align-items: center; justify-content: space-between; flex-wrap: wrap;
-  padding: var(--aralik-3); border: 1px solid var(--cam-kenar); border-left: 5px solid var(--kural); border-radius: var(--kose); background: var(--cam); }
-.kural--kapali { border-left-color: var(--cizgi-koyu); opacity: 0.7; }
-.kural-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 18rem; }
-.kural-cumle { color: var(--metin-2); font-size: var(--punto-kucuk); }
-.kural-dugmeler { display: flex; gap: var(--aralik-2); align-items: center; flex-wrap: wrap; }
-.kural-acik { min-height: 40px; padding: 0 var(--aralik-3); border-radius: var(--kose-tam); border: 1px solid var(--cizgi-koyu);
-  background: var(--girinti); font: inherit; font-weight: 700; cursor: pointer; }
-.kural-acik--acik { background: var(--kural); border-color: var(--kural); color: var(--metin-ters); }
-.kural-soru { font-weight: 700; }
-.kural-sil-onay { min-height: 40px; padding: 0 var(--aralik-3); border-radius: var(--kose); border: 1px solid var(--ciddi);
-  background: var(--ciddi); color: var(--metin-ters); font: inherit; font-weight: 700; cursor: pointer; }
-.kuralform-taraf { border: 1px solid var(--cizgi); border-radius: var(--kose); padding: var(--aralik-3); margin: 0;
-  display: flex; flex-direction: column; gap: var(--aralik-2); }
-.kuralform-taraf legend { padding: 0 var(--aralik-1); }
-.kuralform-secilen, .kuralform-sonuc { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--aralik-1); }
-.kuralform-secilen li { display: inline-flex; align-items: center; gap: var(--aralik-1); padding: 2px var(--aralik-2);
-  border-radius: var(--kose-tam); background: var(--kural-zemin); border: 1px solid var(--kural); font-weight: 600; }
-.kuralform-secilen button { border: none; background: none; font: inherit; font-size: 1.1em; cursor: pointer; color: var(--metin-2); }
-.kuralform-sonuc button { min-height: 36px; border: 1px solid var(--cam-kenar); border-radius: var(--kose-tam); background: var(--cam);
-  font: inherit; padding: 0 var(--aralik-3); cursor: pointer; }
-.kuralform-secenek { display: flex; align-items: center; gap: var(--aralik-2); flex-wrap: wrap; }
-.kuralform-secenek input[type='radio'] { width: 20px; height: 20px; margin: 0; }
-.kuralform-dakika { width: 5.5rem; }
-.kuralform-onizleme { margin: 0; padding: var(--aralik-3); border-radius: var(--kose); background: var(--kural-zemin); color: var(--metin); }
-.kuralform-onizleme span { font-weight: 700; color: var(--kural); }
-
-/* Kart numarası iki satıra bölünmesin ("Kart 19"). */
-.kartsec-no { white-space: nowrap; }

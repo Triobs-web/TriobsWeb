@@ -15,6 +15,7 @@ import AdminBolumu from './AdminBolumu.jsx'
 import '../KartVer/KartVerEkrani.css'
 import '../Kurulum/KurulumEkrani.css'
 import './YonetimEkrani.css'
+import SayfaBasligi from '../../components/SayfaBasligi.jsx'
 
 export default function YonetimEkrani() {
   const oturum = useOturum()
@@ -51,11 +52,8 @@ export default function YonetimEkrani() {
   const orgAdi = organizasyonlar?.find((o) => o.id === secili?.orgId)?.ad
 
   return (
-    <main className="kartver yonetim" data-test="yonetim">
-      <header className="kartver-bas">
-        <h1>Yönetim</h1>
-        <p className="kartver-alt">Etkinlikler, kartlar ve görevliler</p>
-      </header>
+    <main className="sayfa yonetim" data-test="yonetim">
+      <SayfaBasligi baslik="Yönetim" alt="Etkinlikler, kartlar ve görevliler." />
       {hata && (
         <div className="yonetim-bolum">
           <p className="kartsec-uyari" role="alert" data-test="yonetim-hata">{hata}</p>

@@ -1,5 +1,5 @@
 /* Alt şerit — özet sayılar + ilerleme çubuğu. Yalnız token.
-   Mobildeki Özet ekranının sayı kartları: büyük rakam (Space Grotesk), altında açıklama; ilk kart vurgulu
+   Mobildeki Özet ekranının sayı kartları: büyük rakam, altında açıklama; ilk kart vurgulu
    (daha beyaz cam, yumuşak gölge, rakam lacivert vurgu); oran kartında yay gösterge. */
 
 .alt-serit { display: flex; flex-direction: column; gap: var(--aralik-3); }

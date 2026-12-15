@@ -1,0 +1,24 @@
+/* Sayfa başlığı (tasarım tuvali). Yalnız token. Sayfa kabı (.sayfa) theme/ortak.css'te. */
+
+.sayfa-bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+.sayfa-bas-metin { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 420px; }
+.sayfa-bas-metin h1 { margin: 0; font-size: var(--punto-dev); line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
+.sayfa-bas-ust { margin: 0; color: var(--metin-2); font-size: var(--punto); }
+.sayfa-bas-alt { margin: 0; color: var(--metin-2); font-size: 15px; line-height: 1.5; max-width: 72ch; text-wrap: pretty; }
+.sayfa-bas-sag { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aralik-2); }
+
+.etkinlik-rozeti { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.etkinlik-rozeti-ad { font-size: var(--punto); font-weight: 600; }
+
+@media (max-width: 600px) {
+  .sayfa-bas { gap: 12px; }
+  .sayfa-bas-metin { flex-basis: 100%; }
+  .sayfa-bas-metin h1 { font-size: var(--punto-buyuk); }
+  .etkinlik-rozeti { gap: 8px 12px; }
+}

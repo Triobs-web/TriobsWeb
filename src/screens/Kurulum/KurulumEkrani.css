@@ -1,14 +1,6 @@
-/* Kurulum / eşik ekranı — teknik ekran; masaüstü öncelikli, tablette tek sütun. Token. */
+/* Grafik ekranı (#/kurulum; tasarım tuvali "Grafik") — sayfa kabı .sayfa (ortak.css). Üstte araç satırı + büyük
+   Canlı sinyal kartı, altta kurulum araçları. Masaüstü öncelikli, tablette tek sütun. Token. */
 
-.kurulum {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: var(--aralik-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--aralik-4);
-}
-.kurulum--bos { min-height: 60vh; align-items: center; justify-content: center; }
 /* Bağlantı kopunca içerik solar ama silinmez; bantlar net kalır (brief §11) */
 .kurulum--soluk > *:not(.hata-bantlari) { opacity: 0.5; transition: opacity var(--gecis); }
 
@@ -16,22 +8,49 @@
 .kurulum-alt { margin: var(--aralik-1) 0 0; color: var(--metin-2); }
 .kurulum-not { margin: 0 0 var(--aralik-2); color: var(--metin-2); font-size: var(--punto-kucuk); }
 
+/* --- Üst: araç satırı + Canlı sinyal kartı (tam ekranda ikisi birlikte) --- */
+.grafik-alan { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.grafik-alan:fullscreen { overflow: auto; padding: 24px; background: var(--zemin); }
+.grafik-araclar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+.grafik-araclar-sag { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.grafik-dugme[aria-pressed='true'] { background: var(--secili); box-shadow: var(--golge-isilti); }
+
+.grafik-kart { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.grafik-kart-bas { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
+.grafik-kart-bas h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.grafik-kart-bas p { margin: 6px 0 0; color: var(--metin-2); font-size: var(--punto); }
+.grafik-iskelet { height: 400px; border-radius: 14px; animation: grafik-nefes 1100ms cubic-bezier(0.4, 0, 0.6, 1) infinite alternate; }
+@keyframes grafik-nefes { from { opacity: 0.55; } to { opacity: 1; } }
+
+/* Küçük eşik ayarı (kart başlığında): Eşik  −  −72 dBm  + */
+.esik-mini { display: flex; align-items: center; gap: 8px; }
+.esik-mini-etiket { color: var(--metin-2); font-size: var(--punto-kucuk); font-weight: 500; }
+.esik-mini-dugme { width: 36px; min-height: 36px; }
+.esik-mini-deger { min-width: 6.5ch; text-align: center; font-size: var(--punto-orta); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.esik-mini-deger .esik-birim { font-size: 12px; font-weight: 400; }
+.esik-mini-durum { color: var(--metin-soluk); }
+.esik-mini-hata { color: var(--ciddi); font-size: var(--punto-kucuk); font-weight: 600; }
+@media (max-width: 1024px) { .esik-mini-dugme { width: 44px; min-height: 44px; } }
+
+/* --- Alt: kurulum araçları --- */
+.kurulum-araclar-bas h2 { margin: 0; font-size: var(--punto-buyuk); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; }
+.kurulum-araclar-bas p { margin: 6px 0 0; color: var(--metin-2); }
 .kurulum-govde {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--aralik-4);
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  gap: 24px;
   align-items: start;
+  margin-top: -16px;
 }
-.kurulum-ana, .kurulum-yan { display: flex; flex-direction: column; gap: var(--aralik-4); min-width: 0; }
+.kurulum-ana, .kurulum-yan { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 
 .kurulum-kutu {
-  background: var(--cam);
-  border: 1px solid var(--cam-kenar);
-  border-radius: var(--kose-buyuk);
-  box-shadow: none;
-  padding: var(--aralik-4);
   min-width: 0;
+  padding: 24px;
+  border-radius: var(--kose-kart);
+  background: var(--yuzey);
 }
+@media (max-width: 600px) { .kurulum-kutu { padding: 20px; border-radius: 18px; } }
 .kurulum-baslik {
   margin: 0 0 var(--aralik-3);
   font-size: 18px;
@@ -98,12 +117,15 @@
 .cift-aciklama { margin: var(--aralik-3) 0 0; color: var(--metin-soluk); font-size: var(--punto-kucuk); }
 
 /* --- 3.4 canlı sinyal grafiği (bağımlılıksız SVG) --- */
-.grafik { display: flex; flex-direction: column; gap: var(--aralik-2); }
-.grafik-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--aralik-3); flex-wrap: wrap; }
-.grafik-ozet { margin: 0; color: var(--metin-2); font-size: var(--punto-kucuk); }
-.grafik-dugme { min-height: 36px; font-size: var(--punto-kucuk); font-weight: 700; }
-.grafik-dugme[aria-pressed='true'] { background: var(--vurgu-zemin); }
-.grafik-kutu { position: relative; touch-action: pan-y; }
+.grafik { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.grafik-ozet { margin: 0; color: var(--metin-2); font-size: 15px; }
+.grafik-ozet strong { color: var(--metin); }
+.grafik-bos { padding: 48px 0 32px; }
+.grafik-bos h3 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.grafik-bos p { margin: 10px 0 0; max-width: 46ch; color: var(--metin-2); line-height: 1.6; }
+.grafik-govde { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.grafik-govde--sagda { flex-direction: row; align-items: flex-start; gap: 24px; }
+.grafik-kutu { position: relative; flex: 1 1 auto; min-width: 0; touch-action: pan-y; }
 .grafik-kutu svg { display: block; }
 /* eşik üstü bölge nötr (altın-krem) — yeşil DEĞİL: yeşil yalnız "birlikte" */
 .grafik-bolge { fill: var(--vurgu-zemin); opacity: 0.55; }
@@ -119,29 +141,66 @@
 .grafik-etiket-yazi { fill: var(--metin); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .grafik-imlec { stroke: var(--metin-2); stroke-width: 1; }
 
+/* İpucu: koyu kutu (tasarımdaki gibi) — o anki değerler */
 .grafik-ipucu {
-  position: absolute; top: 8px; transform: translateX(-50%); pointer-events: none;
-  width: max-content; max-width: 90%; padding: var(--aralik-2) var(--aralik-3);
-  background: var(--yuzey); border: 1px solid var(--cizgi-koyu); border-radius: var(--kose);
-  box-shadow: var(--golge); font-size: var(--punto-kucuk);
+  position: absolute; top: 20px; z-index: 2; transform: translateX(-50%); pointer-events: none;
+  width: max-content; max-width: min(420px, 94%); padding: 10px 12px;
+  border-radius: var(--kose); background: var(--metin); color: var(--metin-ters);
+  box-shadow: var(--golge-menu); font-size: var(--punto-kucuk); line-height: 1.4;
 }
-.grafik-ipucu-zaman { margin: 0 0 var(--aralik-1); color: var(--metin-2); font-weight: 700; }
-.grafik-ipucu ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.grafik-ipucu-zaman { margin: 0 0 6px; font-weight: 600; }
+.grafik-ipucu-bos { margin: 0; opacity: 0.85; }
+.grafik-ipucu ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .grafik-ipucu li { display: flex; align-items: center; gap: var(--aralik-2); white-space: nowrap; }
+.grafik-ipucu-deger { min-width: 5ch; font-weight: 600; text-align: right; }
 .grafik-nokta { width: 8px; height: 8px; border-radius: var(--kose-tam); flex: none; }
-.grafik-ipucu-cift { font-weight: 700; margin-right: auto; padding-left: 2px; }
-.grafik-ipucu-durum { color: var(--metin-soluk); min-width: 60px; text-align: right; }
-.grafik-ipucu-durum--ust { color: var(--vurgu); font-weight: 700; }
+.grafik-ipucu .grafik-nokta { box-shadow: 0 0 0 1px var(--metin-ters); }
+.grafik-ipucu-cift { margin-right: auto; padding-left: 2px; overflow: hidden; text-overflow: ellipsis; opacity: 0.9; }
+.grafik-ipucu-durum { min-width: 60px; text-align: right; opacity: 0.7; }
+.grafik-ipucu-durum--ust { opacity: 1; font-weight: 600; }
+
+/* Gösterge: ÇİFT · ŞU AN (geniş kapta sağda 280 px; dar kapta grafiğin altında) */
+/* Satırlar kendi içinde kayar; başlık ve "Diğer N çift" satırı hep görünür kalır. */
+.grafik-lejant { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.grafik-govde--sagda .grafik-lejant { flex: 0 0 280px; }
+.grafik-lejant-bas, .grafik-lejant-dip { flex: none; }
+.grafik-lejant ul { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* Dar kapta gösterge grafiğin altında: "Tümünü göster"de 50 satır sayfayı uzatmasın, ~8 satır görünür. */
+.grafik-govde:not(.grafik-govde--sagda) .grafik-lejant ul { max-height: 412px; }
+.grafik-lejant-bas {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 0 8px 10px; border-bottom: 1px solid var(--cizgi);
+  color: var(--metin-2); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; line-height: 16px; text-transform: uppercase;
+}
+.grafik-lejant ul { list-style: none; margin: 0; padding: 0; }
+.grafik-lejant li { border-bottom: 1px solid var(--cizgi); }
+.grafik-lejant-satir {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; margin: 3px 0; padding: 4px 8px;
+  border: 0; border-radius: var(--kose-kucuk); background: transparent; color: var(--metin);
+  font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gecis);
+}
+.grafik-lejant-satir:hover, .grafik-lejant-satir--odak, .grafik-lejant-satir[aria-pressed='true'] { background: var(--girinti); }
+/* Dokunularak sabitlenen çift üzerine gelinenden ayrılsın: ince çerçeve. */
+.grafik-lejant-satir[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--cizgi-koyu); }
+.grafik-lejant-renk { display: inline-flex; gap: 3px; flex: none; }
+.grafik-lejant-adlar { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: var(--punto-kucuk); line-height: 1.35; }
+.grafik-lejant-adlar strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.grafik-lejant-adlar span { overflow: hidden; color: var(--metin-2); text-overflow: ellipsis; white-space: nowrap; }
+.grafik-lejant-deger { flex: none; font-size: var(--punto); font-weight: 600; }
+.grafik-lejant-deger--alt { color: var(--metin-soluk); font-weight: 500; }
+.grafik-lejant-dip { margin: 12px 8px 0; color: var(--metin-2); font-size: var(--punto-kucuk); }
 
 /* --- 3.5 perspektif --- */
-.perspektif { display: flex; align-items: center; gap: var(--aralik-3); flex-wrap: wrap; margin-bottom: var(--aralik-2); }
+.perspektif { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.perspektif-ad { color: var(--metin-2); font-size: var(--punto); }
+.perspektif .secim { min-width: 200px; max-width: 300px; }
 .perspektif-etiket { display: flex; align-items: center; gap: var(--aralik-2); font-weight: 700; color: var(--metin-2); font-size: var(--punto-kucuk); }
 .perspektif-etiket select {
   font: inherit; font-weight: 400; color: var(--metin); min-height: 36px; max-width: 260px;
   padding: 0 var(--aralik-2); border: 1px solid var(--cizgi-koyu); border-radius: var(--kose); background: var(--cam);
 }
 .perspektif-secili { display: inline-flex; align-items: center; gap: var(--aralik-2); flex-wrap: wrap; font-size: var(--punto-kucuk); }
-.perspektif-temizle { min-height: 32px; font-size: var(--punto-kucuk); font-weight: 700; }
+.perspektif-temizle { min-height: 36px; font-size: var(--punto-kucuk); }
 .kisi-dugme {
   font: inherit; color: inherit; background: none; border: none; padding: 2px 4px; margin: -2px -4px;
   border-radius: var(--kose-kucuk); cursor: pointer; min-width: 0; max-width: 100%; display: inline-flex;
@@ -220,14 +279,6 @@
   .perspektif-etiket select { min-height: 40px; }
 }
 
-/* --- Görünürlük (2026-10): tam genişlik eşik + grafik paneli --- */
-.kurulum-sinyal { margin-bottom: var(--aralik-4); }
-/* Eşik kartı ve canlı sinyal kartı: geniş ekranda yan yana (eşik dar, grafik geniş), dar ekranda alt alta. */
-.kurulum-sinyal { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--aralik-4); align-items: start; }
-.kurulum-grafik-kart { display: flex; flex-direction: column; gap: var(--aralik-3); }
-.kurulum-grafik-kart .grafik-dugme { flex: none; }
-@media (max-width: 900px) { .kurulum-sinyal { grid-template-columns: minmax(0, 1fr); } }
-.kurulum-sinyal:fullscreen { background: var(--zemin); padding: var(--aralik-5); overflow: auto; border-radius: 0; }
 /* Eşik altındaki çift soluk; üzerine gelinen çift öne çıkar, diğerleri solar. */
 .grafik-seri { transition: opacity var(--gecis); }
 .grafik-seri--alt { opacity: 0.28; }
