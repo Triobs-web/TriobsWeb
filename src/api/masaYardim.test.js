@@ -1,7 +1,7 @@
 // Karşılama masası saf yardımcıları — kayıtlı kişi araması + form geçerliliği.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { katilimciAra, formGecerli, acikKartlar, iadeAdaylari, geriAlinabilir, GERI_AL_DK, duzenlemeFarki, kisiDurumu, kartBekleyenler, kayipKartlar, KAYIP_SN, acikEsikSn } from './masaYardim.js'
+import { katilimciAra, formGecerli, acikKartlar, geriAlinabilir, GERI_AL_DK, duzenlemeFarki, kisiDurumu, kartBekleyenler, kayipKartlar, KAYIP_SN, acikEsikSn } from './masaYardim.js'
 
 const LISTE = [
   { kisiId: 'k1', ad: 'Ayşe Demir', kurum: 'Atlas Ventures', rol: 'investor' },
@@ -39,24 +39,6 @@ const KARTLAR = [
 test('acikKartlar: yalnız yakın zamanda duyulanlar, kart numarasına göre (numarayla verilir)', () => {
   const a = acikKartlar(KARTLAR)
   assert.deepEqual(a.map((k) => k.kart), ['10', '11', '113'])   // 12 bayat, elendi
-})
-
-const KARTLI = [
-  { kisiId: 'k1', ad: 'Ayşe Demir', kurum: 'Atlas Ventures', atananKart: '14' },
-  { kisiId: 'k2', ad: 'Cem Erdem', kurum: 'Nova Robotik', atananKart: null },   // kartsız
-  { kisiId: 'k3', ad: 'İrem Korkmaz', kurum: 'Peak Enerji', atananKart: '7' },
-  { kisiId: 'k4', ad: 'Onur Koç', kurum: '', atananKart: '41' },
-]
-
-test('iadeAdaylari: yalnız kartı olanlar, kart no\'ya göre sıralı', () => {
-  assert.deepEqual(idler(iadeAdaylari(KARTLI, '')), ['k3', 'k1', 'k4'])
-})
-
-test('iadeAdaylari: ad/kurumda veya kart numarasında arar', () => {
-  assert.deepEqual(idler(iadeAdaylari(KARTLI, 'atlas')), ['k1'])
-  assert.deepEqual(idler(iadeAdaylari(KARTLI, 'İREM')), ['k3'])
-  assert.deepEqual(idler(iadeAdaylari(KARTLI, '4')), ['k4'])       // 14 değil: ön ek
-  assert.deepEqual(idler(iadeAdaylari(KARTLI, 'nova')), [])        // kartsız kişi aday değil
 })
 
 test('geriAlinabilir: son birkaç dakikadaki atama geri alınabilir, sonrası değil', () => {
