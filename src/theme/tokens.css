@@ -86,7 +86,7 @@
   --pasif-zemin: #e0e6ee;
   --grup: #22487a;             /* "Grupta" durum rozeti */
   --grup-zemin: #d9e4f2;
-  --yildiz: #142033;           /* yatırımcı yıldızları: adın rengiyle (yeşil değil) */
+  --yildiz: #142033;           /* önem yıldızları: adın rengiyle (yeşil değil) */
 
   /* --- Figür sahnesi (Pano takip listesi ve Büyük görünüm): takip edilen kişi kırmızı, diğerleri gri.
          Renk tek başına değil: takip edilen ortada, biraz büyük, adı kalın; altında açıklama.

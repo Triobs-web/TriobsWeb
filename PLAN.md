@@ -36,6 +36,27 @@
 > - **Silinen kod:** artık kullanılmayan bileşen ve yardımcılar (gün boyu / ego görünümü, grup süzgeci, Pano kişi listesi,
 >   eşik, kalibrasyon, kart sağlığı ve yardımcıları); git geçmişinden geri alınabilir.
 > - **Açık kalan:** CSV toplu yükleme, Pano'daki kişi ayrıntısı ve raporlar mesleği değil üç rol adını gösterir.
+>
+> **18.12.2026 (Şevval ile tur): rol ayrımı kalktı, herkes aynı "katılımcı".** Uygulama artık her tür etkinlik ve
+> kişi için kullanılacak. Yukarıdaki 17.12 notunun "meslekte yatırımcı / girişimci geçerse o rolü alır" ve "Açık
+> kalan" maddeleri **artık geçerli değil**; aşağıdaki bölümlerde yatırımcı / girişimci / misafir ayrımını anlatan
+> her şey de eskidi. Özet:
+> - **Ad:** herkes kendi adıyla görünür (girişimcide kurum adı öne geçmez). Kural tek yerde: `src/api/ad.js`.
+> - **Rol işaretleri yok:** figürdeki göğüs işareti, rozetlerdeki rol şekli, kişi ayrıntısındaki rol adı ve Büyük
+>   görünümdeki işaret açıklaması kalktı. Kişi ayrıntısında adın altında meslek · kurum · yıldız yazar.
+> - **Kart Ver:** meslek yalnız meslektir (rol çıkarmaz; öneriler yalnız etkinlikte yazılmış meslekler). Önem yıldızı
+>   (0–5) ve rapor bilgileri (sektör / ilgi alanı, tanıtım, web, e-posta, izin) herkeste; aşama kalktı. Mesleği
+>   yazılmamış kayıtta rol adı değil "—" görünür. Yeni kişi sunucuya `rol: "guest"` ile gider; düzenlemede rol gönderilmez.
+> - **CSV:** içe aktarma yardımı ve örnek `ad, soyad, meslek, kurum, yıldız` (rol sütunu yok); dışa aktarmada Rol ve
+>   Aşama yerine Meslek.
+> - **Uyarı kuralları:** gruplar önem yıldızına göre (Herkes, ★3+ kişiler, ★4+ kişiler). Kural formunu açan ekran hâlâ
+>   yok (`KuralPaneli.jsx`, `KuralFormu.jsx` hiçbir yerden çağrılmıyor).
+> - **Rapor:** profil satırı herkeste meslek · kurum · sektör.
+> - **Mock:** etkinlik adı "Örnek Etkinlik"; kişiler nötr (hepsi `guest`, çeşitli meslek ve kurum, bir kısmı yıldızlı);
+>   anlaşma (`deal`, `repeat`) bildirimi yok; "Önemli kişi yalnız" rolden bağımsız (★3+ herkes).
+> - **Sunucudan istenen:** `SUNUCUDAN_ISTENENLER.md` §12. Gerçek sunucu değişene kadar: yatırımcı olmayana verilen
+>   yıldız sıfırlanır, rol sütunsuz CSV reddedilir, bildirim metinlerinde eski sözcükler geçer.
+> - **Silinen kod:** `IadePaneli.jsx`, `RolRozeti.jsx`, `RolRozeti.css` (kullanılmıyordu; içlerinde rol şekilleri vardı).
 
 ### Tek cümlede durum
 Brief §12'deki **beş önceliğin hepsi bitti** (Faz 0–5) ve üstüne bir **uçtan uca tarama + düzeltme turu** ile
