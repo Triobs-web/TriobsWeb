@@ -27,7 +27,7 @@ function Figur({ k, i, n, takipte, rol, vurgulu, isimsiz, onSec }) {
   const ad = satirAdi(k)
   const icerik = (
     <>
-      <Siluet poz={siluetPozu(k.id)} rol={k.role} ayna={i > (n - 1) / 2} gecikme={siluetGecikmesi(k.id)} />
+      <Siluet poz={siluetPozu(k.id)} ayna={i > (n - 1) / 2} gecikme={siluetGecikmesi(k.id)} />
       {!isimsiz && <span className="figur-ad">{ad}</span>}
       {rol && <span className="gorunmez"> ({rol})</span>}
     </>

@@ -1,5 +1,5 @@
-// Kod incelemesi R2 — mock doğruluğu: anlaşma geçmişi karta değil kişiye bağlı (kart başkasına
-// verilince devredilmez); bütün kartlar iade edilse de benzetim (kayıp kart senaryosu) çökmez.
+// Kod incelemesi R2 — mock doğruluğu: bütün kartlar iade edilse de benzetim (kayıp kart senaryosu) çökmez.
+// (Anlaşma geçmişi testi 18.12.2026'da anlaşma bildirimiyle birlikte kalktı.)
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -16,35 +16,6 @@ const bekle = (ms) => new Promise((c) => setTimeout(c, ms))
 const getj = async (u) => (await fetch(u)).json()
 const post = (u, body) => fetch(u, { method: 'POST', body: JSON.stringify(body) })
 after(() => { for (const c of acik) c.kill() })
-
-test('anlaşma geçmişi kişiye bağlı: iade edilip başkasına verilen kart "yeniden bir arada" üretmez, sayaç artar', async () => {
-  const B = 'http://localhost:8126'
-  baslat(['--port=8126', '--kisi=25', '--tohum=3', '--hizlandir=60', '--kopma=0', '--anlasmaSn=10'])
-  await hazir(8126)
-  let anlasma = null
-  for (let i = 0; i < 120 && !anlasma; i++) {
-    anlasma = (await getj(`${B}/state`)).alerts.find((a) => a.kind === 'deal' && a.people.every((p) => Number(p) < 100))
-    if (!anlasma) await bekle(150)
-  }
-  assert.ok(anlasma, 'bir anlaşma oluşmalı')
-  const [x, y] = anlasma.people
-  await post(`${B}/api/unassign`, { kart: x })
-  const yeni = await (await post(`${B}/api/people`, { ad: 'Yeni Sahip', rol: 'investor', yildiz: 3 })).json()
-  assert.equal((await post(`${B}/api/assign`, { kisiId: yeni.kisiId, kart: x })).status, 200)
-  const atamaT = Date.now() / 1000
-  const dealsOnce = (await getj(`${B}/state`)).stats.deals
-  await post(`${B}/api/demo/tut`, { a: x, b: y, mod: 'yuzyuze' })
-  let yeniAnlasma = null
-  for (let i = 0; i < 120 && !yeniAnlasma; i++) {
-    const s = await getj(`${B}/state`)
-    const sonra = s.alerts.filter((a) => a.t > atamaT && a.people.includes(x) && a.people.includes(y))
-    assert.ok(!sonra.some((a) => a.kind === 'repeat'), 'yeni sahip için "Yeniden bir arada" çıkmamalı')
-    yeniAnlasma = sonra.find((a) => a.kind === 'deal')
-    if (yeniAnlasma) assert.ok(s.stats.deals > dealsOnce, `anlaşma sayacı artmalı (${dealsOnce} → ${s.stats.deals})`)
-    else await bekle(150)
-  }
-  assert.ok(yeniAnlasma, 'yeni kişi çifti kendi anlaşmasını almalı')
-})
 
 test('bütün kartlar iade edilse de benzetim çökmez (kayıp kart senaryosu boş listede)', async () => {
   const B = 'http://localhost:8127'

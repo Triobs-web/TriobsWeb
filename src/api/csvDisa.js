@@ -2,8 +2,6 @@
 // ayraç, ondalıkta virgül, gerekirse tırnak. Tarayıcıda üretilir (sunucu beklenmez).
 import { raporAdi, kisiDurumYazisi, etkinlikSaati, oturumSuresiSn } from './rapor.js'
 
-const ROL = { investor: 'Yatırımcı', founder: 'Girişimci', guest: 'Misafir' }
-
 export function csvAlan(v) {
   const s = v == null ? '' : String(v)
   return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
@@ -15,16 +13,15 @@ export const csvMetni = (basliklar, satirlar) =>
 // Dakika, tek ondalık, Türkçe virgül: 1540 sn → "25,7"
 export const dakikaCsv = (sn) => (Math.round((sn / 60) * 10) / 10).toFixed(1).replace('.', ',')
 
-const ASAMA = { fikir: 'Fikir', mvp: 'MVP', gelir: 'Gelir', buyume: 'Büyüme' }
-
+// Herkes aynı "katılımcı" (Şevval, 18.12.2026): Rol ve Aşama sütunları yerine Meslek.
 export function katilimcilarCsv(rapor) {
   return csvMetni(
-    ['Ad', 'Rol', 'Kurum', 'Yıldız', 'Kart', 'Toplam (dk)', 'Görüşme', 'Görüştüğü kişi',
-      'Sektör / ilgi alanı', 'Aşama', 'E-posta', 'Paylaşım izni'],
+    ['Ad', 'Meslek', 'Kurum', 'Yıldız', 'Kart', 'Toplam (dk)', 'Görüşme', 'Görüştüğü kişi',
+      'Sektör / ilgi alanı', 'E-posta', 'Paylaşım izni'],
     rapor.kisiSatirlari.map((r) => [
-      r.kisi.ad, ROL[r.kisi.rol] ?? '', r.kisi.kurum ?? '', r.kisi.yildiz || '',
+      r.kisi.ad, r.kisi.meslek ?? '', r.kisi.kurum ?? '', r.kisi.yildiz || '',
       kisiDurumYazisi(r.kisi), dakikaCsv(r.toplamSn), r.gorusmeSayisi, r.kisiSayisi,
-      r.kisi.sektor ?? '', ASAMA[r.kisi.asama] ?? '', r.kisi.eposta ?? '', r.kisi.paylasim ? 'evet' : 'hayır',
+      r.kisi.sektor ?? '', r.kisi.eposta ?? '', r.kisi.paylasim ? 'evet' : 'hayır',
     ]),
   )
 }

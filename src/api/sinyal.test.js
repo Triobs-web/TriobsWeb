@@ -82,8 +82,7 @@ test('perspektifKisileri: çifti duyulanlar kart no sırasıyla; seçili kişi �
   assert.ok(perspektifKisileri([], PEOPLE, '10').some((k) => k.id === '10'))
 })
 
-test('kısa ad (Kurulum rozet/seçici): girişimcide kurum, diğerlerinde ad', () => {
-  assert.equal(kisaAd({ role: 'founder', name: 'Serkan', org: 'Oyun Evreni' }), 'Oyun Evreni')
-  assert.equal(kisaAd({ role: 'founder', name: 'Serkan', org: '' }), 'Serkan')
-  assert.equal(kisaAd({ role: 'investor', name: 'Ayşe', org: 'Atlas' }), 'Ayşe')
+test('kısa ad (Kurulum rozet/seçici): herkeste kişinin adı, kurum değil', () => {
+  assert.equal(kisaAd({ role: 'founder', name: 'Serkan', org: 'Oyun Evreni' }), 'Serkan')
+  assert.equal(kisaAd({ name: 'Ayşe', org: 'Atlas' }), 'Ayşe')
 })

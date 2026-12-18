@@ -97,23 +97,22 @@ test('iade edilen kişi yeni kart alınca süreleri geri gelir (silinmemiş)', a
   assert.ok(t.min >= p.min, `süre geri gelmeli (${p.min} → ${t.min})`)
 })
 
-test('PATCH: rol/ad değişir ve panoya yansır; geçersiz rol yok sayılır; renk sabit', async () => {
-  const kisi = (await getj(`${B}/api/people`)).find((k) => k.atananKart && k.rol === 'founder')
-  let r = await patch(`${B}/api/people/${kisi.kisiId}`, { ad: 'Yeni Ad', rol: 'investor', yildiz: 9 })
+test('PATCH: ad ve yıldız değişir ve panoya yansır (yıldız rolden bağımsız); geçersiz rol yok sayılır; renk sabit', async () => {
+  const kisi = (await getj(`${B}/api/people`)).find((k) => k.atananKart && !k.yildiz)
+  let r = await patch(`${B}/api/people/${kisi.kisiId}`, { ad: 'Yeni Ad', yildiz: 9 })
   assert.equal(r.status, 200)
   const g = await r.json()
-  assert.equal(g.rol, 'investor')
-  assert.equal(g.yildiz, 5, 'yıldız 1–5 aralığına kırpılmalı')
+  assert.equal(g.rol, 'guest')
+  assert.equal(g.yildiz, 5, 'yıldız 0–5 aralığına kırpılmalı')
   assert.equal(g.renk, kisi.renk)
 
   r = await patch(`${B}/api/people/${kisi.kisiId}`, { rol: 'uydurma', ad: '   ' })
   const g2 = await r.json()
-  assert.equal(g2.rol, 'investor', 'geçersiz rol yok sayılmalı')
+  assert.equal(g2.rol, 'guest', 'geçersiz rol yok sayılmalı')
   assert.equal(g2.ad, 'Yeni Ad', 'boş ad yok sayılmalı')
 
   await bekle(100)
   const p = (await getj(`${B}/state`)).people.find((x) => x.id === kisi.atananKart)
   assert.equal(p.name, 'Yeni Ad')
-  assert.equal(p.role, 'investor')
   assert.equal(p.stars, '★★★★★')
 })

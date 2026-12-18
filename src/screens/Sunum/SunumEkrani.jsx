@@ -92,10 +92,6 @@ export default function SunumEkrani() {
             </li>
           ))}
         </ul>
-        <p className="sunum-anahtar">
-          Göğüsteki işaret: <span aria-hidden="true">○</span> yatırımcı · <span aria-hidden="true">□</span> girişimci ·{' '}
-          <span aria-hidden="true">◇</span> misafir
-        </p>
       </footer>
     </main>
   )

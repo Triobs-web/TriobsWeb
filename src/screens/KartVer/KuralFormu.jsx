@@ -1,14 +1,14 @@
-// Uyarı kuralı formu: tek cümle gibi kurulur — [kim] ile [kiminle] [ne zaman]. Kim / kiminle: bir grup (yatırımcılar,
-// ★4+ yatırımcılar, girişimciler …) ya da belirli kişiler (aramayla seçilir). Altta önizleme cümlesi.
+// Uyarı kuralı formu: tek cümle gibi kurulur — [kim] ile [kiminle] [ne zaman]. Kim / kiminle: bir grup (Herkes,
+// ★3+ kişiler, ★4+ kişiler; önem yıldızına göre) ya da belirli kişiler (aramayla seçilir). Altta önizleme cümlesi.
 // Sunucunun hata metni (ör. "kim: en az bir kişi seçin") formda gösterilir.
 import { useState } from 'react'
 import { GRUPLAR, grupDegeri, grupSecimi, kuralCumlesi } from '../../api/kurallar.js'
 import { katilimciAra } from '../../api/masaYardim.js'
 import { tamAd } from '../../api/ad.js'
 
-const secimFormu = (secim) => (secim?.kisiler
-  ? { tur: 'kisiler', kisiler: secim.kisiler, grup: 'investor' }
-  : { tur: 'grup', kisiler: [], grup: secim ? grupDegeri(secim) : 'investor' })
+const secimFormu = (secim, varsayilan = 'herkes') => (secim?.kisiler
+  ? { tur: 'kisiler', kisiler: secim.kisiler, grup: varsayilan }
+  : { tur: 'grup', kisiler: [], grup: secim ? grupDegeri(secim) : varsayilan })
 const secimGovdesi = (f) => (f.tur === 'kisiler' ? { kisiler: f.kisiler } : grupSecimi(f.grup))
 
 function SecimSecici({ baslik, deger, onDegis, katilimcilar, test }) {
@@ -63,8 +63,8 @@ function SecimSecici({ baslik, deger, onDegis, katilimcilar, test }) {
 
 export default function KuralFormu({ baslangic, katilimcilar, onKaydet, onIptal }) {
   const [ad, setAd] = useState(baslangic?.ad ?? '')
-  const [kim, setKim] = useState(() => secimFormu(baslangic?.kim))
-  const [kiminle, setKiminle] = useState(() => secimFormu(baslangic?.kiminle ?? { rol: 'founder', enAzYildiz: 0 }))
+  const [kim, setKim] = useState(() => secimFormu(baslangic?.kim, 'herkes4'))
+  const [kiminle, setKiminle] = useState(() => secimFormu(baslangic?.kiminle))
   const [zaman, setZaman] = useState(baslangic?.dakika ? 'dakika' : (baslangic ? 'yanyana' : 'dakika'))
   const [dakika, setDakika] = useState(baslangic?.dakika || 5)
   const [acik, setAcik] = useState(baslangic?.acik ?? true)
@@ -93,7 +93,7 @@ export default function KuralFormu({ baslangic, katilimcilar, onKaydet, onIptal 
     <div className="kisisec-form kuralform" data-test="kural-formu">
       <h2 className="kontrol-baslik">{baslangic ? 'Uyarı kuralını düzenle' : 'Yeni uyarı kuralı'}</h2>
       <label className="kisisec-etiket">Kuralın adı (isteğe bağlı; boşsa cümleden oluşur)
-        <input className="kisisec-girdi" value={ad} maxLength={80} placeholder="ör. Önemli yatırımcı uzun görüşmede"
+        <input className="kisisec-girdi" value={ad} maxLength={80} placeholder="ör. Önemli kişi uzun görüşmede"
           onChange={(e) => setAd(e.target.value)} data-test="kural-ad" />
       </label>
       <SecimSecici baslik="Kim" deger={kim} onDegis={setKim} katilimcilar={katilimcilar} test="kural-kim" />

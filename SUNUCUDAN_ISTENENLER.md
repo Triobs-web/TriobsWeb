@@ -285,6 +285,9 @@ dakikadan uzun birlikte kalınca]"*. Koşul sağlanınca bildirim akışına bir
 
 ## 11. Serbest meslek alanı (17.12.2026) — mock'ta var, gerçek sunucudan **isteniyor**
 
+> **18.12.2026 güncellemesi:** aşağıdaki "rol meslekten çıkar" ve "meslek boşsa rolün adı" maddeleri artık geçerli
+> değil — rol ayrımı tümden kalktı, bkz. **§12**. `meslek` alanı isteği aynen duruyor.
+
 Etkinlikler artık yalnız yatırımcı ve girişimci buluşması değil: katılımcıların mesleği çeşitli (avukat, mühendis,
 doktor …). Kart Ver'de **Meslek** üç düğme (Yatırımcı / Girişimci / Misafir) yerine **serbest yazı kutusu** oldu
 (Kişi ekle ve Kişiyi düzenle). İstek küçük: kişi kaydına bir metin alanı.
@@ -304,3 +307,32 @@ doktor …). Kart Ver'de **Meslek** üç düğme (Yatırımcı / Girişimci / Mi
   kişi rolünün adıyla listelenir (ör. "Avukat" yazılan kişi "Misafir" görünür). Bilinmeyen alan yüzünden istek
   reddedilmemeli (mock yok sayar).
 - `/state` değişmiyor (`people[].role` aynı). Mesleğin Pano'da da görünmesi istenirse ayrıca konuşulur.
+
+## 12. Rol ayrımı kalktı: herkes aynı "katılımcı" (18.12.2026) — mock'ta var, gerçek sunucudan **isteniyor**
+
+Uygulama artık yalnız yatırımcı–girişimci buluşmaları için değil, her tür etkinlik ve kişi için kullanılacak
+(Şevval). Arayüzde yatırımcı / girişimci / misafir ayrımı hiçbir yerde yok: rol işareti, rol adı, girişimcide kurum
+adının öne geçmesi, meslekten rol çıkarma, aşama ve rol grupları kalktı. Herkes ad, meslek, iş (kurum), önem
+yıldızı ve rapor bilgileriyle aynı biçimde kaydedilir.
+
+**Arayüzün bugün gönderdiği:** yeni kişide `rol: "guest"`; düzenlemede `rol` hiç gönderilmez (eski kaydın rolü
+değişmez). `yildiz` (0–5) herkes için gönderilir; `asama` hiç gönderilmez.
+
+| # | İstek | Neden |
+|---|---|---|
+| 12.1 | `yildiz` (0–5) **her rolde** saklansın (bugün yalnız `investor`'da tutuluyor, diğerlerinde 0'a iniyor). `/state.people[].tier` / `stars` da buna göre. | Önem yıldızı herkese açık; misafir olarak eklenen birine 4 yıldız verilince gerçek sunucu bunu 0 yapıyor. |
+| 12.2 | Profil alanları (`sektor`, `tanitim`, `web`, `eposta`, `paylasim`) her rolde aynı saklansın. `asama` artık kullanılmıyor (gelirse yok sayılabilir, `Kisi`'den çıkarılabilir). | Kart Ver'deki "Rapor bilgileri" herkeste aynı alanlar. |
+| 12.3 | `rol` **isteğe bağlı** olsun: gönderilmezse `guest`. Geçersiz değer 400 yerine yok sayılabilir. | Arayüzde rol seçimi yok. |
+| 12.4 | CSV içe aktarma: **`rol` sütunu zorunlu olmasın** (varsa yok sayılsın, satır "rol anlaşılamadı" diye atlanmasın); **`meslek` sütunu** eklensin. Başlıksız dosyada sıra: `ad, soyad, meslek, kurum, yıldız, sektör, tanıtım, web, e-posta, izin`. `aşama` sütunu yok sayılsın. | Kart Ver'deki CSV yardımı ve örnek dosya artık bu sütunları gösteriyor. **Gerçek sunucu değişene kadar rol sütunsuz CSV reddedilir.** |
+| 12.5 | Uyarı kurallarında gruplar önem yıldızına göre: arayüz yalnız `{ rol: "herkes", enAzYildiz: 0 \| 3 \| 4 }` gönderiyor. Kayıtlı eski kurallardaki `investor` / `founder` / `guest` de "herkes" gibi değerlendirilsin (yalnız yıldız eşiğine bakılsın). Kural adı üretilirken: `★4+ kişiler`, `herkes`; belirli kişide kişinin **adı** (kurum değil). | Arayüz eski rol gruplarını göstermiyor; eski kural arayüzde "★4+ kişiler" görünürken sunucu yalnız yatırımcılara uygularsa yanıltır. |
+| 12.6 | Bildirimler: `deal` ("Potansiyel anlaşma") ve `repeat` ("Yeniden bir arada") yatırımcı × girişimci çiftine bağlı — **kaldırılsın**. `idle_investor` rolden bağımsız olsun: ★3+ **herhangi bir kişi** 6 dk yalnız → başlık "Önemli kişi yalnız" (tür adı `idle_investor` kalabilir; arayüz yalnız simgesini seçiyor). `no_investor` da rol kurgusundan; kaldırılabilir. | Bildirim metinlerinde "yatırımcı / girişimci / anlaşma" geçmesin. |
+| 12.7 | Görünen adlarda girişimcide kurum adı öne geçmesin (bildirim `detail`, `withName`, kural adı): herkes kendi adıyla. | Arayüz de artık her yerde kişinin adını yazıyor. |
+| 12.8 | `/state.stats` içinde `mixedMin`, `deals`, `reached`, `founders`; `people[]` içinde `invMin`, `invPeers`; `rules.dealAfterS` — arayüz hiçbirini okumuyor, rol / anlaşma hesabına dayanıyor. Gönderilmeye devam etmesi zarar vermez; kaldırılabilir. | Mock bunları artık üretmiyor. |
+| 12.9 | Demo / deneme verisindeki etkinlik adları nötr olsun (mock: "Örnek Etkinlik", "Bahar Etkinliği"; eskisi "Yatırımcı Buluşması", "Girişim Buluşması", "Yatırımcı Günü"). | Etkinlik adı Pano ve Rapor başlığında görünüyor. |
+
+`/state.people[].role` sözleşmede kalabilir (mock hep `"guest"` yazıyor); arayüz ona bakmıyor.
+
+**Mock (`mock-server/mock.js`) bugün bu hâlde:** başlangıç kadrosu herkes `guest`, çeşitli meslek ve kurumlarla,
+bir kısmı yıldızlı; yıldız her rolde 0–5; `asama` yok; CSV'de `rol` / `aşama` sütunu yok sayılır, `meslek` okunur;
+kural grupları yıldıza göre; `deal` / `repeat` bildirimi yok; "Önemli kişi yalnız" rolden bağımsız; etkinlik adı
+"Örnek Etkinlik".

@@ -54,21 +54,21 @@ test('şema: durum nesnesi brief §5.1 ile alan alan birebir', async () => {
 
   assert.deepEqual(Object.keys(s).sort(), [
     'alerts', 'chartSeconds', 'clock', 'edges', 'elapsed', 'event', 'history',
-    'live', 'people', 'receiverAge', 'rules', 'signals', 'stats', 'threshold',
+    'live', 'people', 'receiverAge', 'signals', 'stats', 'threshold',
   ])
 
   assert.equal(s.people.length, 25)
   for (const k of s.people) {
     assert.deepEqual(Object.keys(k).sort(), [
-      'color', 'id', 'idleSinceS', 'invMin', 'invPeers', 'live', 'min', 'name', 'org',
+      'color', 'id', 'idleSinceS', 'live', 'min', 'name', 'org',
       'role', 'seenAgo', 'stars', 'status', 'tier', 'withName',
     ])
     assert.equal(typeof k.id, 'string')
-    assert.ok(['investor', 'founder', 'guest'].includes(k.role))
+    assert.equal(k.role, 'guest', 'herkes aynı "katılımcı" (18.12.2026)')
     assert.match(k.color, /^#[0-9a-f]{6}$/i)
     assert.ok(['talking', 'idle', 'away'].includes(k.status))
     assert.equal(typeof k.withName, 'string')
-    for (const alan of ['live', 'min', 'invMin', 'invPeers', 'tier']) {
+    for (const alan of ['live', 'min', 'tier']) {
       assert.equal(typeof k[alan], 'number', `people.${alan}`)
     }
     assert.ok(k.seenAgo === null || typeof k.seenAgo === 'number')
@@ -77,19 +77,18 @@ test('şema: durum nesnesi brief §5.1 ile alan alan birebir', async () => {
     assert.ok(kartNo >= 1 && kartNo < 100, 'kart no 1–99 (100+ dinleyici, kişi değil)')
   }
 
-  // rol sırası: yatırımcılar → girişimciler → misafirler (brief §5.1 yorumu)
-  const rolSira = s.people.map((k) => ({ investor: 0, founder: 1, guest: 2 })[k.role])
-  assert.deepEqual(rolSira, [...rolSira].sort((a, b) => a - b))
+  assert.ok(s.people.some((k) => k.tier > 0), 'bazı kişiler önem yıldızlı')
 
   for (const c of s.live) assert.deepEqual(Object.keys(c).sort(), ['a', 'b', 'real', 'rssi'])
   for (const e of s.edges) assert.deepEqual(Object.keys(e).sort(), ['a', 'b', 'min'])
   for (const b of s.alerts) {
     assert.deepEqual(Object.keys(b).sort(), ['clock', 'detail', 'kind', 'people', 'severity', 't', 'title'])
-    assert.ok(['deal', 'repeat', 'idle_investor', 'lost', 'no_investor'].includes(b.kind))
-    assert.ok(['deal', 'warn', 'serious'].includes(b.severity))
+    assert.ok(['idle_investor', 'lost'].includes(b.kind), `rol / anlaşma bildirimi yok: ${b.kind}`)
+    assert.ok(['warn', 'serious'].includes(b.severity))
     assert.match(b.clock, /^\d{2}:\d{2}$/)
   }
-  assert.deepEqual(Object.keys(s.stats).sort(), ['deals', 'done', 'founders', 'livePairs', 'mixedMin', 'reached'])
+  assert.deepEqual(Object.keys(s.stats).sort(), ['done', 'livePairs'])
+  assert.equal(s.event.name, 'Örnek Etkinlik')
   assert.ok(s.receiverAge === null || typeof s.receiverAge === 'number')
   assert.equal(typeof s.elapsed, 'number')
   assert.deepEqual(Object.keys(s.event).sort(), ['date', 'name', 'progress', 'sub'])
@@ -112,7 +111,6 @@ test('şema: durum nesnesi brief §5.1 ile alan alan birebir', async () => {
     }
   }
   assert.equal(s.chartSeconds, 90)
-  assert.deepEqual(Object.keys(s.rules), ['dealAfterS'])
 })
 
 test('şema: canlı çift ↔ kişi durumu tutarlı', async () => {
@@ -178,7 +176,7 @@ test('kontrol: eşik değişir ve aralık dışı reddedilir', async () => {
 
 // ---------- 2) DAVRANIŞ (port 8103, hızlandırılmış zaman) ----------
 
-test('senaryo: atanmamış kart, kayıp kartı ve anlaşma bildirimi doğar', async () => {
+test('senaryo: atanmamış kart ve kayıp kartı doğar; anlaşma bildirimi yok, süreler birikir', async () => {
   sunucuBaslat(['--port=8103', '--kisi=25', '--tohum=7', '--hizlandir=120', '--kopma=0'])
   await hazirBekle(8103)
 
@@ -192,17 +190,14 @@ test('senaryo: atanmamış kart, kayıp kartı ve anlaşma bildirimi doğar', as
   const kayipKisi = kayip.s.people.find((k) => k.id === kayipBildirim.people[0])
   assert.ok(kayipKisi.seenAgo === null || kayipKisi.seenAgo > 30)
 
-  const anlasma = await bekleKi(8103, (s) => s.alerts.some((b) => b.kind === 'deal'), 15000)
-  assert.ok(anlasma.tamam, 'deal bildirimi düşmedi')
-  assert.ok(anlasma.s.stats.deals >= 1)
+  // süreler birikir
+  const birikti = await bekleKi(8103, (s) => s.edges.length > 0 && s.stats.done > 0, 15000)
+  assert.ok(birikti.tamam, 'görüşme süresi birikmedi')
+  assert.ok(birikti.s.alerts.every((b) => b.kind !== 'deal' && b.kind !== 'repeat'), 'anlaşma bildirimi üretilmez')
 
   // bildirimler yalnız eklenir, en eski başta (brief §5.1)
-  const zamanlar = anlasma.s.alerts.map((b) => b.t)
+  const zamanlar = birikti.s.alerts.map((b) => b.t)
   assert.deepEqual(zamanlar, [...zamanlar].sort((a, b) => a - b))
-
-  // süreler birikir
-  assert.ok(anlasma.s.edges.length > 0)
-  assert.ok(anlasma.s.stats.mixedMin > 0)
 })
 
 test('sıfırla: süreler, geçmiş ve bildirimler temizlenir', async () => {
@@ -217,7 +212,6 @@ test('sıfırla: süreler, geçmiş ve bildirimler temizlenir', async () => {
   assert.ok(s.elapsed < 60, 'elapsed sıfırlanmalı')
   for (const k of s.people) {
     assert.equal(k.min, 0)
-    assert.equal(k.invMin, 0)
   }
 })
 

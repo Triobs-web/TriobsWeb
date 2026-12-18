@@ -151,7 +151,7 @@
   .rp-tablo th:first-child, .rp-tablo td:first-child { padding-left: 16px; }
 }
 
-/* Yatırımcı × girişimci matrisi: sütun başlıkları dikey (çok girişimcide sığsın), hücre koyuluğu = süre. */
+/* Kişi × kişi matrisi: sütun başlıkları dikey (çok kişide sığsın), hücre koyuluğu = süre. */
 .rp-matris th, .rp-matris td { padding: 8px 6px; }
 .rp-matris th[scope='row'] { padding-left: 24px; font-weight: 400; white-space: nowrap; }
 .rp-matris-kose { color: var(--metin-soluk); font-weight: 400; vertical-align: bottom; }
@@ -212,7 +212,7 @@
   .rp-yogunluk { padding: 20px; }
   .rp-yogunluk-alan { height: 140px; }
   .rp-bos { padding: 20px; }
-  /* Kişi tabloları telefonda kart: ad, altında "8 yatırımcı · 1 sa 24 dk", sonra çipler (yatay kaydırma yok). */
+  /* Kişi tabloları telefonda kart: ad, altında "8 kişi · 1 sa 24 dk", sonra çipler (yatay kaydırma yok). */
   .rp-tablo--kisi { min-width: 0; }
   .rp-tablo--kisi thead { display: none; }
   .rp-tablo--kisi, .rp-tablo--kisi tbody { display: block; }

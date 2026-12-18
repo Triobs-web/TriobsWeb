@@ -49,10 +49,10 @@ test('durumCumlesi: görünmüyor → seenAgo ile', () => {
   )
 })
 
-test('gorunenAd: girişimcide kurum öne (brief §3)', () => {
-  assert.equal(gorunenAd({ role: 'founder', name: 'Cem Erdem', org: 'Nova Robotik' }), 'Nova Robotik · Cem Erdem')
-  assert.equal(gorunenAd({ role: 'founder', name: 'Cem Erdem', org: '' }), 'Cem Erdem')
-  assert.equal(gorunenAd({ role: 'investor', name: 'Ayşe Demir', org: 'Atlas' }), 'Ayşe Demir')
+test('gorunenAd: herkes kendi adıyla (kurum öne geçmez)', () => {
+  assert.equal(gorunenAd({ role: 'founder', name: 'Cem Erdem', org: 'Nova Robotik' }), 'Cem Erdem')
+  assert.equal(gorunenAd({ role: 'guest', name: 'Cem Erdem', org: '' }), 'Cem Erdem')
+  assert.equal(gorunenAd({ name: 'Ayşe Demir', org: 'Atlas' }), 'Ayşe Demir')
 })
 
 test('atanmamisKartMi: sunucunun otomatik eklediği "Kart N" misafiri', () => {

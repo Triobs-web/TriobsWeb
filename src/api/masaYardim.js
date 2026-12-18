@@ -21,62 +21,46 @@ export function kisiDurumu(k, kayip = false) {
 }
 export const kartBekleyenler = (liste) => liste.filter((k) => kisiDurumu(k).tur === 'bekliyor')
 
-// Yeni kişi formu geçerli mi: ad zorunlu, rol tanımlı olmalı (rol yazılan meslekten çıkar, bkz. meslektenRol).
+// Yeni kişi formu geçerli mi: ad zorunlu. Rol artık formda seçilmez (Şevval, 18.12.2026: herkes aynı "katılımcı");
+// sunucu hâlâ rol isterse kisiGonderimi onu tamamlar.
 export function formGecerli(form) {
-  return Boolean(form?.ad?.trim()) && ['investor', 'founder', 'guest'].includes(form?.rol)
+  return Boolean(form?.ad?.trim())
 }
 
-// --- Meslek serbest yazılır (Şevval, 17.12.2026: "seçilebilir değil girilebilir; artık yalnız yatırımcı ve
-// girişimci değil"). Sunucu kişiyi hâlâ üç rolden biriyle tanır; yıldız, rapor alanları, göğüsteki işaret ve uyarı
-// kuralları role bakar. Bu yüzden rol yazılan meslekten çıkar: içinde "yatırımcı" sözcüğü geçen meslek → investor
-// ("Melek yatırımcı" da), "girişimci" geçen → founder, başka her meslek (boş dahil) → guest. İkisi de geçiyorsa önce
-// yazılan. Büyük-küçük harf ve Türkçe harf farkı önemsiz ("YATIRIMCI", "yatirimci"); "girişimcilik" gibi ekli sözcük sayılmaz.
+// --- Meslek serbest yazılır (Şevval, 17.12.2026: "seçilebilir değil girilebilir"). Hiçbir şeyi açıp kapamaz: yatırımcı /
+// girişimci kurgusu kalktı (18.12.2026), yıldız ve rapor bilgileri herkeste aynıdır.
 export const MESLEK_EN_COK = 60
-const MESLEK_ROLU = { yatirimci: 'investor', investor: 'investor', girisimci: 'founder', founder: 'founder' }
 const meslekDuzelt = (s) => String(s ?? '').trim().replace(/\s+/g, ' ').slice(0, MESLEK_EN_COK)
-export function meslektenRol(meslek) {
-  const sozcuk = sadelestir(meslekDuzelt(meslek)).split(/[^a-z0-9]+/).find((s) => MESLEK_ROLU[s])
-  return sozcuk ? MESLEK_ROLU[sozcuk] : 'guest'
-}
-/** Meslek kutusuna yazılınca formun yeni hâli: meslekle birlikte rol de değişir (yıldız ve rapor alanları ona bakar). */
-export const meslekYaz = (form, deger) => ({ ...form, meslek: deger, rol: meslektenRol(deger) })
+/** Kişinin görünen mesleği (düzenleme formunun başlangıcı da bu): yazılmışsa o, yoksa boş. */
+export const meslekYazisi = (k) => meslekDuzelt(k?.meslek)
 
-const ROL_ADI = { investor: 'Yatırımcı', founder: 'Girişimci', guest: 'Misafir' }
-const rolAdi = (rol) => ROL_ADI[rol] ?? ''
-/** Kişinin görünen mesleği: yazılmışsa o; yazılmamışsa (eski kayıt, CSV ile gelen) rolün adı. */
-export const meslekYazisi = (k) => meslekDuzelt(k?.meslek) || rolAdi(k?.rol)
-/**
- * Düzenleme formunda meslek kutusunun başlangıcı: yazılmış meslek; yoksa yatırımcı / girişimcide rolün adı (kutu boş
- * görünüp rol yanlışlıkla silinmesin), misafirde boş.
- */
-export const formMeslegi = (k) => meslekDuzelt(k?.meslek) || (k?.rol === 'investor' || k?.rol === 'founder' ? rolAdi(k.rol) : '')
-
-const HAZIR_MESLEKLER = ['Yatırımcı', 'Girişimci']
-/** Meslek kutusunun önerileri: "Yatırımcı", "Girişimci", ardından etkinlikte yazılmış öbür meslekler (Türkçe sıra;
- *  yazımı farklı da olsa aynı meslek bir kez). */
+/** Meslek kutusunun önerileri: etkinlikte daha önce yazılmış meslekler (Türkçe sıra; yazımı farklı da olsa aynı
+ *  meslek bir kez). Hazır meslek yok. */
 export function meslekOnerileri(liste) {
-  const gorulen = new Set(HAZIR_MESLEKLER.map(sadelestir))
-  const diger = []
+  const gorulen = new Set()
+  const meslekler = []
   for (const k of liste ?? []) {
     const meslek = meslekDuzelt(k.meslek)
     const anahtar = sadelestir(meslek)
     if (!meslek || gorulen.has(anahtar)) continue
     gorulen.add(anahtar)
-    diger.push(meslek)
+    meslekler.push(meslek)
   }
-  return [...HAZIR_MESLEKLER, ...diger.sort((a, b) => a.localeCompare(b, 'tr'))]
+  return meslekler.sort((a, b) => a.localeCompare(b, 'tr'))
 }
 
-// Kişi düzenleme (brief §6): yalnız değişen alanlar gönderilir; renk hiç
-// gönderilmez (değişmez). Yatırımcı değilse yıldız 0'dır, girişimci değilse aşama boş.
-// Profil (rapor 2. adım): sektör, aşama, tanıtım, web, e-posta, paylaşım izni; eski kayıtta alan yoksa boş / hayır.
+// Kişi düzenleme (brief §6): yalnız değişen alanlar gönderilir; renk hiç gönderilmez (değişmez).
+// Önem yıldızı (0–5) herkeste. Profil (rapor 2. adım): sektör / ilgi alanı, tanıtım, web, e-posta, paylaşım izni;
+// eski kayıtta alan yoksa boş / hayır. Aşama kalktı. Rol formda seçilmez: kişinin rolü olduğu gibi gider, yoksa
+// "guest" (sunucu rol istiyor; herkes aynı roldedir).
+const ROLLER = ['investor', 'founder', 'guest']
 export const PROFIL_METINLERI = ['sektor', 'tanitim', 'web', 'eposta']
 export function kisiGonderimi(form) {
   return {
     ...form,
+    rol: ROLLER.includes(form.rol) ? form.rol : 'guest',
     meslek: meslekDuzelt(form.meslek),
-    yildiz: form.rol === 'investor' ? form.yildiz : 0,
-    asama: form.rol === 'founder' ? (form.asama ?? '') : '',
+    yildiz: Math.max(0, Math.min(5, Number(form.yildiz) | 0)),
     ...Object.fromEntries(PROFIL_METINLERI.map((alan) => [alan, (form[alan] ?? '').trim()])),
     paylasim: Boolean(form.paylasim),
   }
@@ -84,15 +68,14 @@ export function kisiGonderimi(form) {
 export function duzenlemeFarki(kisi, form) {
   const g = kisiGonderimi(form)
   const yeni = {
-    ad: form.ad.trim(), rol: g.rol, kurum: form.kurum.trim(), yildiz: g.yildiz, not: form.not,
-    asama: g.asama, ...Object.fromEntries(PROFIL_METINLERI.map((alan) => [alan, g[alan]])), paylasim: g.paylasim,
+    ad: form.ad.trim(), kurum: form.kurum.trim(), yildiz: g.yildiz, not: form.not,
+    ...Object.fromEntries(PROFIL_METINLERI.map((alan) => [alan, g[alan]])), paylasim: g.paylasim,
   }
-  // Meslek, kutunun açılıştaki yazısıyla karşılaştırılır (eski yatırımcıda kutu "Yatırımcı" ile açılır; dokunulmadıysa
-  // gönderilmez). Formda meslek alanı hiç yoksa değişmemiş sayılır.
-  const eski = { ...kisi, meslek: formMeslegi(kisi) }
+  // Formda meslek alanı hiç yoksa değişmemiş sayılır.
+  const eski = { ...kisi, meslek: meslekYazisi(kisi) }
   if (form.meslek !== undefined) yeni.meslek = g.meslek
   return Object.fromEntries(Object.entries(yeni)
-    .filter(([alan, deger]) => deger !== (eski[alan] ?? (typeof deger === 'boolean' ? false : ''))))
+    .filter(([alan, deger]) => deger !== (eski[alan] ?? (typeof deger === 'boolean' ? false : typeof deger === 'number' ? 0 : ''))))
 }
 
 // "Açık kart" eşiği (sn): eski yolda kart ~1 sn'de bir duyulur → 8 sn. Yaka kartı API'sinde alıcı
@@ -162,9 +145,10 @@ export function masaBosMetni(suzgec, arama) {
   return 'Listede kimse yok.'
 }
 
-// Hızlı "Kişi ekle" formunun boş hâli: meslek yazılmazsa rol Misafir (sunucu rol ister); profil alanları sonra düzenlenir.
+// Hızlı "Kişi ekle" formunun boş hâli: rol herkes için "guest" (sunucu rol ister; arayüzde rol yok); profil alanları
+// sonra düzenlenir.
 export const BOS_KISI_FORMU = Object.freeze({
-  ad: '', meslek: '', rol: 'guest', kurum: '', yildiz: 0, not: '', sektor: '', asama: '', tanitim: '', web: '', eposta: '', paylasim: false,
+  ad: '', meslek: '', rol: 'guest', kurum: '', yildiz: 0, not: '', sektor: '', tanitim: '', web: '', eposta: '', paylasim: false,
 })
 
 // Aynı adla kayıtlı kişi (büyük-küçük harf ve fazla boşluk önemsiz): aynı kişi ikinci kez eklenmesin diye uyarılır.

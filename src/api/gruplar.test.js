@@ -23,18 +23,18 @@ test('zincir tek grup DEĞİL: 2–3 ve 3–4 birlikte ama 2–4 değilse iki ay
   assert.deepEqual(gruplar.map((g) => g.anahtar), ['2-3', '3-4', '5-6'])
 })
 
-test('herkes birbiriyle birlikteyse tek grup; üyeler yatırımcı → girişimci → misafir sırasında', () => {
+test('herkes birbiriyle birlikteyse tek grup; üyeler kart no sırasında', () => {
   const ucgen = [...LIVE, { a: '2', b: '4' }]
   const gruplar = canliGruplar(KISILER, ucgen)
   assert.deepEqual(gruplar.map((g) => g.uyeler.map((u) => u.id)), [['2', '3', '4'], ['5', '6']])
   assert.deepEqual(gruplar.map((g) => g.anahtar), ['2-3-4', '5-6'])
 })
 
-test('karma grup: içinde hem yatırımcı hem girişimci var; süre en uzun görüşen üyenin', () => {
-  const [karma, yatirimcilar] = canliGruplar(KISILER, [...LIVE, { a: '2', b: '4' }])
-  assert.equal(karma.karma, true)
-  assert.equal(karma.dakika, 4.2)
-  assert.equal(yatirimcilar.karma, false)
+test('grubun süresi en uzun görüşen üyenin; rol ayrımı yok (karma alanı kalktı)', () => {
+  const [ucu, ikisi] = canliGruplar(KISILER, [...LIVE, { a: '2', b: '4' }])
+  assert.equal(ucu.dakika, 4.2)
+  assert.equal(ikisi.dakika, 2)
+  assert.equal('karma' in ucu, false)
 })
 
 test('kişisi olmayan kart (101 dinleyici) gruba girmez, tek başına grup oluşmaz', () => {
@@ -42,12 +42,13 @@ test('kişisi olmayan kart (101 dinleyici) gruba girmez, tek başına grup oluş
   assert.deepEqual(canliGruplar(KISILER, [{ a: '7', b: '101' }]), [])
 })
 
-test('boştakiler: önce yalnız kalan önemli yatırımcı, sonra en uzun boşta; görünmeyenler ayrı', () => {
+test('boştakiler: önce yalnız kalan önemli kişi (★3+, rolden bağımsız), sonra en uzun boşta; görünmeyenler ayrı', () => {
   const { bosta, gorunmeyen } = bostakiler(KISILER, canliGruplar(KISILER, LIVE))
   assert.deepEqual(bosta.map((x) => x.id), ['8', '7'])
   assert.deepEqual(gorunmeyen.map((x) => x.id), ['9'])
   assert.equal(yalnizMi(KISILER[6]), true)
   assert.equal(yalnizMi({ ...KISILER[6], tier: 2 }), false)
+  assert.equal(yalnizMi({ ...KISILER[6], role: 'guest' }), true, 'rol bakılmaz')
 })
 
 test('daireler yerinde kalır: grup büyüyünce ya da küçülünce aynı yerde, yeni grup boş yere', () => {

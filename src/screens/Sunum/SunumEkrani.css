@@ -44,7 +44,6 @@
 .sunum-deger { font-size: clamp(26px, 2.6vw, 48px); font-weight: 600; line-height: 1.1; letter-spacing: -1px; white-space: nowrap; }
 .sunum-kutu-ad { color: var(--metin-2); font-size: clamp(14px, 1.1vw, 20px); }
 .sunum-kutu-ad::first-letter { text-transform: uppercase; }
-.sunum-anahtar { margin: 0; text-align: center; color: var(--metin-2); font-size: clamp(14px, 1.1vw, 20px); }
 
 /* Araç çubuğu: en üstte, sağda, hep görünür — "Küçült" Pano'ya döndürür (eskiden köşede soluktu, bulunmuyordu). */
 .sunum-araclar {

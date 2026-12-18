@@ -20,7 +20,7 @@ export function beklemeMetni(hata) {
   return hata ? 'Sunucuya bağlanılamıyor, yeniden deneniyor…' : 'Veri bekleniyor…'
 }
 
-// Girişimcide kurum adı kişi adından önce gösterilir (brief §3). Kural tek yerde: api/ad.js.
+// Herkes kendi adıyla görünür (18.12.2026; eskiden girişimcide kurum öne geçiyordu). Kural tek yerde: api/ad.js.
 export const gorunenAd = tamAd
 
 // Satırdaki durum cümlesi (brief §7): "X ile · süre" / "boşta · 4 dk'dır" / "görünmüyor · …".

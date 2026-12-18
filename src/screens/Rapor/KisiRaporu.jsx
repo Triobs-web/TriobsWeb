@@ -6,14 +6,10 @@ import { raporAdi, kisaAd } from '../../api/rapor.js'
 import { sureYazisi } from '../../api/format.js'
 
 const dk = (sn) => sureYazisi(sn / 60).replace(/ \d+ sn$/, '')
-const ASAMA = { fikir: 'Fikir', mvp: 'MVP', gelir: 'Gelir', buyume: 'Büyüme' }
-
-// Karşı tarafın profili: girişimde sektör · aşama · tanıtım; yatırımcıda ilgi alanları. İletişim (web, e-posta)
-// yalnız o kişi paylaşım izni verdiyse (rapor 2. adım, KVKK).
+// Karşı tarafın profili (herkeste aynı, 18.12.2026): meslek · kurum · sektör / ilgi alanı · tanıtım. İletişim
+// (web, e-posta) yalnız o kişi paylaşım izni verdiyse (rapor 2. adım, KVKK).
 function Profil({ kisi }) {
-  const bilgi = kisi.rol === 'founder'
-    ? [kisi.sektor, ASAMA[kisi.asama], kisi.tanitim].filter(Boolean).join(' · ')
-    : kisi.sektor ? `İlgi alanı: ${kisi.sektor}` : ''
+  const bilgi = [kisi.meslek, kisi.kurum, kisi.sektor, kisi.tanitim].filter(Boolean).join(' · ')
   const iletisim = kisi.paylasim ? [kisi.web, kisi.eposta].filter(Boolean).join(' · ') : ''
   if (!bilgi && !iletisim) return null
   return (
@@ -41,7 +37,7 @@ export default function KisiRaporu({ r, etkinlik }) {
       <header className="kr-bas">
         <p className="rp-ust">{[etkinlik.name, etkinlik.date].filter(Boolean).join(' · ')}</p>
         <h1>{raporAdi(kisi)}</h1>
-        {kisi.kurum && kisi.rol !== 'founder' && <p className="rp-alt">{kisi.kurum}</p>}
+        {(kisi.meslek || kisi.kurum) && <p className="rp-alt">{[kisi.meslek, kisi.kurum].filter(Boolean).join(' · ')}</p>}
         <p className="kr-giris">
           Bu sayfa yalnız size aittir. Etkinlik boyunca kartınızın kimlerle ne kadar yan yana kaldığını gösterir;
           görüşmelerinizi hatırlamanız ve dönüş yapmanız için.

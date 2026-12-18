@@ -216,7 +216,7 @@ function Cipler({ satirlar, bos }) {
 }
 
 function Profil({ kisi }) {
-  const parca = [kisi.rol === 'founder' ? null : kisi.kurum, kisi.sektor, kisi.asama].filter(Boolean)
+  const parca = [kisi.meslek, kisi.kurum, kisi.sektor].filter(Boolean)
   return parca.length ? <span className="rp-profil">{parca.join(' · ')}</span> : null
 }
 

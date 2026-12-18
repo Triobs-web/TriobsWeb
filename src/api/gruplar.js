@@ -6,13 +6,13 @@
 // kalınca bitirir — gruplar bu yüzden sakindir, arayüzde ayrıca bekletilmez.
 // Dairelerin ekrandaki yeri salondaki yeri DEĞİLDİR; yerler yalnız ekranda sabit kalsın diye tutulur.
 
-const ROL_SIRASI = { investor: 0, founder: 1, guest: 2 }
 const sayiSirasi = (a, b) => Number(a) - Number(b)
 
-// Sunucunun "önemli yatırımcı yalnız" kuralı (idle_investor): ★3+ yatırımcı 6 dk kimseyle görüşmedi.
+// "Önemli kişi yalnız": ★3+ kişi 6 dk kimseyle görüşmedi. Rolden bağımsız (Şevval, 18.12.2026: yatırımcı /
+// girişimci kurgusu kalktı, yıldız herkeste).
 const YALNIZ_SN = 360
 const YALNIZ_EN_AZ_YILDIZ = 3
-export const yalnizMi = (k) => k.role === 'investor' && (k.tier ?? 0) >= YALNIZ_EN_AZ_YILDIZ && (k.idleSinceS ?? 0) >= YALNIZ_SN
+export const yalnizMi = (k) => (k.tier ?? 0) >= YALNIZ_EN_AZ_YILDIZ && (k.idleSinceS ?? 0) >= YALNIZ_SN
 
 // live çiftlerinin maksimal klikleri (Bron–Kerbosch): her biri, içindeki herkesin birbiriyle birlikte olduğu
 // ve büyütülemeyen bir grup. Bir kişi birden çok grupta olabilir.
@@ -31,7 +31,7 @@ function maksimalKlikler(dugumler, komsu) {
   return sonuc
 }
 
-/** `live` çiftlerinden gruplar: [{ anahtar, uyeler, karma, dakika }], en küçük kart no sırasıyla. */
+/** `live` çiftlerinden gruplar: [{ anahtar, uyeler, dakika }], en küçük kart no sırasıyla; üyeler kart no sırasında. */
 export function canliGruplar(people, live = []) {
   const kisi = new Map(people.map((k) => [k.id, k]))
   const komsu = new Map()
@@ -46,19 +46,16 @@ export function canliGruplar(people, live = []) {
     .map((idler) => {
       idler.sort(sayiSirasi)
       const uyeler = idler.map((id) => kisi.get(id))
-        .sort((x, y) => ROL_SIRASI[x.role] - ROL_SIRASI[y.role] || sayiSirasi(x.id, y.id))
-      const roller = new Set(uyeler.map((u) => u.role))
       return {
         anahtar: idler.join('-'),
         uyeler,
-        karma: roller.has('investor') && roller.has('founder'), // etkinliğin amacı: yatırımcı ↔ girişimci
         dakika: Math.max(...uyeler.map((u) => u.live ?? 0)),
       }
     })
     .sort((x, y) => sayiSirasi(x.anahtar.split('-')[0], y.anahtar.split('-')[0]))
 }
 
-/** Grupta olmayanlar: boşta (önce yalnız kalan önemli yatırımcı, sonra en uzun boşta) ve görünmeyenler. */
+/** Grupta olmayanlar: boşta (önce yalnız kalan önemli kişi, sonra en uzun boşta) ve görünmeyenler. */
 export function bostakiler(people, gruplar) {
   const grupta = new Set(gruplar.flatMap((g) => g.uyeler.map((u) => u.id)))
   const disarida = people.filter((k) => !grupta.has(k.id))

@@ -152,7 +152,7 @@
 .kv-kayip:hover { background: var(--rozet); color: var(--metin-ters); }
 
 /* Liste sütunu daralınca (iki sütunlu düzende ~900–1000 px): Meslek ve İş sütunları gizlenir, adın altında
-   "Girişimci · Şehir Sensör" görünür — adlar harf harf kırılmasın. */
+   "Avukat · Şehir Sensör" (meslek · iş) görünür — adlar harf harf kırılmasın. */
 .kv-sol { container-type: inline-size; }
 @container (max-width: 560px) {
   .kv-tablo .kv-sutun-genis { display: none; }
@@ -221,12 +221,8 @@
 }
 .kv-etiket-satir { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .kv-istege { color: var(--metin-soluk); font-size: 12px; font-weight: 400; }
-/* Alanın altındaki açıklama (ör. meslek kutusu). */
-.kv-aciklama { margin: 0; color: var(--metin-2); font-size: var(--punto-kucuk); line-height: 1.45; }
 .kv-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .kv-fieldset legend { padding: 0; margin-bottom: 8px; }
-.kv-rol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.kv-rol .bolmeli-dugme { padding: 0 8px; }
 
 /* Kart numarası: solda kart simgesi, sağda sil; rakamlar büyük ve eşit genişlikte */
 .kv-kart-kutu { position: relative; }

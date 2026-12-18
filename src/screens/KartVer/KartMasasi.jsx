@@ -12,7 +12,7 @@ import { apiModuMu } from '../../api/oturum.js'
 import {
   MASA_SUZGECLERI, masaSuz, masaSayilari, masaSirala, masaBosMetni, katilimciAra, kisiMetasi, meslekYazisi,
   kartDurumu, kartSatiri, acikEsikSn, ayniAdliKisi, BOS_KISI_FORMU, kisiGonderimi,
-  duzenlemeFarki, meslekYaz, meslekOnerileri, formMeslegi,
+  duzenlemeFarki, meslekOnerileri,
 } from '../../api/masaYardim.js'
 import KisiFormu, { MeslekAlani } from './KisiFormu.jsx'
 import CsvYukle from './CsvYukle.jsx'
@@ -295,7 +295,7 @@ function MasaSatiri({ kisi: k, secili, taze, kayip, onSec, onKontrol }) {
       </th>
       <td className="kv-sutun-genis kv-meslek">
         {meslekYazisi(k) || '—'}
-        {k.rol === 'investor' && k.yildiz > 0 && (
+        {k.yildiz > 0 && (
           <>{' '}<span className="kv-yildiz" aria-label={`${k.yildiz} yıldız`}>{'★'.repeat(k.yildiz)}</span></>
         )}
       </td>
@@ -396,7 +396,7 @@ function KartAlani({ id, deger, onDeger, satir, gosterHata, sahip, geriAlindi, o
 }
 
 function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKart, onHedefBirak, onPanelAc, onAtandi, onEklendi, onYenile, onKisiSec, kapat }) {
-  const [form, setForm] = useState(() => ({ ad: panel.ad ?? '', meslek: '', rol: BOS_KISI_FORMU.rol, kurum: '' }))
+  const [form, setForm] = useState(() => ({ ad: panel.ad ?? '', meslek: '', kurum: '' }))
   const [kart, setKart] = useState(() => panel.kart ?? hedefKart ?? '')
   const [geriAlindi, setGeriAlindi] = useState(false)
   const [denendi, setDenendi] = useState(false)
@@ -416,7 +416,7 @@ function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKar
   const meslekler = meslekOnerileri(katilimcilar)
 
   function temizle() {
-    setForm({ ad: '', meslek: '', rol: BOS_KISI_FORMU.rol, kurum: '' })
+    setForm({ ad: '', meslek: '', kurum: '' })
     setKart('')
     setGeriAlindi(false)
     setDenendi(false)
@@ -434,7 +434,7 @@ function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKar
     setHata(null)
     let kisi
     try {
-      kisi = await api.kisiEkle(kisiGonderimi({ ...BOS_KISI_FORMU, ad: form.ad.trim(), meslek: form.meslek, rol: form.rol, kurum: form.kurum.trim() }))
+      kisi = await api.kisiEkle(kisiGonderimi({ ...BOS_KISI_FORMU, ad: form.ad.trim(), meslek: form.meslek, kurum: form.kurum.trim() }))
     } catch {
       setHata(`Kişi eklenemedi. ${SUNUCU_YOK}`)
       setGonderiliyor(false)
@@ -479,7 +479,7 @@ function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKar
       </div>
 
       <MeslekAlani id="kv-meslek" deger={form.meslek} oneriler={meslekler}
-        onDeger={(deger) => setForm((f) => meslekYaz(f, deger))} />
+        onDeger={(deger) => yaz('meslek', deger)} />
 
       <div className="kv-alan">
         <div className="kv-etiket-satir">
@@ -615,9 +615,9 @@ function DuzenlePaneli({ panel, api, katilimcilar, onPanelAc, onDuzenlendi, onYe
 
   // Eski (sürüm 1) kayıtta profil alanı yoksa boş başlar.
   const baslangic = {
-    ...BOS_KISI_FORMU, ad: kisi.ad, meslek: formMeslegi(kisi), rol: kisi.rol, kurum: kisi.kurum ?? '', yildiz: kisi.yildiz ?? 0,
+    ...BOS_KISI_FORMU, ad: kisi.ad, meslek: meslekYazisi(kisi), rol: kisi.rol, kurum: kisi.kurum ?? '', yildiz: kisi.yildiz ?? 0,
     not: kisi.not ?? '',
-    sektor: kisi.sektor ?? '', asama: kisi.asama ?? '', tanitim: kisi.tanitim ?? '', web: kisi.web ?? '',
+    sektor: kisi.sektor ?? '', tanitim: kisi.tanitim ?? '', web: kisi.web ?? '',
     eposta: kisi.eposta ?? '', paylasim: Boolean(kisi.paylasim),
   }
   return (
