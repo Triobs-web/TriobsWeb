@@ -25,8 +25,9 @@ test('GET /api/people: başlangıç kadrosu, her katılımcı bir karta atanmı�
   const kisiler = await getj(`${B}/api/people`)
   assert.equal(kisiler.length, 25)
   for (const k of kisiler) {
-    assert.deepEqual(Object.keys(k).sort(), ['ad', 'asama', 'atananKart', 'ayrildi', 'eposta', 'kisiId', 'kurum', 'not',
-      'paylasim', 'renk', 'rol', 'sektor', 'tanitim', 'web', 'yildiz'])
+    assert.deepEqual(Object.keys(k).sort(), ['ad', 'asama', 'atananKart', 'ayrildi', 'eposta', 'kisiId', 'kurum', 'meslek',
+      'not', 'paylasim', 'renk', 'rol', 'sektor', 'tanitim', 'web', 'yildiz'])
+    assert.equal(k.meslek, '', 'başlangıç kadrosunda meslek yazılmamış (arayüz rolün adını gösterir)')
     assert.ok(['investor', 'founder', 'guest'].includes(k.rol))
     assert.match(k.renk, /^#[0-9a-f]{6}$/i)
     assert.ok(k.atananKart, 'başlangıçta kart atanmış olmalı')
@@ -126,6 +127,23 @@ test('profil (rapor 2. adım): eklenir, düzenlenir, CSV ile gelir; izin varsay�
   await fetch(`${B}/api/people/import`, { method: 'POST', body: csv })
   const ece = (await getj(`${B}/api/people`)).find((k) => k.ad === 'Ece Tan')
   assert.deepEqual([ece.sektor, ece.asama, ece.eposta, ece.paylasim], ['Enerji', 'buyume', 'ece@mavi.com', true])
+})
+
+test('meslek (17.12.2026): serbest metin saklanır — kırpılır, 60 karakterde kesilir, rolden ayrıdır; dize olmayan yok sayılır', async () => {
+  const ekle = async (govde) => (await post(`${B}/api/people`, govde)).json()
+  const yeni = await ekle({ ad: 'Deniz', rol: 'guest', meslek: '  Yazılım   Mühendisi ' })
+  assert.deepEqual([yeni.meslek, yeni.rol], ['Yazılım Mühendisi', 'guest'])
+  assert.equal((await ekle({ ad: 'Meslek Yok', rol: 'guest' })).meslek, '', 'gönderilmezse boş')
+  assert.equal((await ekle({ ad: 'Meslek Sayı', rol: 'guest', meslek: 7 })).meslek, '', 'dize değilse yok sayılır')
+  assert.equal((await ekle({ ad: 'Uzun Meslek', rol: 'guest', meslek: 'a'.repeat(80) })).meslek.length, 60)
+
+  const duzenle = async (govde) => (await fetch(`${B}/api/people/${yeni.kisiId}`, { method: 'PATCH', body: JSON.stringify(govde) })).json()
+  const yatirimci = await duzenle({ meslek: 'Melek  yatırımcı', rol: 'investor' })
+  assert.deepEqual([yatirimci.meslek, yatirimci.rol], ['Melek yatırımcı', 'investor'])
+  assert.equal((await duzenle({ ad: 'Deniz Ak' })).meslek, 'Melek yatırımcı', 'gönderilmeyen meslek değişmez')
+  assert.equal((await duzenle({ meslek: 5 })).meslek, 'Melek yatırımcı', 'dize olmayan meslek yok sayılır')
+  assert.deepEqual(await duzenle({ meslek: '' }).then((k) => [k.meslek, k.rol]), ['', 'investor'], 'boş dize mesleği siler, rol ayrı kalır')
+  assert.equal((await getj(`${B}/api/people`)).find((k) => k.kisiId === yeni.kisiId).meslek, '')
 })
 
 // ---------- Uyarı kuralları (port 8129, 60 kat hız): gerçek sunucunun /api/rules sözleşmesiyle aynı ----------

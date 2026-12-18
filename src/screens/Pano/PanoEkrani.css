@@ -1,5 +1,4 @@
-/* Pano düzeni — yalnız token kullanır. 3 bölgeli dikey akış:
-   üst şerit · gövde (3 sütun) · alt şerit. */
+/* Pano düzeni — yalnız token kullanır. Dikey akış: etkinlik kartı · takip listesi · alt şerit (özet sayılar). */
 
 .pano {
   max-width: 1280px;
@@ -10,14 +9,9 @@
   padding: 16px 32px 96px;
   transition: opacity var(--gecis);
 }
-/* Büyük görünüm (bütün salon): bölgeler sık */
-.pano--gruplar { gap: var(--aralik-4); }
 .pano--bos { min-height: 60vh; align-items: center; justify-content: center; }
 /* Bağlantı kopunca içerik solar ama SİLİNMEZ; bantlar ve ayrıntı paneli net kalır (brief §11) */
 .pano--soluk > *:not(.hata-bantlari):not(.detay) { opacity: 0.5; transition: opacity var(--gecis); }
-
-.pano-gruplar-bas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aralik-3) var(--aralik-4); }
-.pano-gruplar-bas h2 { margin: 0; font-size: 18px; letter-spacing: -0.015em; }
 
 .bilgi { color: var(--metin-2); }
 
@@ -40,33 +34,6 @@
   font-weight: 600;
 }
 
-/* Gövde (Şevval 2026-10-06, "ekran üçe bölünmesin"): üstte baştan başa salon (orta), altında sol (kişi) ve
-   sağ (bildirim) yan yana. */
-.pano-govde {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(320px, 1.4fr) minmax(280px, 1fr);
-  grid-template-areas: 'orta orta' 'sol sag';
-  gap: var(--aralik-4);
-  min-height: 0;
-}
-.pano-sol { grid-area: sol; }
-.pano-sag { grid-area: sag; }
-.pano-orta { grid-area: orta; }
-
-.pano-sol, .pano-orta, .pano-sag {
-  background: var(--cam);
-  border: 1px solid var(--cam-kenar);
-  border-radius: var(--kose-kart);
-  box-shadow: none;
-  padding: var(--aralik-4);
-  min-height: 200px;
-  overflow: auto;
-}
-/* Ağ, liste yüksekliğine gerilmesin; kendi boyunda üstte dursun (tam
-   viewport-oturması 1.15'te). */
-.pano-orta { align-self: start; }
-
 /* Alt şerit kendi kartlarını çizer (AltSerit.css): kapsayıcının dolgusu yok. */
 .pano-alt { min-height: 56px; }
 
@@ -77,70 +44,14 @@
   font-weight: 600;
 }
 
-/* Sekme çubuğu — yalnız telefonda (≤600px) görünür */
-.pano-sekmeler { display: none; gap: var(--aralik-1); }
-.pano-sekme {
-  flex: 1;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  padding: var(--aralik-2);
-  border: 1px solid var(--cam-kenar);
-  border-radius: var(--kose-tam);
-  background: var(--cam);
-  color: var(--metin-2);
-}
-.pano-sekme--secili { background: var(--secili); border-color: var(--secili); color: var(--vurgu); box-shadow: var(--golge-isilti); }
-
-/* Geniş tablet (901–1100): aynı düzen, sütunlar daralabilir */
-@media (max-width: 1100px) {
-  .pano-govde { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-}
-
-/* Tablet (≤900): tek sütun yığın — bildirimler üstte (yatay), liste, ağ altta */
-@media (max-width: 900px) {
-  .pano-govde {
-    grid-template-columns: 1fr;
-    grid-template-areas: 'sag' 'sol' 'orta';
-  }
-  .pano-orta { align-self: stretch; }
-}
-
-/* Telefon (≤600): sekmeler görünür, aynı anda tek bölge */
-@media (max-width: 600px) {
-  .pano-sekmeler { display: flex; }
-  .pano-govde[data-sekme='kisiler'] > :not(.pano-sol),
-  .pano-govde[data-sekme='ag'] > :not(.pano-orta),
-  .pano-govde[data-sekme='bildirimler'] > :not(.pano-sag) { display: none; }
-}
-
-/* Telefon: boşluklar küçülür, sekmeler dokunmatik boyda */
+/* Telefon: boşluklar küçülür */
 @media (max-width: 600px) {
   .pano { padding: 8px 16px 32px; gap: 20px; }
-  .pano--gruplar { gap: var(--aralik-3); }
-  .pano-sol, .pano-orta, .pano-sag { padding: var(--aralik-3); }
-  .pano-sekme { min-height: 44px; }
 }
 
-/* Orta bölge üst satırı: görünüm seçici (Şimdi / Gün boyu) + Büyük görünüm */
-.pano-ag-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--aralik-3); flex-wrap: wrap; margin-bottom: var(--aralik-3); }
-.pano-buyut[aria-pressed='true'] { background: var(--vurgu-zemin); }
-
-/* Büyük görünüm: yalnız orta bölge, tam genişlik (kişiler ve bildirimler katlanır) */
-.pano--buyuk .pano-govde { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
-.pano--buyuk .pano-sol, .pano--buyuk .pano-sag { display: none; }
-.pano--buyuk .pano-orta { grid-area: auto; align-self: stretch; }
-/* Telefonda bölümler zaten sekmeli: düğme gereksiz */
-@media (max-width: 600px) { .pano-buyut { display: none; } }
-
-/* Canlı grupların süzgeç çubuğu */
-.grup-suzgec { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aralik-2) var(--aralik-3); margin: 0 0 var(--aralik-3); }
-.grup-suzgec-ara {
-  font: inherit; font-size: var(--punto-kucuk); min-width: 160px; flex: 0 1 220px;
-  padding: 4px var(--aralik-3); border: 1px solid var(--cizgi-koyu); border-radius: var(--kose-tam);
-  background: var(--cam); color: var(--metin);
-}
-.grup-suzgec-ara:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 1px; }
-.grup-suzgec-karma { display: flex; align-items: center; gap: var(--aralik-1); font-size: var(--punto-kucuk); font-weight: 700; color: var(--metin-2); }
-.grup-suzgec-karma input { accent-color: var(--vurgu); }
-.grup-suzgec-temizle { min-height: 30px; font-size: var(--punto-kucuk); }
+/* Rol şekli (brief §6.4): ○ yatırımcı · □ girişimci · ◇ misafir. Kişi ayrıntı panelinin başlığında (DetayPaneli)
+   kullanılır; eskiden kişi listesinin stil dosyasındaydı, liste kalkınca buraya alındı. */
+.kisi-rol { width: 12px; height: 12px; border: 2px solid var(--metin-2); }
+.kisi-rol--investor { border-radius: var(--kose-tam); }
+.kisi-rol--founder { border-radius: 3px; }
+.kisi-rol--guest { transform: rotate(45deg); }

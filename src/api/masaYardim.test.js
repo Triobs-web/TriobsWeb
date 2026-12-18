@@ -1,7 +1,7 @@
 // Karşılama masası saf yardımcıları — kayıtlı kişi araması + form geçerliliği.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { katilimciAra, formGecerli, acikKartlar, kartOner, iadeAdaylari, geriAlinabilir, GERI_AL_DK, duzenlemeFarki, kisiDurumu, kartBekleyenler, bostakiKartlar, kayipKartlar, KAYIP_SN, acikEsikSn } from './masaYardim.js'
+import { katilimciAra, formGecerli, acikKartlar, iadeAdaylari, geriAlinabilir, GERI_AL_DK, duzenlemeFarki, kisiDurumu, kartBekleyenler, kayipKartlar, KAYIP_SN, acikEsikSn } from './masaYardim.js'
 
 const LISTE = [
   { kisiId: 'k1', ad: 'Ayşe Demir', kurum: 'Atlas Ventures', rol: 'investor' },
@@ -21,7 +21,7 @@ test('katilimciAra: ad ve kurumda, Türkçe duyarsız', () => {
   assert.deepEqual(idler(katilimciAra(LISTE, 'irem')), ['k3'])
 })
 
-test('formGecerli: ad zorunlu, rol geçerli olmalı', () => {
+test('formGecerli: ad zorunlu, rol geçerli olmalı (rol meslekten çıkar)', () => {
   assert.equal(formGecerli({ ad: 'Yeni Kişi', rol: 'founder' }), true)
   assert.equal(formGecerli({ ad: '', rol: 'founder' }), false)
   assert.equal(formGecerli({ ad: '   ', rol: 'founder' }), false)
@@ -39,19 +39,6 @@ const KARTLAR = [
 test('acikKartlar: yalnız yakın zamanda duyulanlar, kart numarasına göre (numarayla verilir)', () => {
   const a = acikKartlar(KARTLAR)
   assert.deepEqual(a.map((k) => k.kart), ['10', '11', '113'])   // 12 bayat, elendi
-})
-
-test('kartOner: numara ön ekine göre süzer; boşta hepsi', () => {
-  assert.deepEqual(kartOner(KARTLAR, '').map((k) => k.kart), ['10', '11', '12', '113'])
-  assert.deepEqual(kartOner(KARTLAR, '1').map((k) => k.kart), ['10', '11', '12', '113'])
-  assert.deepEqual(kartOner(KARTLAR, '11').map((k) => k.kart), ['11', '113'])
-  assert.deepEqual(kartOner(KARTLAR, '113').map((k) => k.kart), ['113'])
-})
-
-test('kartOner: yazılan numaranın tam eşi en başta, gerisi sırasını korur', () => {
-  const kartlar = [{ kart: '30' }, { kart: '31' }, { kart: '3' }, { kart: '38' }]
-  assert.deepEqual(kartOner(kartlar, '3').map((k) => k.kart), ['3', '30', '31', '38'])
-  assert.deepEqual(kartOner(kartlar, '03').map((k) => k.kart), ['3'], 'baştaki sıfır atılır')
 })
 
 const KARTLI = [
@@ -123,10 +110,6 @@ const MASA = [
   { kart: '17', atanan: 'yok', seenAgo: 90 },   // kaydı olmayan atanmış
 ]
 
-test('bostakiKartlar: açık ve atanmamış, numaraya göre', () => {
-  assert.deepEqual(bostakiKartlar(MASA).map((k) => k.kart), ['7', '40'])
-})
-
 test('kayipKartlar: atanmış ve ≥60 sn duyulmayan, en uzun susan üstte', () => {
   const kisiler = [{ kisiId: 'k1', ad: 'A' }, { kisiId: 'k2', ad: 'B' }, { kisiId: 'k3', ad: 'C' }]
   const l = kayipKartlar(MASA, kisiler)
@@ -148,7 +131,6 @@ test('açık kart eşiği: eski yol 8 sn, API modu (10 sn paket ritmi) 20 sn (sp
   assert.equal(acikEsikSn(true), 20)
   assert.deepEqual(acikKartlar(kartlar).map((k) => k.kart), ['1'], 'varsayılan 8 sn (eski yol) değişmedi')
   assert.deepEqual(acikKartlar(kartlar, acikEsikSn(true)).map((k) => k.kart), ['1', '2'], '15 açık, 25 değil')
-  assert.deepEqual(bostakiKartlar(kartlar, acikEsikSn(true)).map((k) => k.kart), ['1', '2'])
 })
 
 test('masa süzgeci: Tümü / Bekliyor (ayrılan hariç) / Verildi ve sayıları', async () => {
@@ -159,11 +141,82 @@ test('masa süzgeci: Tümü / Bekliyor (ayrılan hariç) / Verildi ve sayıları
   assert.deepEqual(masaSayilari(L), { tumu: 3, bekliyor: 1, verildi: 1 })
 })
 
-test('kişi metası: rol · kurum; ikisi de yoksa açıklama', async () => {
+test('kişi metası: meslek · iş; meslek yazılmamışsa rolün adı; ikisi de yoksa açıklama', async () => {
   const { kisiMetasi } = await import('./masaYardim.js')
+  assert.equal(kisiMetasi({ rol: 'guest', meslek: 'Avukat', kurum: 'Kovan Hukuk' }), 'Avukat · Kovan Hukuk')
   assert.equal(kisiMetasi({ rol: 'investor', kurum: 'Kovan' }), 'Yatırımcı · Kovan')
   assert.equal(kisiMetasi({ rol: 'guest', kurum: '' }), 'Misafir')
   assert.equal(kisiMetasi({}), 'Meslek ve iş girilmemiş')
+})
+
+test('meslektenRol: içinde "yatırımcı" / "girişimci" sözcüğü geçen meslek o rol, başka her meslek misafir', async () => {
+  const { meslektenRol } = await import('./masaYardim.js')
+  for (const m of ['Yatırımcı', 'YATIRIMCI', 'yatirimci', '  Yatırımcı  ', 'Melek yatırımcı', 'investor', 'INVESTOR']) {
+    assert.equal(meslektenRol(m), 'investor', m)
+  }
+  for (const m of ['Girişimci', 'GİRİŞİMCİ', 'GIRISIMCI', 'Seri girişimci', 'Kurucu / Girişimci', 'founder']) {
+    assert.equal(meslektenRol(m), 'founder', m)
+  }
+  assert.equal(meslektenRol('Girişimci, melek yatırımcı'), 'founder', 'ikisi de geçiyorsa önce yazılan')
+  for (const m of ['Avukat', 'Misafir', 'Yazılım Mühendisi', 'Yatırımcılar', 'Girişimcilik eğitmeni', '', '   ', null, undefined, 5]) {
+    assert.equal(meslektenRol(m), 'guest', String(m))
+  }
+})
+
+test('meslek kutusu: yazınca rol de değişir; gönderimde kırpılır, boşluklar teke iner, 60 karakterde kesilir', async () => {
+  const { meslekYaz, kisiGonderimi, BOS_KISI_FORMU, MESLEK_EN_COK } = await import('./masaYardim.js')
+  assert.equal(BOS_KISI_FORMU.meslek, '')
+  const form = { ...BOS_KISI_FORMU, ad: 'Deniz', yildiz: 4 }
+  assert.deepEqual(meslekYaz(form, 'Yatırımcı'), { ...form, meslek: 'Yatırımcı', rol: 'investor' })
+  assert.deepEqual(meslekYaz(meslekYaz(form, 'Yatırımcı'), 'Yatırımc'), { ...form, meslek: 'Yatırımc', rol: 'guest' }, 'yarım sözcük misafir')
+  assert.equal(form.rol, 'guest', 'girdi form değişmez')
+  // Yazarken değer olduğu gibi durur (imleç zıplamasın); düzeltme gönderimde.
+  assert.equal(meslekYaz(form, '  Yazılım   Mühendisi ').meslek, '  Yazılım   Mühendisi ')
+  const giden = kisiGonderimi(meslekYaz(form, '  Yazılım   Mühendisi '))
+  assert.deepEqual([giden.meslek, giden.rol, giden.yildiz], ['Yazılım Mühendisi', 'guest', 0], 'yatırımcı değilse yıldız 0')
+  assert.deepEqual([kisiGonderimi(meslekYaz(form, 'Yatırımcı')).rol, kisiGonderimi(meslekYaz(form, 'Yatırımcı')).yildiz], ['investor', 4])
+  assert.equal(MESLEK_EN_COK, 60)
+  assert.equal(kisiGonderimi({ ...form, meslek: 'a'.repeat(80) }).meslek.length, 60)
+  assert.equal(kisiGonderimi({ ad: 'X', rol: 'guest', kurum: '' }).meslek, '', 'formda meslek yoksa boş gider')
+})
+
+test('görünen meslek ve formun başlangıcı: yazılmış meslek; yoksa rolün adı (form: misafirde boş)', async () => {
+  const { meslekYazisi, formMeslegi } = await import('./masaYardim.js')
+  assert.deepEqual([{ rol: 'guest', meslek: ' Avukat ' }, { rol: 'investor' }, { rol: 'founder', meslek: '' }, { rol: 'guest' }, {}, null].map(meslekYazisi),
+    ['Avukat', 'Yatırımcı', 'Girişimci', 'Misafir', '', ''])
+  assert.deepEqual([{ rol: 'guest', meslek: ' Avukat ' }, { rol: 'investor' }, { rol: 'founder', meslek: '' }, { rol: 'guest' }, {}, null].map(formMeslegi),
+    ['Avukat', 'Yatırımcı', 'Girişimci', '', '', ''])
+})
+
+test('meslek önerileri: Yatırımcı ve Girişimci başta, sonra etkinlikte yazılanlar (Türkçe sıra, yazım farkı tek sayılır)', async () => {
+  const { meslekOnerileri } = await import('./masaYardim.js')
+  const liste = [{ meslek: 'Mühendis' }, { meslek: 'Avukat' }, { meslek: 'avukat ' }, { meslek: 'Çevirmen' }, { meslek: 'yatırımcı' },
+    { meslek: '' }, { rol: 'guest' }, { meslek: 'İç Mimar' }]
+  assert.deepEqual(meslekOnerileri(liste), ['Yatırımcı', 'Girişimci', 'Avukat', 'Çevirmen', 'İç Mimar', 'Mühendis'])
+  assert.deepEqual(meslekOnerileri([]), ['Yatırımcı', 'Girişimci'])
+  assert.deepEqual(meslekOnerileri(null), ['Yatırımcı', 'Girişimci'])
+})
+
+test('duzenlemeFarki meslek: dokunulmayan meslek gönderilmez; değişince meslek (ve değiştiyse rol, yıldız) gider', async () => {
+  const { meslekYaz, formMeslegi, BOS_KISI_FORMU } = await import('./masaYardim.js')
+  const form = (kisi) => ({ ...BOS_KISI_FORMU, ...kisi, meslek: formMeslegi(kisi) }) // KartMasasi'ndaki başlangıçla aynı
+  // Eski yatırımcı kaydı (meslek alanı yok): kutu "Yatırımcı" ile açılır, dokunulmadıysa hiçbir şey gitmez.
+  const eski = { kisiId: 'k1', ad: 'Ayşe', rol: 'investor', kurum: 'Atlas', yildiz: 3, not: '' }
+  assert.equal(form(eski).meslek, 'Yatırımcı')
+  assert.deepEqual(duzenlemeFarki(eski, form(eski)), {})
+  assert.deepEqual(duzenlemeFarki(eski, { ...form(eski), kurum: 'Atlas VC' }), { kurum: 'Atlas VC' })
+  // Yatırımcı sözcüğü kalıyorsa rol ve yıldız korunur; kalkarsa misafir olur, yıldız düşer.
+  assert.deepEqual(duzenlemeFarki(eski, meslekYaz(form(eski), 'Melek yatırımcı')), { meslek: 'Melek yatırımcı' })
+  assert.deepEqual(duzenlemeFarki(eski, meslekYaz(form(eski), 'Avukat')), { rol: 'guest', yildiz: 0, meslek: 'Avukat' })
+  // Misafir (meslek yazılmamış): kutu boş açılır; yazılınca yalnız meslek, "Girişimci" yazılınca rol de.
+  const misafir = { kisiId: 'k2', ad: 'Can', rol: 'guest', kurum: '', yildiz: 0, not: '' }
+  assert.deepEqual(duzenlemeFarki(misafir, form(misafir)), {})
+  assert.deepEqual(duzenlemeFarki(misafir, meslekYaz(form(misafir), ' Doktor ')), { meslek: 'Doktor' })
+  assert.deepEqual(duzenlemeFarki(misafir, meslekYaz(form(misafir), 'Girişimci')), { rol: 'founder', meslek: 'Girişimci' })
+  // Yazılmış meslek silinirse boş gider.
+  const avukat = { ...misafir, meslek: 'Avukat' }
+  assert.deepEqual(duzenlemeFarki(avukat, form(avukat)), {})
+  assert.deepEqual(duzenlemeFarki(avukat, meslekYaz(form(avukat), '')), { meslek: '' })
 })
 
 test('kart durumu: boş, geçersiz, başkasında (onaysız engel), duyulmuyor uyarısı', async () => {
@@ -230,10 +283,4 @@ test('kart satırı: boş (isteğe bağlı / zorunlu), geçersiz, kendi kartı, 
   assert.deepEqual(satir('9', {}, { istegeBagli: true }).tur, 'uyari') // hiç duyulmamış
   const bos = { kartlar: [...kartlar, { kart: '8', seenAgo: 1 }], katilimcilar }
   assert.deepEqual(kartSatiri('8', kartDurumu('8', bos)), { tur: 'tamam', metin: 'Kart 8 açık ve boşta.', engel: null })
-})
-
-test('bostakiKartlar: kişi listesinde atanmış görünen kart (yoklama gecikse de) boş sayılmaz', () => {
-  const kartlar = [{ kart: '3', seenAgo: 1 }, { kart: '4', seenAgo: 1 }]
-  assert.deepEqual(bostakiKartlar(kartlar, 8, [{ kisiId: 'a', atananKart: '3' }, { kisiId: 'b' }]).map((k) => k.kart), ['4'])
-  assert.deepEqual(bostakiKartlar(kartlar, 8).map((k) => k.kart), ['3', '4'])
 })

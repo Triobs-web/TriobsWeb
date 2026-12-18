@@ -81,7 +81,7 @@ export default function SinyalGrafigi({ veri, hepsi = false, esik, pencere, kisi
       <div className={`grafik-govde ${sagda ? 'grafik-govde--sagda' : ''}`}>
         <div className="grafik-kutu" onPointerMove={hareket} onPointerLeave={() => setImlec(null)}>
           <svg data-odak={odak || undefined} width={SOL + G + SAG} height={UST + Y + ALT} viewBox={`0 0 ${SOL + G + SAG} ${UST + Y + ALT}`} role="img"
-            aria-label={`Son ${pencere} saniyede ${seriler.length} çiftin sinyal gücü; eşik ${esik} dBm. Değerler yandaki göstergede ve aşağıdaki çift tablosunda.`}>
+            aria-label={`Son ${pencere} saniyede ${seriler.length} çiftin sinyal gücü; eşik ${esik} dBm. Değerler “Çift · Şu an” göstergesinde.`}>
             {/* eşik üstü bölge: nötr ton */}
             <rect x={SOL} y={y(Y_UST)} width={G} height={y(esik) - y(Y_UST)} className="grafik-bolge" />
             {IZGARA.map((v) => (

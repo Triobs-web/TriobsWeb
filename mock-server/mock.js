@@ -104,7 +104,7 @@ let renkSayaci = kisiler.length
 kisiler.forEach((k) => {
   const kat = {
     kisiId: 'k' + (++kisiIdSayaci),
-    ad: k.name, rol: k.role, kurum: k.org, yildiz: k.tier,
+    ad: k.name, rol: k.role, meslek: '', kurum: k.org, yildiz: k.tier,
     not: '', renk: k.color, atananKart: k.id, ayrildi: false, min: 0, invMin: 0,
     sektor: '', asama: '', tanitim: '', web: '', eposta: '', paylasim: false,
   }
@@ -171,7 +171,7 @@ const katBul = (id) => katilimcilar.find((k) => k.kisiId === id)
 const kartKat = (kart) => katilimcilar.find((k) => k.atananKart === kart)
 const yeniRenk = () => PALET[(renkSayaci++) % PALET.length]
 const katDto = (k) => ({
-  kisiId: k.kisiId, ad: k.ad, rol: k.rol, kurum: k.kurum,
+  kisiId: k.kisiId, ad: k.ad, rol: k.rol, meslek: k.meslek ?? '', kurum: k.kurum,
   yildiz: k.yildiz, not: k.not, renk: k.renk, atananKart: k.atananKart, ayrildi: k.ayrildi,
   sektor: k.sektor, asama: k.asama, tanitim: k.tanitim, web: k.web, eposta: k.eposta, paylasim: k.paylasim,
 })
@@ -188,6 +188,10 @@ const evetMi = (v) => (typeof v === 'boolean' ? v : typeof v === 'number' ? v ==
 
 // Gövdeden gelen metin alanı: dize değilse (sayı, nesne…) yok sayılır — tip hatası sunucuyu düşürmesin.
 const metinAlan = (v) => (typeof v === 'string' ? v : '')
+// Meslek (17.12.2026): serbest metin — kırpılır, aradaki boşluklar teke iner, en çok 60 karakter. Rolden ayrıdır:
+// arayüz rolü meslekten kendisi çıkarıp `rol` ile birlikte gönderir; sunucu ikisini olduğu gibi saklar.
+const MESLEK_EN_COK = 60
+const meslekAl = (v) => metinAlan(v).trim().replace(/\s+/g, ' ').slice(0, MESLEK_EN_COK)
 // Kart no 1–99 (brief §3; 100+ dinleyici cihaz). "007" → "7". Geçersizse null.
 function kartNo(v) {
   const m = String(v ?? '').trim()
@@ -196,12 +200,13 @@ function kartNo(v) {
   return n >= 1 && n <= 99 ? String(n) : null
 }
 
-function kisiEkle({ ad, rol, kurum, yildiz, not, asama, paylasim, ...profil }) {
+function kisiEkle({ ad, rol, meslek, kurum, yildiz, not, asama, paylasim, ...profil }) {
   rol = ['investor', 'founder', 'guest'].includes(rol) ? rol : 'guest'
   const kat = {
     kisiId: 'k' + (++kisiIdSayaci),
     ad: metinAlan(ad).trim() || 'İsimsiz',
     rol: ['investor', 'founder', 'guest'].includes(rol) ? rol : 'guest',
+    meslek: meslekAl(meslek),
     kurum: metinAlan(kurum),
     yildiz: rol === 'investor' ? Math.max(0, Math.min(5, yildiz | 0)) : 0,
     not: metinAlan(not), renk: yeniRenk(), atananKart: null, ayrildi: false, min: 0, invMin: 0,
@@ -875,6 +880,7 @@ async function apiYonlendir(istek, yanit) {
       // renk/kisiId değişmez; geçersiz rol ve boş ad yok sayılır
       if (typeof g.ad === 'string' && g.ad.trim()) kat.ad = g.ad.trim()
       if (['investor', 'founder', 'guest'].includes(g.rol)) kat.rol = g.rol
+      if (typeof g.meslek === 'string') kat.meslek = meslekAl(g.meslek)
       for (const alan of ['kurum', 'not']) if (typeof g[alan] === 'string') kat[alan] = g[alan]
       for (const alan of PROFIL_METINLERI) if (typeof g[alan] === 'string') kat[alan] = profilMetni(g[alan])
       if (g.paylasim !== undefined) kat.paylasim = evetMi(g.paylasim)

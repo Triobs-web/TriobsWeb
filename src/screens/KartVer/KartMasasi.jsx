@@ -2,28 +2,23 @@
 // süzgeci, KİŞİ · MESLEK · İŞ · KART tablosu), sağda panel. Panel varsayılanda "Kişi ekle"dir; listeden biri
 // seçilince "Kart ver", ayrıca "Kişiyi düzenle", "CSV ile toplu yükle" ve "Kartı kontrol et" olur.
 // Dar ekranda (≤900) panel alttan açılan pencere olur; liste kart görünümüne geçer (≤600).
-// Kart, üstündeki numarayla verilir (NFC yok): masadaki açık ve boş kartlar çip olarak önerilir.
+// Kart, üstündeki numara yazılarak verilir. Masadaki boş kartlar ayrıca önerilmez (Şevval, 17.12.2026: "NFC ile ya
+// da elle yazılacak, ayrı bir bölüme gerek yok").
 // Panel durumu üst bileşende tutulur (Pano kısayolu, kayıp kart uyarısı ve "Kart değiştirildi" de panel açar).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Simge from '../../components/Simge.jsx'
 import { useMedya, DAR_EKRAN } from '../../components/useMedya.js'
 import { apiModuMu } from '../../api/oturum.js'
 import {
-  MASA_SUZGECLERI, masaSuz, masaSayilari, masaSirala, masaBosMetni, katilimciAra, kisiMetasi, rolAdi,
-  kartDurumu, kartSatiri, bostakiKartlar, acikEsikSn, kartOner, ayniAdliKisi, BOS_KISI_FORMU, kisiGonderimi,
-  duzenlemeFarki,
+  MASA_SUZGECLERI, masaSuz, masaSayilari, masaSirala, masaBosMetni, katilimciAra, kisiMetasi, meslekYazisi,
+  kartDurumu, kartSatiri, acikEsikSn, ayniAdliKisi, BOS_KISI_FORMU, kisiGonderimi,
+  duzenlemeFarki, meslekYaz, meslekOnerileri, formMeslegi,
 } from '../../api/masaYardim.js'
-import KisiFormu from './KisiFormu.jsx'
+import KisiFormu, { MeslekAlani } from './KisiFormu.jsx'
 import CsvYukle from './CsvYukle.jsx'
 import { KartKontrol } from './KayipKartlar.jsx'
 import './KartMasasi.css'
 
-const ROLLER = [
-  { deger: 'investor', etiket: 'Yatırımcı' },
-  { deger: 'founder', etiket: 'Girişimci' },
-  { deger: 'guest', etiket: 'Misafir' },
-]
-const CIP_EN_COK = 10
 const ODAKLANIR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 const SUNUCU_YOK = 'Sunucuya ulaşılamıyor. Tekrar deneyin.'
 
@@ -299,7 +294,7 @@ function MasaSatiri({ kisi: k, secili, taze, kayip, onSec, onKontrol }) {
         <span className="kv-meta">{kisiMetasi(k)}</span>
       </th>
       <td className="kv-sutun-genis kv-meslek">
-        {rolAdi(k.rol) || '—'}
+        {meslekYazisi(k) || '—'}
         {k.rol === 'investor' && k.yildiz > 0 && (
           <>{' '}<span className="kv-yildiz" aria-label={`${k.yildiz} yıldız`}>{'★'.repeat(k.yildiz)}</span></>
         )}
@@ -361,10 +356,8 @@ function Panel(p) {
   return <EklePaneli {...p} kapat={kapatGoster && kapat} />
 }
 
-// Kart numarası alanı: solda kart simgesi, sağda sil; altında durum satırı ve masadaki boş kartlar (çip).
-function KartAlani({ id, deger, onDeger, satir, gosterHata, sahip, geriAlindi, onGeriAlindi, kartlar, katilimcilar, esikSn, istegeBagli, girdiRef, onEnter }) {
-  const bostaki = kartlar ? bostakiKartlar(kartlar, esikSn, katilimcilar) : null
-  const cipler = bostaki ? kartOner(bostaki, deger).slice(0, CIP_EN_COK) : []
+// Kart numarası alanı: solda kart simgesi, sağda sil; altında durum satırı.
+function KartAlani({ id, deger, onDeger, satir, gosterHata, sahip, geriAlindi, onGeriAlindi, istegeBagli, girdiRef, onEnter }) {
   const hataGorunur = gosterHata && satir.engel
   const tur = hataGorunur ? 'hata' : satir.tur
   return (
@@ -398,33 +391,12 @@ function KartAlani({ id, deger, onDeger, satir, gosterHata, sahip, geriAlindi, o
           Evet, kart {sahip.ad} adından geri alındı (eski atama kapanacak)
         </label>
       )}
-      {bostaki && (
-        <div className="kv-cipler-blok">
-          <p className="kv-cipler-bas" id={`${id}-cipler`}>
-            Masadaki boş kartlar <span className="bolmeli-sayi" data-test="bostaki-sayi">{bostaki.length}</span>
-          </p>
-          {bostaki.length === 0 ? (
-            <p className="kv-soluk kv-kucuk">Masada açık, boş kart yok.</p>
-          ) : cipler.length === 0 ? (
-            <p className="kv-soluk kv-kucuk">Bu numarayla başlayan boş kart yok.</p>
-          ) : (
-            <div className="kv-cipler" role="group" aria-labelledby={`${id}-cipler`}>
-              {cipler.map((k) => (
-                <button key={k.kart} type="button" className="kv-cip" aria-pressed={deger === k.kart}
-                  onClick={() => { onDeger(k.kart); girdiRef?.current?.focus() }} data-test="kart-oneri">
-                  {k.kart}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   )
 }
 
 function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKart, onHedefBirak, onPanelAc, onAtandi, onEklendi, onYenile, onKisiSec, kapat }) {
-  const [form, setForm] = useState(() => ({ ad: panel.ad ?? '', rol: BOS_KISI_FORMU.rol, kurum: '' }))
+  const [form, setForm] = useState(() => ({ ad: panel.ad ?? '', meslek: '', rol: BOS_KISI_FORMU.rol, kurum: '' }))
   const [kart, setKart] = useState(() => panel.kart ?? hedefKart ?? '')
   const [geriAlindi, setGeriAlindi] = useState(false)
   const [denendi, setDenendi] = useState(false)
@@ -441,9 +413,10 @@ function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKar
   const satir = kartSatiri(kart, durum, { istegeBagli: true })
   const adEksik = !form.ad.trim()
   const ayni = ayniAdliKisi(katilimcilar, form.ad)
+  const meslekler = meslekOnerileri(katilimcilar)
 
   function temizle() {
-    setForm({ ad: '', rol: BOS_KISI_FORMU.rol, kurum: '' })
+    setForm({ ad: '', meslek: '', rol: BOS_KISI_FORMU.rol, kurum: '' })
     setKart('')
     setGeriAlindi(false)
     setDenendi(false)
@@ -461,7 +434,7 @@ function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKar
     setHata(null)
     let kisi
     try {
-      kisi = await api.kisiEkle(kisiGonderimi({ ...BOS_KISI_FORMU, ad: form.ad.trim(), rol: form.rol, kurum: form.kurum.trim() }))
+      kisi = await api.kisiEkle(kisiGonderimi({ ...BOS_KISI_FORMU, ad: form.ad.trim(), meslek: form.meslek, rol: form.rol, kurum: form.kurum.trim() }))
     } catch {
       setHata(`Kişi eklenemedi. ${SUNUCU_YOK}`)
       setGonderiliyor(false)
@@ -505,17 +478,8 @@ function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKar
         )}
       </div>
 
-      <fieldset className="kv-fieldset">
-        <legend>Meslek</legend>
-        <div className="bolmeli bolmeli--kartta kv-rol" role="group" aria-label="Meslek">
-          {ROLLER.map((r) => (
-            <button key={r.deger} type="button" className="bolmeli-dugme" aria-pressed={form.rol === r.deger}
-              onClick={() => yaz('rol', r.deger)} data-test={`form-rol-${r.deger}`}>
-              {r.etiket}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <MeslekAlani id="kv-meslek" deger={form.meslek} oneriler={meslekler}
+        onDeger={(deger) => setForm((f) => meslekYaz(f, deger))} />
 
       <div className="kv-alan">
         <div className="kv-etiket-satir">
@@ -528,7 +492,7 @@ function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKar
 
       <KartAlani id="kv-ekle-kart" deger={kart} onDeger={(d) => { setKart(d); setGeriAlindi(false) }} satir={satir}
         gosterHata={denendi} sahip={durum.sahip} geriAlindi={geriAlindi} onGeriAlindi={setGeriAlindi}
-        kartlar={kartlar} katilimcilar={katilimcilar} esikSn={esikSn} istegeBagli girdiRef={kartRef} onEnter={ekle} />
+        istegeBagli girdiRef={kartRef} onEnter={ekle} />
 
       {hata && <p className="kv-hata kv-hata--kutu" role="alert">{hata}</p>}
 
@@ -605,7 +569,7 @@ function VerPaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, onPanelAc
 
       <KartAlani id="kv-ver-kart" deger={kart} onDeger={(d) => { setKart(d); setGeriAlindi(false) }} satir={satir}
         gosterHata={denendi} sahip={durum.sahip} geriAlindi={geriAlindi} onGeriAlindi={setGeriAlindi}
-        kartlar={kartlar} katilimcilar={katilimcilar} esikSn={esikSn} girdiRef={kartRef} onEnter={ver} />
+        girdiRef={kartRef} onEnter={ver} />
 
       {eskiKart && (
         <p className="kv-ipucu" data-test="kart-degisimi">
@@ -651,7 +615,8 @@ function DuzenlePaneli({ panel, api, katilimcilar, onPanelAc, onDuzenlendi, onYe
 
   // Eski (sürüm 1) kayıtta profil alanı yoksa boş başlar.
   const baslangic = {
-    ...BOS_KISI_FORMU, ad: kisi.ad, rol: kisi.rol, kurum: kisi.kurum ?? '', yildiz: kisi.yildiz ?? 0, not: kisi.not ?? '',
+    ...BOS_KISI_FORMU, ad: kisi.ad, meslek: formMeslegi(kisi), rol: kisi.rol, kurum: kisi.kurum ?? '', yildiz: kisi.yildiz ?? 0,
+    not: kisi.not ?? '',
     sektor: kisi.sektor ?? '', asama: kisi.asama ?? '', tanitim: kisi.tanitim ?? '', web: kisi.web ?? '',
     eposta: kisi.eposta ?? '', paylasim: Boolean(kisi.paylasim),
   }
@@ -664,8 +629,8 @@ function DuzenlePaneli({ panel, api, katilimcilar, onPanelAc, onDuzenlendi, onYe
         </div>
         {kapat}
       </div>
-      <KisiFormu baslangic={baslangic} renk={kisi.renk} kaydetEtiket="Kaydet" gonderiliyor={gonderiliyor}
-        hata={hata} onKaydet={kaydet} onIptal={geri} />
+      <KisiFormu baslangic={baslangic} renk={kisi.renk} meslekler={meslekOnerileri(katilimcilar)} kaydetEtiket="Kaydet"
+        gonderiliyor={gonderiliyor} hata={hata} onKaydet={kaydet} onIptal={geri} />
     </>
   )
 }

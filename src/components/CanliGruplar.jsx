@@ -1,166 +1,140 @@
-// Canlı gruplar — "salon" görünümü (Şevval, 2026-10-06): şu an yan yana olanlar küçük karikatür figürlerle küme küme
-// (arka sıra + ön sıra), hepsi tek yatay salonda; boştakiler salonun kenarında soluk, tek tek dikilir. Böylece
-// topluluk tek bakışta görünür. Figürün rengi kişinin o anki görüşmesinin süresi; yatırımcı ile girişimcinin
-// buluştuğu kümenin zemini yeşil. Kümeler ekranda yer değiştirmez (api/gruplar.js yerlestir); yerleri salondaki yeri
-// DEĞİLDİR. Pano'nun olağan görünümünde adlar kümenin altında tek satır; büyük görünümde ve sunumda her figürün
-// altında. Pano ve sunum modunda ortak.
+// Canlı gruplar — figür sahnesi (Şevval, 2026-10-06; sadeleşme 16.12.2026): şu an yan yana olanlar karikatür
+// figürlerle, grup grup. İki kullanım:
+//  · Pano "Takip listesi" (varsayılan): yalnız içinde takip edilen kişi olan gruplar; figüre tıklanır (ayrıntı paneli).
+//  · Büyük görünüm (`butunSalon`; tam ekran sayfa, eski sunum modu): salondaki bütün gruplar, büyük figürler,
+//    tıklanmaz, istenirse isimsiz; altında kaç kişinin boşta olduğu (adları yazılmaz).
+// İkisinde de takip edilen kişi kırmızı, ortada ve biraz büyük; diğerleri gri. Süre renkle söylenmez: 5 dk'yı geçen
+// görüşmede grubun altında yazılı uyarı çıkar. Gruplar ekranda yer değiştirmez (api/gruplar.js yerlestir); yerleri
+// salondaki yeri DEĞİLDİR.
 import { memo, useMemo, useRef } from 'react'
-import {
-  bostakiler, canliGruplar, grupSiralari, siluetGecikmesi, siluetPozu, SURE_RENKLERI, sureRengi, yalnizMi, yerlestir,
-} from '../api/gruplar.js'
-import { kisaAd } from '../api/ad.js'
-import { gruplariSuz, kisileriSuz, suzgecAktif } from '../api/grupSuzgeci.js'
+import { bostakiler, canliGruplar, siluetGecikmesi, siluetPozu, yerlestir } from '../api/gruplar.js'
 import { sureYazisi } from '../api/format.js'
+import {
+  sahneRolu, sahneSirasi, salonGruplari, satirAdi, takipGruplari, UZUN_GORUSME_YAZISI, uzunGorusmeMi,
+} from '../api/takip.js'
 import Siluet from './Siluet.jsx'
+import Simge from './Simge.jsx'
 import './CanliGruplar.css'
 
 const GRUPTA_EN_COK = 6 // daha kalabalık grupta ilk 5 kişi + "+N"
+const BOS = []
+const KIMSE = { bosta: BOS, gorunmeyen: BOS }
 const kisaSure = (dk) => sureYazisi(dk).replace(/ \d+ sn$/, '')
 
-// Bir kişi: süre renginde figür. `sade` (olağan Pano): yalnız figür, adı ipucunda; değilse altında adı ve süresi.
-// Grubun ortasına dönük durur (`i`, `n`: bütün gruptaki sırası).
-function Figur({ k, i, n, vurgulu, secili, sade, isimsiz, onSec, soluk }) {
-  const renk = sureRengi(k.live).degisken
+// Bir kişi: figür ve (isimsiz değilse) altında adı. Rengi sınıftan gelir: takip edilen kırmızı, diğerleri gri.
+// Grubun ortasına dönük durur (`i`, `n`: gruptaki sırası). `rol`: renk dışında yazıyla da söylenir.
+function Figur({ k, i, n, takipte, rol, vurgulu, isimsiz, onSec }) {
+  const ad = satirAdi(k)
   const icerik = (
     <>
-      <Siluet renk={renk} poz={siluetPozu(k.id)} rol={k.role} ayna={i > (n - 1) / 2} gecikme={siluetGecikmesi(k.id)} />
-      {!sade && !isimsiz && <span className="figur-ad">{kisaAd(k)}</span>}
-      {!sade && (
-        <span className="figur-sure sayi" style={{ color: renk }}>
-          <span className="grup-renk" style={{ background: k.color }} aria-hidden="true" />{kisaSure(k.live ?? 0)}
-        </span>
-      )}
+      <Siluet poz={siluetPozu(k.id)} rol={k.role} ayna={i > (n - 1) / 2} gecikme={siluetGecikmesi(k.id)} />
+      {!isimsiz && <span className="figur-ad">{ad}</span>}
+      {rol && <span className="gorunmez"> ({rol})</span>}
     </>
   )
-  const sinif = `figur ${vurgulu ? 'figur--vurgulu' : ''} ${secili ? 'figur--secili' : ''} ${soluk ? 'figur--soluk' : ''}`
-  const baslik = `${kisaAd(k)} · ${kisaSure(k.live ?? 0)}`
-  if (!onSec) return <li className={sinif} title={sade ? baslik : undefined}>{icerik}</li>
+  const sinif = `figur ${takipte ? 'figur--takipte' : 'figur--yaninda'} ${vurgulu ? 'figur--vurgulu' : ''}`
+  if (!onSec) return <li className={sinif}>{icerik}</li>
   return (
     <li className="figur-kap">
-      <button type="button" className={sinif} title={baslik}
-        data-test="grup-uye" data-id={k.id} onClick={(e) => { e.stopPropagation(); onSec(k.id) }}>
+      <button type="button" className={sinif} title={[ad, rol].filter(Boolean).join(' · ')}
+        data-test="grup-uye" data-id={k.id} onClick={() => onSec(k.id)}>
         {icerik}
       </button>
     </li>
   )
 }
 
-const Grup = memo(function Grup({ g, vurguSet, seciliId, sade, isimsiz, onKisiSec, onGrupSec }) {
+const Grup = memo(function Grup({ g, vurguSet, isimsiz, onKisiSec }) {
   const n = g.uyeler.length
-  const gorunen = n > GRUPTA_EN_COK ? g.uyeler.slice(0, GRUPTA_EN_COK - 1) : g.uyeler
-  // Küme (arka + ön sıra) yalnız sade görünümde; adlar figürün altındayken tek sıra daha okunur.
-  const [arka, on] = sade ? grupSiralari(gorunen.length, gorunen) : [[], gorunen]
-  const vurgulu = g.uyeler.some((u) => vurguSet.has(u.id))
+  // Takip edilenler ortada; kalabalık grupta önce diğerleri kırpılır (api/takip.js sahneSirasi).
+  const gorunen = sahneSirasi(g.uyeler, g.takipte, n > GRUPTA_EN_COK ? GRUPTA_EN_COK - 1 : n)
+  const takipVar = g.takipte.size > 0
   const etiket = `${n} kişi · ${kisaSure(g.dakika)}`
-  const figur = (u, i) => (
-    <Figur key={u.id} k={u} i={i} n={gorunen.length} vurgulu={vurguSet.has(u.id)} secili={seciliId === u.id}
-      sade={sade} isimsiz={isimsiz} onSec={onKisiSec} soluk={g.eslesen ? !g.eslesen.has(u.id) : false} />
-  )
+  const uzun = uzunGorusmeMi(g.dakika)
   return (
-    <div className={`grup grup--n${Math.min(n, 5)} ${g.karma ? 'grup--karma' : ''} ${vurgulu ? 'grup--vurgulu' : ''}`}
-      role="listitem" data-test="grup" data-karma={g.karma || undefined}
-      aria-label={`${etiket}${g.karma ? ', yatırımcı ile girişimci' : ''}`}>
-      <div className="grup-sahne" onClick={onGrupSec ? () => onGrupSec(g.uyeler.map((u) => u.id)) : undefined}>
-        {arka.length > 0 && <ul className="grup-sira grup-sira--arka">{arka.map((u, i) => figur(u, i))}</ul>}
-        <ul className="grup-sira grup-sira--on">
-          {on.map((u, i) => figur(u, arka.length + i))}
+    <div className={`grup grup--n${Math.min(n, 5)}`} role="listitem" data-test="grup"
+      aria-label={uzun ? `${etiket}, ${UZUN_GORUSME_YAZISI}` : etiket}>
+      <div className="grup-sahne">
+        <ul className="grup-sira">
+          {gorunen.map((u, i) => (
+            <Figur key={u.id} k={u} i={i} n={gorunen.length} takipte={g.takipte.has(u.id)}
+              rol={sahneRolu(g.takipte.has(u.id), takipVar)} vurgulu={vurguSet.has(u.id)} isimsiz={isimsiz} onSec={onKisiSec} />
+          ))}
           {n > gorunen.length && <li className="grup-fazla sayi">+{n - gorunen.length}</li>}
         </ul>
       </div>
       <div className="grup-etiket sayi">{etiket}</div>
-      {sade && <div className="grup-adlar">{g.uyeler.map(kisaAd).join(' · ')}</div>}
+      {uzun && (
+        <div className="grup-uyari" data-test="uzun-gorusme"><Simge ad="uyari" boyut={14} />{UZUN_GORUSME_YAZISI}</div>
+      )}
     </div>
   )
 })
 
-// Süre renklerinin açıklaması: renk tek başına bilgi değildir.
-function SureAnahtari() {
+// Kırmızı / gri ne demek (renk tek başına bilgi değildir).
+function Anahtar({ butunSalon }) {
   return (
-    <p className="sure-anahtari" data-test="sure-anahtari">
-      <span className="sure-anahtari-bas">Süre:</span>
-      {SURE_RENKLERI.map((r) => (
-        <span key={r.ad} className="sure-anahtari-oge">
-          <span className="sure-anahtari-renk" style={{ background: r.degisken }} aria-hidden="true" />{r.etiket}
-        </span>
-      ))}
+    <p className="sahne-anahtari" data-test="takip-anahtari">
+      <span className="sahne-anahtari-oge">
+        <span className="sahne-anahtari-renk sahne-anahtari-renk--takip" aria-hidden="true" />Takip ettiğiniz
+      </span>
+      <span className="sahne-anahtari-oge">
+        <span className="sahne-anahtari-renk sahne-anahtari-renk--diger" aria-hidden="true" />{butunSalon ? 'Diğerleri' : 'Yanındakiler'}
+      </span>
     </p>
   )
 }
 
 export default function CanliGruplar({
-  people, live = [], vurgulanan = [], seciliId, onKisiSec, onGrupSec, sunum = false, isimsiz = false, buyuk = false,
-  suzgec = null,
+  people, live = BOS, takip = BOS, butunSalon = false, isimsiz = false, vurgulanan = BOS, onKisiSec,
 }) {
   const tumGruplar = useMemo(() => canliGruplar(people, live), [people, live])
-  const suzuluyor = suzgecAktif(suzgec)
-  const gruplar = useMemo(() => (suzuluyor ? gruplariSuz(tumGruplar, suzgec) : tumGruplar), [tumGruplar, suzgec, suzuluyor])
+  const gruplar = useMemo(
+    () => (butunSalon ? salonGruplari(tumGruplar, takip) : takipGruplari(tumGruplar, takip)),
+    [tumGruplar, takip, butunSalon],
+  )
   const imza = gruplar.map((g) => g.anahtar).join('|')
   // Önceki çizimin yerleri: grup büyüyüp küçülse de aynı yerde kalır, yeni grup boş yere çıkar.
   const yerRef = useRef({ yerler: [], atama: new Map() })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- gruplar yerine üyelik imzası izlenir
   const { yerler, atama } = useMemo(() => (yerRef.current = yerlestir(yerRef.current.yerler, gruplar)), [imza])
   const yerdeki = new Map(gruplar.map((g) => [atama.get(g.anahtar), g]))
-  // Boştakiler süzülmemiş gruplara göre (gizlenen bir dairedeki kişi "boşta" sayılmasın), sonra kişi süzgecinden geçer.
-  const { bosta, gorunmeyen } = useMemo(() => {
-    const b = bostakiler(people, tumGruplar)
-    return suzuluyor ? { bosta: kisileriSuz(b.bosta, suzgec), gorunmeyen: kisileriSuz(b.gorunmeyen, suzgec) } : b
-  }, [people, tumGruplar, suzgec, suzuluyor])
+  const { bosta, gorunmeyen } = useMemo(
+    () => (butunSalon ? bostakiler(people, tumGruplar) : KIMSE), [people, tumGruplar, butunSalon],
+  )
   const vurguSet = useMemo(() => new Set(vurgulanan), [vurgulanan])
-  const tiklanir = !sunum && onKisiSec
-  const sade = !sunum && !buyuk
+  const takipliVar = gruplar.some((g) => g.takipte.size > 0)
 
   return (
-    <div className={`gruplar ${sunum ? 'gruplar--sunum' : ''} ${buyuk ? 'gruplar--buyuk' : ''} ${sade ? 'gruplar--sade' : ''}`}
-      data-vurgu={vurgulanan.length > 0 || undefined}>
+    <div className={`gruplar ${butunSalon ? 'gruplar--salon' : ''}`}>
       <div className="salon">
         {gruplar.length === 0
-          ? <p className="gruplar-yok">{suzuluyor && tumGruplar.length ? 'Süzgece uyan grup yok.' : 'Şu an birlikte olan kimse yok.'}</p>
+          ? <p className="gruplar-yok">{butunSalon ? 'Şu an birlikte olan kimse yok.' : 'Takip ettikleriniz şu an kimseyle birlikte değil.'}</p>
           : (
             <div className="gruplar-alan" role="list" aria-label="Şu an birlikte olanlar">
               {yerler.map((_, yi) => {
                 const g = yerdeki.get(yi)
                 return g
-                  ? <Grup key={g.anahtar} g={g} vurguSet={vurguSet} seciliId={seciliId} sade={sade} isimsiz={isimsiz}
-                      onKisiSec={tiklanir ? onKisiSec : undefined} onGrupSec={tiklanir ? onGrupSec : undefined} />
+                  ? <Grup key={g.anahtar} g={g} vurguSet={vurguSet} isimsiz={isimsiz} onKisiSec={butunSalon ? undefined : onKisiSec} />
                   : <div key={`bos-${yi}`} className="grup grup--bos" aria-hidden="true" />
               })}
             </div>
           )}
 
-        {/* Salonun kenarı: boştakiler soluk figürlerle tek tek. Sunumda (salon ekranı) kimin boşta olduğu yazılmaz. */}
-        <section className="bosta" aria-label="Boşta olanlar" data-test="bosta">
-          <h3 className="bosta-baslik">
+        {/* Bütün salonda boştakilerin yalnız sayısı yazılır (salondaki ekranda kimin boşta olduğu söylenmez). */}
+        {butunSalon && (
+          <p className="bosta-ozet" data-test="bosta">
             Boşta · <span className="sayi">{bosta.length}</span> kişi
             {gorunmeyen.length > 0 && <span className="bosta-gorunmeyen"> · görünmüyor <span className="sayi">{gorunmeyen.length}</span></span>}
-          </h3>
-          {!sunum && bosta.length > 0 && (
-            <ul className="bosta-liste">
-              {bosta.map((k) => {
-                const yalniz = yalnizMi(k)
-                const bekleme = yalniz ? `yalnız · ${sureYazisi(k.idleSinceS / 60).replace(/ \d+ sn$/, '')}` : ''
-                return (
-                  <li key={k.id}>
-                    <button type="button"
-                      className={`bosta-kisi ${yalniz ? 'bosta-kisi--yalniz' : ''} ${vurguSet.has(k.id) ? 'figur--vurgulu' : ''}`}
-                      data-test="bosta-kisi" data-id={k.id} data-yalniz={yalniz || undefined}
-                      title={[kisaAd(k), bekleme].filter(Boolean).join(' · ')}
-                      onClick={onKisiSec ? () => onKisiSec(k.id) : undefined}>
-                      <Siluet renk={yalniz ? 'var(--uyari)' : 'var(--metin-soluk)'} poz={siluetPozu(k.id)} rol={k.role}
-                        className="siluet--bosta" />
-                      <span className="bosta-ad">{kisaAd(k)}</span>
-                      {yalniz && <span className="bosta-yalniz sayi">{bekleme}</span>}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
+          </p>
+        )}
       </div>
 
-      {gruplar.length > 0 && <SureAnahtari />}
+      {takipliVar && <Anahtar butunSalon={butunSalon} />}
 
-      <p className="ag-not">Grupların yeri salondaki yeri göstermez; yalnız şu an kimlerin birlikte olduğunu gösterir.</p>
+      {gruplar.length > 0 && (
+        <p className="ag-not">Grupların yeri salondaki yeri göstermez; yalnız şu an kimlerin birlikte olduğunu gösterir.</p>
+      )}
     </div>
   )
 }

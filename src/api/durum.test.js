@@ -1,7 +1,7 @@
 // Durumdan türetilen küçük kararlar — JSX içinde hesap yok (temiz mimari).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { aliciBagli, durumCumlesi, gruplaRol, gorunenAd, atanmamisKartMi, siralaKisiler, ozetKutulari, aktifKartOzeti, etkinlikYuzde, kisiGorusmeleri, karsiRolYazisi, SIRALAMALAR, veriCanli, beklemeMetni } from './durum.js'
+import { aliciBagli, durumCumlesi, gorunenAd, atanmamisKartMi, ozetKutulari, toplamGorusme, aktifKartOzeti, kisiGorusmeleri, veriCanli, beklemeMetni } from './durum.js'
 
 test('aliciBagli: taze veri geliyorsa bağlı', () => {
   assert.equal(aliciBagli({ receiverAge: 0.1 }), true)
@@ -55,24 +55,6 @@ test('gorunenAd: girişimcide kurum öne (brief §3)', () => {
   assert.equal(gorunenAd({ role: 'investor', name: 'Ayşe Demir', org: 'Atlas' }), 'Ayşe Demir')
 })
 
-test('gruplaRol: rol sırası sabit (yatırımcı→girişimci→misafir), boş grup atlanır', () => {
-  const gruplar = gruplaRol([
-    { id: '1', role: 'founder' },
-    { id: '2', role: 'investor' },
-    { id: '3', role: 'founder' },
-  ])
-  assert.deepEqual(gruplar.map((g) => g.rol), ['investor', 'founder'])
-  assert.deepEqual(gruplar.map((g) => g.baslik), ['Yatırımcılar', 'Girişimciler'])
-  assert.deepEqual(gruplar.map((g) => g.kisiler.length), [1, 2])
-  // grup içi orijinal sıra korunur (sakin sıralama: sunucu sırası)
-  assert.deepEqual(gruplar[1].kisiler.map((k) => k.id), ['1', '3'])
-})
-
-test('gruplaRol: misafir grubu da olur', () => {
-  const gruplar = gruplaRol([{ id: '1', role: 'guest' }])
-  assert.deepEqual(gruplar.map((g) => g.baslik), ['Misafirler'])
-})
-
 test('atanmamisKartMi: sunucunun otomatik eklediği "Kart N" misafiri', () => {
   assert.equal(atanmamisKartMi({ name: 'Kart 14', role: 'guest' }), true)
   assert.equal(atanmamisKartMi({ name: 'Kart 3', role: 'guest' }), true)
@@ -85,48 +67,33 @@ test('atanmamisKartMi: gerçek kişi atanmamış sayılmaz', () => {
   assert.equal(atanmamisKartMi({ name: 'Kart 14', role: 'investor' }), false)
 })
 
-test('siralaKisiler: durum önceliği (birlikte→boşta→görünmüyor)', () => {
-  const p = [
-    { id: '1', status: 'away' },
-    { id: '2', status: 'talking' },
-    { id: '3', status: 'idle' },
-    { id: '4', status: 'talking' },
-  ]
-  assert.deepEqual(siralaKisiler(p).map((k) => k.id), ['2', '4', '3', '1'])
-})
-
-test('siralaKisiler: aynı durumda sunucu sırası korunur (kararlı — zıplamaz)', () => {
-  const p = [
-    { id: '9', status: 'idle' },
-    { id: '3', status: 'idle' },
-    { id: '7', status: 'idle' },
-  ]
-  assert.deepEqual(siralaKisiler(p).map((k) => k.id), ['9', '3', '7'])
-})
-
-test('siralaKisiler: girdiyi değiştirmez', () => {
-  const p = [{ id: '1', status: 'away' }, { id: '2', status: 'talking' }]
-  siralaKisiler(p)
-  assert.deepEqual(p.map((k) => k.id), ['1', '2'])
-})
-
-test('ozetKutulari: stats alanlarını etiketli, biçimli kutulara çevirir', () => {
+test('ozetKutulari: yalnız üç sayı — şu an birlikte, toplam görüşme (biten + süren), aktif kart', () => {
   const durum = {
     stats: { livePairs: 3, done: 12, mixedMin: 21.4, deals: 1, reached: 5, founders: 12 },
+    people: [
+      { id: '1', name: 'Ayşe', role: 'investor', status: 'talking' },
+      { id: '2', name: 'Can', role: 'founder', status: 'idle' },
+      { id: '3', name: 'Ece', role: 'guest', status: 'away' },
+      { id: '14', name: 'Kart 14', role: 'guest', status: 'idle' }, // kişiye verilmemiş kart sayılmaz
+    ],
   }
   const kutular = ozetKutulari(durum)
-  assert.deepEqual(kutular.map((k) => k.deger), ['3', '12', '21 dk 24 sn', '1', '5/12'])
-  assert.ok(kutular.every((k) => typeof k.ad === 'string' && k.ad.length))
-  // Yalnız oran kutusu halka göstergesi için `oran` taşır; girişimci yokken 0 (NaN değil).
-  assert.deepEqual(kutular.map((k) => k.oran), [undefined, undefined, undefined, undefined, 5 / 12])
-  assert.equal(ozetKutulari({ stats: { ...durum.stats, reached: 0, founders: 0 } }).at(-1).oran, 0)
+  assert.deepEqual(kutular.map((k) => k.ad), ['şu an birlikte', 'toplam görüşme', 'aktif kart'])
+  assert.deepEqual(kutular.map((k) => k.deger), ['3', '15', '2/3']) // toplam = 12 biten + 3 süren
+  // Yalnız aktif kart yay göstergesi için pay, payda ve oran taşır; kişi yokken oran 0 (NaN değil).
+  assert.deepEqual(kutular.map((k) => k.oran), [undefined, undefined, 2 / 3])
+  assert.deepEqual([kutular[2].pay, kutular[2].payda], [2, 3])
+  const bos = ozetKutulari({ stats: durum.stats }).at(-1)
+  assert.deepEqual([bos.deger, bos.oran], ['0/0', 0])
 })
 
-test('etkinlikYuzde: 0..1 → 0..100, null → null, sınır dışı kırpılır', () => {
-  assert.equal(etkinlikYuzde({ event: { progress: 0.5 } }), 50)
-  assert.equal(etkinlikYuzde({ event: { progress: null } }), null)
-  assert.equal(etkinlikYuzde({ event: { progress: 1.2 } }), 100)
-  assert.equal(etkinlikYuzde({ event: { progress: -0.1 } }), 0)
+test('toplamGorusme: biten + şu an süren; alan ya da stats yoksa 0 sayılır (NaN değil)', () => {
+  assert.equal(toplamGorusme({ done: 905, livePairs: 8 }), 913)
+  assert.equal(toplamGorusme({ done: 0, livePairs: 0 }), 0)
+  assert.equal(toplamGorusme({ done: 4 }), 4)
+  assert.equal(toplamGorusme({ livePairs: 2 }), 2)
+  assert.equal(toplamGorusme({}), 0)
+  assert.equal(toplamGorusme(undefined), 0)
 })
 
 test('kisiGorusmeleri: kişiye ait kenarlar, karşı taraf çözümlü, süreye göre azalan', () => {
@@ -148,60 +115,11 @@ test('kisiGorusmeleri: karşı tarafı listede olmayan kenar atlanır', () => {
   assert.equal(g.length, 0)
 })
 
-test('karsiRolYazisi: yatırımcıda girişimci, girişimcide yatırımcı sayısı; misafirde yok (brief §7.2)', () => {
-  assert.equal(karsiRolYazisi({ role: 'investor', invPeers: 3 }), '3 girişimci')
-  assert.equal(karsiRolYazisi({ role: 'founder', invPeers: 1 }), '1 yatırımcı')
-  assert.equal(karsiRolYazisi({ role: 'founder', invPeers: 0 }), '0 yatırımcı')
-  assert.equal(karsiRolYazisi({ role: 'founder' }), '0 yatırımcı')
-  assert.equal(karsiRolYazisi({ role: 'guest', invPeers: 2 }), null)
-})
-
-const SIRA_KISILER = [
-  { id: '1', status: 'idle', min: 12, invPeers: 1, tier: 3 },
-  { id: '2', status: 'talking', min: 40, invPeers: 3, tier: 0 },
-  { id: '3', status: 'idle', min: 0, invPeers: 0, tier: 5 },
-  { id: '4', status: 'away', min: 12, invPeers: 0, tier: 4 },
-  { id: '5', status: 'idle', min: 0, invPeers: 0, tier: 0 },
-]
-const ids = (l) => l.map((k) => k.id)
-
-test('siralaKisiler(sure): en uzun görüşen üstte; eşit sürede sunucu sırası (kararlı)', () => {
-  assert.deepEqual(ids(siralaKisiler(SIRA_KISILER, 'sure')), ['2', '1', '4', '3', '5'])
-})
-
-test('siralaKisiler(yalniz): en az görüşen üstte, eşitlikte daha az karşı rol kişisi, sonra sunucu sırası', () => {
-  const p = [...SIRA_KISILER, { id: '6', status: 'idle', min: 0, invPeers: 2, tier: 0 }]
-  assert.deepEqual(ids(siralaKisiler(p, 'yalniz')), ['3', '5', '6', '4', '1', '2'])
-})
-
-test('siralaKisiler(yildiz): yıldız azalan, yıldızsızlar sunucu sırasında', () => {
-  assert.deepEqual(ids(siralaKisiler(SIRA_KISILER, 'yildiz')), ['3', '4', '1', '2', '5'])
-})
-
-test('siralaKisiler: bilinmeyen ölçüt (ör. eski localStorage değeri) → durum sıralaması', () => {
-  assert.deepEqual(ids(siralaKisiler(SIRA_KISILER, 'yok')), ids(siralaKisiler(SIRA_KISILER)))
-  assert.deepEqual(SIRALAMALAR.map((s) => s.deger), ['durum', 'sure', 'yalniz', 'yildiz', 'ad', 'kurum'])
-})
-
-test('siralaKisiler(sure): süre sırası değişmedikçe satır yer değiştirmez (sakin hareket)', () => {
-  const t0 = [{ id: 'a', min: 10.0 }, { id: 'b', min: 9.5 }, { id: 'c', min: 9.5 }]
-  const t1 = [{ id: 'a', min: 10.5 }, { id: 'b', min: 10.0 }, { id: 'c', min: 9.5 }] // a ve b konuşuyor, sıra aynı
-  assert.deepEqual(ids(siralaKisiler(t0, 'sure')), ['a', 'b', 'c'])
-  assert.deepEqual(ids(siralaKisiler(t1, 'sure')), ['a', 'b', 'c'])
-})
-
 test('veriCanli: sunucu bağlı ve alıcı taze → canlı; alıcı kopuk (receiverAge > 5) ya da sunucu kopuk → soluk', () => {
   assert.equal(veriCanli({ receiverAge: 0.4 }, true), true)
   assert.equal(veriCanli({ receiverAge: 12 }, true), false)
   assert.equal(veriCanli({ receiverAge: null }, true), false)
   assert.equal(veriCanli({ receiverAge: 0.4 }, false), false)
-})
-
-test('siralaKisiler(ad / kurum): Türkçe alfabe; şirketsizler sonda, aynı şirkette isme göre', () => {
-  const p = [{ id: '1', name: 'Çağla', org: 'Nova' }, { id: '2', name: 'Ali', org: '' },
-    { id: '3', name: 'Ceren', org: 'Atlas' }, { id: '4', name: 'Bora', org: 'Nova' }]
-  assert.deepEqual(siralaKisiler(p, 'ad').map((k) => k.id), ['2', '4', '3', '1'])
-  assert.deepEqual(siralaKisiler(p, 'kurum').map((k) => k.id), ['3', '4', '1', '2'])
 })
 
 test('beklemeMetni: veri yokken ekranın yazısı; 403 (yetki) yeniden denenmez, öyle de söylenir', () => {

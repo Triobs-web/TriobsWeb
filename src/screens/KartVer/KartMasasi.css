@@ -221,6 +221,8 @@
 }
 .kv-etiket-satir { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .kv-istege { color: var(--metin-soluk); font-size: 12px; font-weight: 400; }
+/* Alanın altındaki açıklama (ör. meslek kutusu). */
+.kv-aciklama { margin: 0; color: var(--metin-2); font-size: var(--punto-kucuk); line-height: 1.45; }
 .kv-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .kv-fieldset legend { padding: 0; margin-bottom: 8px; }
 .kv-rol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -253,29 +255,6 @@
   cursor: pointer;
 }
 .kv-onay-kutu input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--vurgu); }
-
-/* Masadaki boş kartlar: dokununca numara alana yazılır */
-.kv-cipler-blok { display: flex; flex-direction: column; gap: 8px; }
-.kv-cipler-bas { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--metin-2); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-.kv-cipler { display: flex; flex-wrap: wrap; gap: 6px; }
-.kv-cip {
-  min-width: 44px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--cizgi);
-  border-radius: var(--kose);
-  background: var(--girdi-zemin);
-  color: var(--metin);
-  font: inherit;
-  font-size: var(--punto);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color var(--gecis), border-color var(--gecis), color var(--gecis);
-}
-.kv-cip:hover { border-color: var(--cizgi-koyu); }
-.kv-cip[aria-pressed="true"] { border-color: var(--vurgu); background: var(--vurgu); color: var(--metin-ters); }
-@media (max-width: 1024px) { .kv-cip { min-width: 48px; height: 44px; } }
 
 .kv-kisi-ozet {
   display: grid;

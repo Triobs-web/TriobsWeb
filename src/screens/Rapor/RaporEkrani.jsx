@@ -44,7 +44,7 @@ export default function RaporEkrani() {
       const [kisiler, oturumlar, d] = await Promise.all([api.kisileriGetir(), api.oturumlariGetir(), api.durumGetir()])
       setVeri({
         kisiler, oturumlar, zaman: new Date(),
-        simdi: d.elapsed, saat: d.clock, etkinlik: d.event ?? {}, anlasma: d.stats?.deals ?? 0, alerts: d.alerts ?? [],
+        simdi: d.elapsed, saat: d.clock, etkinlik: d.event ?? {}, alerts: d.alerts ?? [],
       })
     } catch {
       setHata('Rapor verisi alınamadı — sunucuya ulaşılamıyor.')
@@ -91,8 +91,8 @@ export default function RaporEkrani() {
             </button>
           </div>
         ) : (
-          <div className="kart rp-ozet rp-ozet--iskelet" aria-label="Rapor hazırlanıyor">
-            {Array.from({ length: 6 }, (_, i) => <div key={i} className="rp-ozet-hucre"><span className="iskelet" /><span className="iskelet" /></div>)}
+          <div className="kart rp-ozet rp-ozet--genel rp-ozet--iskelet" aria-label="Rapor hazırlanıyor">
+            {Array.from({ length: 4 }, (_, i) => <div key={i} className="rp-ozet-hucre"><span className="iskelet" /><span className="iskelet" /></div>)}
           </div>
         )}
       </main>
@@ -177,7 +177,7 @@ export default function RaporEkrani() {
 
       <section className="rp-bolum" id="bolum-ozet" aria-labelledby="rp-ozet-baslik">
         <h2 id="rp-ozet-baslik">Özet</h2>
-        <Ozet ozet={r.ozet} anlasma={veri.anlasma} yogunluk={ek.yogunluk} saatYaz={saatYaz} />
+        <Ozet ozet={r.ozet} yogunluk={ek.yogunluk} saatYaz={saatYaz} />
       </section>
 
       <section className="rp-bolum" id="bolum-eslesme">

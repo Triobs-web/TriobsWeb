@@ -109,29 +109,19 @@ export function yerlestir(yerler, gruplar) {
   return { yerler: yeni, atama }
 }
 
-// Siluet rengi = o kişinin şu anki görüşmesinin süresi (people[].live, dakika). Renk yalnız sınır geçilince
-// değişir (sakin); her zaman yazılı süre ve açıklamayla birlikte kullanılır (renk tek başına bilgi değildir).
-// Ölçek gri → mavi → mor → pembe (Şevval kararı 2026-10-06; turuncu 18.11.2026'da uygulamanın vurgusu olunca
-// 10–20 dk mor oldu, mobille aynı). Açılır uyarılar bu renklerle
-// karışmasın diye kendi çerçevesi ve simgesiyle gelir.
-export const SURE_RENKLERI = [
-  { ad: 'gri', enAz: 0, etiket: '1–5 dk', degisken: 'var(--sure-1)' },
-  { ad: 'mavi', enAz: 5, etiket: '5–10 dk', degisken: 'var(--sure-5)' },
-  { ad: 'mor', enAz: 10, etiket: '10–20 dk', degisken: 'var(--sure-10)' },
-  { ad: 'kirmizi', enAz: 20, etiket: '20 dk+', degisken: 'var(--sure-20)' },
-]
-export const sureRengi = (dakika) => SURE_RENKLERI.findLast((r) => (dakika ?? 0) >= r.enAz)
-
-// Salon görünümü (Şevval 2026-10-06): grup yan yana sıra değil küme. Arka sıra + ön sıra: 2 kişi yan yana, 3 üçgen,
-// 5'te arkada 2 önde 3 (ön sıra geniş: kucaklaşan küme). Üyeler verilirse [arka, ön] dizileri; verilmezse sayılar.
-export function grupSiralari(n, uyeler) {
-  const arka = n <= 2 ? 0 : Math.floor(n / 2)
-  if (!uyeler) return [arka, n - arka]
-  return [uyeler.slice(0, arka), uyeler.slice(arka)]
-}
-
 // Siluetin duruşu kişiye göre sabit: her tikte aynı figür (zıplamasın), kalabalıkta tekdüze durmasın.
 const ozet = (id) => [...String(id)].reduce((t, c) => t * 31 + c.charCodeAt(0), 7) >>> 0
 export const siluetPozu = (id) => ozet(id) % 3
 // Hafif sallanma (CSS) her figürde farklı anda başlasın: figürler hep birlikte salınmasın (sakin, doğal).
 export const siluetGecikmesi = (id) => -((ozet(id) % 12) / 2)
+
+// Büyük görünümde figür boyutu (Şevval, 16.12.2026: "küçült … büyüklüğü ben ayarlayayım"): sürgünün yüzdesi.
+// 100 = eski büyük boy; açılışta onun %70'i. Kayıtlı değer bozuksa varsayılana, aralık dışındaysa sınıra çekilir.
+export const FIGUR_BOYUTU = { enAz: 50, enCok: 150, adim: 5, varsayilan: 70 }
+export function figurBoyutu(deger) {
+  const n = typeof deger === 'string' && deger.trim() !== '' ? Number(deger) : deger
+  if (typeof n !== 'number' || !Number.isFinite(n)) return FIGUR_BOYUTU.varsayilan
+  return Math.min(FIGUR_BOYUTU.enCok, Math.max(FIGUR_BOYUTU.enAz, Math.round(n)))
+}
+/** Stil için çarpan (0,5–1,5): figür ölçüleri CSS'te bununla çarpılır. */
+export const figurOlcegi = (deger) => figurBoyutu(deger) / 100

@@ -1,10 +1,11 @@
 // Kişi bilgisi formu — kişi düzenleme (2.11; Kart ver panelinde "Bilgileri düzenle"):
-// Ad, Meslek (rol), İş (kurum), yatırımcıysa Yıldız, Not. Renk burada değiştirilemez (brief §6); yalnız gösterilir.
+// Ad, Meslek (serbest yazı; rol ondan çıkar, api/masaYardim.js), İş (kurum), yatırımcıysa Yıldız, Not. Renk burada
+// değiştirilemez (brief §6); yalnız gösterilir.
 // Rapor bilgileri (isteğe bağlı; kişiye özel rapor 2. adım): girişimcide sektör, aşama, tanıtım, web; yatırımcıda
 // ilgi alanları; herkes için e-posta ve paylaşım izni (izin yoksa iletişim kimsenin raporunda görünmez).
 // Stil: KartMasasi.css (kv-*) ve ortak .girdi / .bolmeli / .dugme.
 import { useId, useState } from 'react'
-import { formGecerli, kisiGonderimi } from '../../api/masaYardim.js'
+import { formGecerli, kisiGonderimi, meslekYaz, MESLEK_EN_COK } from '../../api/masaYardim.js'
 
 const ASAMALAR = [
   { deger: 'fikir', etiket: 'Fikir' },
@@ -13,13 +14,31 @@ const ASAMALAR = [
   { deger: 'buyume', etiket: 'Büyüme' },
 ]
 
-const ROLLER = [
-  { deger: 'investor', etiket: 'Yatırımcı' },
-  { deger: 'founder', etiket: 'Girişimci' },
-  { deger: 'guest', etiket: 'Misafir' },
-]
+/**
+ * Meslek kutusu (Kişi ekle ve Kişiyi düzenle ortak): serbest yazılır; öneriler tarayıcının kendi listesinde çıkar.
+ * `ipucu` verilirse kutunun altında açıklama olarak durur.
+ */
+export function MeslekAlani({ id, deger, onDeger, oneriler, ipucu }) {
+  return (
+    <div className="kv-alan">
+      <div className="kv-etiket-satir">
+        <label htmlFor={id}>Meslek</label>
+        <span className="kv-istege">isteğe bağlı</span>
+      </div>
+      <input id={id} className="girdi" value={deger} list={`${id}-oneri`} maxLength={MESLEK_EN_COK} autoComplete="off"
+        autoCapitalize="words" placeholder="Örn. Avukat, Mühendis" aria-describedby={ipucu ? `${id}-ipucu` : undefined}
+        onChange={(e) => onDeger(e.target.value)} data-test="form-meslek" />
+      <datalist id={`${id}-oneri`} data-test="meslek-oneri">
+        {oneriler.map((m) => <option key={m} value={m} />)}
+      </datalist>
+      {ipucu && <p id={`${id}-ipucu`} className="kv-aciklama">{ipucu}</p>}
+    </div>
+  )
+}
 
-export default function KisiFormu({ baslangic, renk, kaydetEtiket, gonderiliyor, hata, onKaydet, onIptal }) {
+const MESLEK_IPUCU = '“Yatırımcı” yazılırsa yıldız, “Girişimci” yazılırsa sektör ve aşama alanları açılır.'
+
+export default function KisiFormu({ baslangic, renk, meslekler, kaydetEtiket, gonderiliyor, hata, onKaydet, onIptal }) {
   const [form, setForm] = useState(baslangic)
   const yaz = (alan, deger) => setForm((f) => ({ ...f, [alan]: deger }))
   const id = useId()
@@ -47,17 +66,8 @@ export default function KisiFormu({ baslangic, renk, kaydetEtiket, gonderiliyor,
         {!form.ad.trim() && <p className="kv-hata">Adı yazın.</p>}
       </div>
 
-      <fieldset className="kv-fieldset">
-        <legend>Meslek</legend>
-        <div className="bolmeli bolmeli--kartta kv-rol" role="group" aria-label="Meslek">
-          {ROLLER.map((r) => (
-            <button key={r.deger} type="button" className="bolmeli-dugme" aria-pressed={form.rol === r.deger}
-              onClick={() => yaz('rol', r.deger)} data-test={`form-rol-${r.deger}`}>
-              {r.etiket}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <MeslekAlani id={`${id}-meslek`} deger={form.meslek ?? ''} oneriler={meslekler ?? []} ipucu={MESLEK_IPUCU}
+        onDeger={(deger) => setForm((f) => meslekYaz(f, deger))} />
 
       <div className="kv-alan">
         <div className="kv-etiket-satir">

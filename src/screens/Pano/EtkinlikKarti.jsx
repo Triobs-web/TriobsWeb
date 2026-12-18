@@ -1,9 +1,8 @@
 // Pano'nun en üstündeki etkinlik kartı (tasarım tuvali "Pano"): solda durum hapı (Canlı), etkinliğin adı, tarih ve
-// mekân, altında Sunum modu ve Etkinlik değiştir; sağda büyük saat, alıcı durumu ve eşik. Telefonda tek sütun:
+// mekân, altında Etkinlik değiştir; sağda büyük saat, alıcı durumu ve eşik. Telefonda tek sütun:
 // hap ile saat aynı satırda, düğmeler tam genişlik. Eski üst şeridin (UstSerit) ve selam satırının yerini alır.
+// "Sunum modu" düğmesi kaldırıldı (Şevval, 16.12.2026): tam ekran sayfayı takip listesindeki "Büyük görünüm" açar.
 import { aliciBagli } from '../../api/durum.js'
-import { sunumAdresi } from '../../api/useRota.js'
-import { sunumIzinli } from '../../api/rolMenusu.js'
 import { tarihAraligi } from '../../api/etkinlik.js'
 import { DurumHapi, EtkinlikDegistir, useAcikEtkinlik } from '../../components/SayfaBasligi.jsx'
 import Simge from '../../components/Simge.jsx'
@@ -13,11 +12,10 @@ import './EtkinlikKarti.css'
 const eksiIsaretli = (n) => String(n).replace('-', '−')
 
 export default function EtkinlikKarti({ durum, onEsikTikla, onSifirla }) {
-  const { oturum, etkinlik, ad, durum: etkinlikDurumu } = useAcikEtkinlik()
+  const { etkinlik, ad, durum: etkinlikDurumu } = useAcikEtkinlik()
   const bagli = aliciBagli(durum)
   const tarih = tarihAraligi(etkinlik) || durum.event.date || ''
   const mekan = etkinlik?.mekan ?? ''
-  const sunum = sunumIzinli(oturum?.kullanici?.rol ?? null, oturum !== null)
 
   return (
     <section className="kart pano-etkinlik" aria-label="Etkinlik" data-bolge="ust">
@@ -31,13 +29,6 @@ export default function EtkinlikKarti({ durum, onEsikTikla, onSifirla }) {
           </div>
         )}
         <div className="pe-eylem">
-          {sunum && (
-            <a className="dugme dugme--ikincil" href={sunumAdresi()} target="_blank" rel="noreferrer" data-test="sunum-modu"
-              title="Salon ekranı için sade görünüm (yeni sekmede)">
-              <span>Sunum modu</span>
-              <Simge ad="disari" boyut={15} />
-            </a>
-          )}
           <EtkinlikDegistir />
           {onSifirla && (
             <button type="button" className="dugme dugme--ikincil" onClick={onSifirla}>Sıfırla</button>

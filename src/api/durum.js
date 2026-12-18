@@ -35,14 +35,6 @@ export function durumCumlesi(kisi) {
 // Kesintisiz boşta tam dakika (satır yalnız dakika değişince yeniden çizilsin diye ayrı).
 export const bostaDakika = (kisi) => Math.floor((kisi.idleSinceS ?? 0) / 60)
 
-// Satırda "kaç karşı rol kişisiyle görüştüğü" (brief §7.2): yatırımcı için girişimci sayısı,
-// girişimci için yatırımcı sayısı. Misafirin karşı rolü yok → null (gösterilmez).
-const KARSI_ROL_ADI = { investor: 'girişimci', founder: 'yatırımcı' }
-export function karsiRolYazisi(kisi) {
-  const ad = KARSI_ROL_ADI[kisi.role]
-  return ad ? `${kisi.invPeers ?? 0} ${ad}` : null
-}
-
 // Sunucu, listede olmayan bir kart duyulunca onu "Kart N", role:"guest"
 // olarak kendiliğinden ekler (brief §5.1). Bu satır "atanmamış kart" olarak
 // öne çıkarılır ve "Kişi ata" düğmesi gösterilir.
@@ -50,51 +42,23 @@ export function atanmamisKartMi(kisi) {
   return kisi.role === 'guest' && /^Kart \d+$/.test(kisi.name)
 }
 
-// Sıralama ölçütleri (brief §7: "sıralama (en uzun görüşen, en yalnız)"; §4.2 önemli yatırımcılar).
-// Hepsi KARARLI: eşitlikte sunucu sırası korunur → liste tikten tike zıplamaz (brief §10).
-// - durum: birlikte → boşta → görünmüyor (varsayılan; yalnız durum değişince yeniden dizilir)
-// - sure:  bugünkü toplam süre azalan — satır ancak biri diğerini gerçekten geçince yer değiştirir
-// - yalniz: bugünkü toplam süre artan (en az görüşen üstte), eşitlikte daha az karşı rol kişisi üstte
-// - yildiz: yıldız azalan (önemli yatırımcı üstte); yıldızsızlar sunucu sırasında
-export const SIRALAMALAR = [
-  { deger: 'durum', etiket: 'Durum' },
-  { deger: 'sure', etiket: 'En uzun görüşen' },
-  { deger: 'yalniz', etiket: 'En yalnız' },
-  { deger: 'yildiz', etiket: 'Yıldız' },
-  { deger: 'ad', etiket: 'İsim (A–Z)' },
-  { deger: 'kurum', etiket: 'Şirket (A–Z)' },
-]
-const DURUM_ONCELIK = { talking: 0, idle: 1, away: 2 }
-const KARSILASTIR = {
-  durum: (a, b) => DURUM_ONCELIK[a.status] - DURUM_ONCELIK[b.status],
-  sure: (a, b) => (b.min ?? 0) - (a.min ?? 0),
-  yalniz: (a, b) => (a.min ?? 0) - (b.min ?? 0) || (a.invPeers ?? 0) - (b.invPeers ?? 0),
-  yildiz: (a, b) => (b.tier ?? 0) - (a.tier ?? 0),
-  ad: (a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'tr'),
-  // şirketi olmayanlar sona; aynı şirkette isme göre
-  kurum: (a, b) => (!a.org - !b.org) || (a.org ?? '').localeCompare(b.org ?? '', 'tr')
-    || (a.name ?? '').localeCompare(b.name ?? '', 'tr'),
-}
-export function siralaKisiler(people, olcut = 'durum') {
-  const karsilastir = KARSILASTIR[olcut] ?? KARSILASTIR.durum
-  return people
-    .map((k, i) => ({ k, i }))
-    .sort((a, b) => karsilastir(a.k, b.k) || (a.i - b.i))
-    .map((x) => x.k)
-}
-
-// Alt şerit özet kutuları (brief §5.1 stats). Biçimleme burada, JSX'te değil.
+// Özet kutuları (Pano alt şeridi ve Büyük görünümün altı). Biçimleme burada, JSX'te değil.
+// Yalnız üç sayı (Şevval, 16.12.2026): şu an birlikte, toplam görüşme, aktif kart. Karma görüşme, potansiyel
+// anlaşma, yatırımcıya ulaşan girişimci ve etkinlik ilerlemesi kaldırıldı (sunucu stats'ta göndermeyi sürdürür).
 export function ozetKutulari(durum) {
   const s = durum.stats
+  const kart = aktifKartOzeti(durum)
   return [
     { ad: 'şu an birlikte', deger: String(s.livePairs) },
-    { ad: 'biten görüşme', deger: String(s.done) },
-    { ad: 'karma görüşme', deger: sureYazisi(s.mixedMin) },
-    { ad: 'potansiyel anlaşma', deger: String(s.deals) },
-    // oran: halka göstergesi için (0–1); girişimci yoksa 0.
-    { ad: 'yatırımcıya ulaşan girişimci', deger: `${s.reached}/${s.founders}`, oran: s.founders > 0 ? s.reached / s.founders : 0 },
+    { ad: 'toplam görüşme', deger: String(toplamGorusme(s)) },
+    // Yay göstergesiyle çizilen kutu: pay/payda ve oran (0–1) ayrıca verilir.
+    { ad: 'aktif kart', deger: `${kart.aktif}/${kart.toplam}`, pay: kart.aktif, payda: kart.toplam, oran: kart.oran },
   ]
 }
+
+// Toplam görüşme (Şevval, 17.12.2026: "bitenler değil, toplam"): bugün başlayan bütün görüşmeler = biten + şu an
+// süren. Sunucu ikisini ayrı verir (stats.done, stats.livePairs); ikisi de çift sayar.
+export const toplamGorusme = (stats) => (stats?.done ?? 0) + (stats?.livePairs ?? 0)
 
 // Aktif kart özeti (mobildeki "Aktif kart" göstergesi): kişiye verilmiş kartlardan son 30 sn içinde duyulanlar.
 // "Duyulmuyor" kararını sunucu verir (status 'away'); kayıtsız kartlar (kişiye verilmemiş) sayılmaz.
@@ -116,25 +80,4 @@ export function kisiGorusmeleri(kisiId, edges, people) {
     sonuc.push({ kisi: diger, min: e.min })
   }
   return sonuc.sort((a, b) => b.min - a.min)
-}
-
-// Etkinlik ilerlemesi yüzde (0..100). Tanımsızsa null (çubuk gizlenir).
-export function etkinlikYuzde(durum) {
-  const p = durum.event?.progress
-  if (p == null || !Number.isFinite(p)) return null
-  return Math.round(Math.min(1, Math.max(0, p)) * 100)
-}
-
-const ROL_SIRA = [
-  { rol: 'investor', baslik: 'Yatırımcılar' },
-  { rol: 'founder', baslik: 'Girişimciler' },
-  { rol: 'guest', baslik: 'Misafirler' },
-]
-
-// Kişileri rol gruplarına ayırır. Sıra sabittir (yatırımcı→girişimci→misafir),
-// grup içi sıra sunucudan geldiği gibi korunur (sakin sıralama). Boş grup atlanır.
-export function gruplaRol(people) {
-  return ROL_SIRA
-    .map(({ rol, baslik }) => ({ rol, baslik, kisiler: people.filter((k) => k.role === rol) }))
-    .filter((g) => g.kisiler.length > 0)
 }
