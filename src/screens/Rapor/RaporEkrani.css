@@ -51,8 +51,14 @@
 .rp-izgara-kart.kart { padding: 0; }
 .rp-izgara-kart > .rp-ozet { margin: -1px 0 0 -1px; }
 
-/* --- Özet: 3 × 2 gösterge --- */
+/* --- Özet --- */
 .rp-ozet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+/* Rapor özeti dört gösterge (Şevval, 17.12.2026): genişte yan yana, orta genişlikte 2 × 2, telefonda alt alta.
+   Kişi raporunun özeti (.kr-ozet) kendi düzeninde kalır. */
+.rp-ozet--genel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Dört sütunda uzun süre ("779 sa 39 dk") tek satıra sığsın: sayı 30 px (telefondaki boy). */
+@media screen and (min-width: 1181px) { .rp-ozet--genel .rp-ozet-deger { font-size: 30px; } }
+@media (max-width: 1180px) { .rp-ozet--genel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .rp-ozet-hucre {
   display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 28px;
   border-top: 1px solid var(--cizgi); border-left: 1px solid var(--cizgi);
@@ -60,10 +66,6 @@
 .rp-ozet dt { color: var(--metin-2); font-size: var(--punto); font-weight: 500; }
 .rp-ozet dd { margin: 0; }
 .rp-ozet-deger { font-size: 36px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.rp-oran { margin-left: 10px; color: var(--olumlu); font-size: var(--punto); font-weight: 600; letter-spacing: 0; }
-.rp-cubuk-satir { padding-top: 6px; }
-.rp-cubuk { max-width: 320px; height: 6px; overflow: hidden; border-radius: var(--kose-tam); background: var(--yuzey-2); }
-.rp-cubuk span { display: block; height: 100%; border-radius: inherit; background: var(--olumlu); }
 .rp-not { color: var(--metin-2); font-size: var(--punto); line-height: 1.5; }
 @media (max-width: 900px) { .rp-ozet { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
@@ -149,7 +151,7 @@
   .rp-tablo th:first-child, .rp-tablo td:first-child { padding-left: 16px; }
 }
 
-/* Yatırımcı × girişimci matrisi: sütun başlıkları dikey (çok girişimcide sığsın), hücre koyuluğu = süre. */
+/* Kişi × kişi matrisi: sütun başlıkları dikey (çok kişide sığsın), hücre koyuluğu = süre. */
 .rp-matris th, .rp-matris td { padding: 8px 6px; }
 .rp-matris th[scope='row'] { padding-left: 24px; font-weight: 400; white-space: nowrap; }
 .rp-matris-kose { color: var(--metin-soluk); font-weight: 400; vertical-align: bottom; }
@@ -210,7 +212,7 @@
   .rp-yogunluk { padding: 20px; }
   .rp-yogunluk-alan { height: 140px; }
   .rp-bos { padding: 20px; }
-  /* Kişi tabloları telefonda kart: ad, altında "8 yatırımcı · 1 sa 24 dk", sonra çipler (yatay kaydırma yok). */
+  /* Kişi tabloları telefonda kart: ad, altında "8 kişi · 1 sa 24 dk", sonra çipler (yatay kaydırma yok). */
   .rp-tablo--kisi { min-width: 0; }
   .rp-tablo--kisi thead { display: none; }
   .rp-tablo--kisi, .rp-tablo--kisi tbody { display: block; }
@@ -239,10 +241,11 @@
   .rp-bolum h2 { break-after: avoid; }
   .rp-bolum { break-inside: auto; }
   .rp-ozet { grid-template-columns: repeat(3, 1fr) !important; }
+  .rp-ozet--genel { grid-template-columns: repeat(4, 1fr) !important; }
   .rp-ozet-hucre { padding: 10pt 12pt; }
   .rp-ozet-deger { font-size: 18pt; }
   .rp-ayrinti { break-before: page; }
-  .rp-renk, .rp-uyari-satir > *, .rp-cubuk span, .rp-eslesme-cubuk span, .rp-yogunluk-cubuk, .rp-cip, .rp-rozet, .rp-sira,
+  .rp-renk, .rp-uyari-satir > *, .rp-eslesme-cubuk span, .rp-yogunluk-cubuk, .rp-cip, .rp-rozet, .rp-sira,
   .rp-tablo thead th, .rp-matris-hucre {
     print-color-adjust: exact; -webkit-print-color-adjust: exact;
   }

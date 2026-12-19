@@ -87,8 +87,6 @@ textarea.kisisec-girdi { min-height: 88px; padding: 10px 14px; }
 .kartver-iskele { color: var(--metin-soluk); font-size: var(--punto); }
 .kartsec-sayi { color: var(--metin-soluk); font-size: var(--punto); font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .kartsec-no { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* "Açık kart" işareti bilerek YEŞİL DEĞİL: yeşil yalnız "şu an birlikte" ve olumlu durum (brief §10). */
-.kartsec-acik { flex: none; width: 8px; height: 8px; border-radius: var(--kose-tam); background: var(--metin); }
 
 /* --- Ortak liste (iade, Yönetim listeleri) --- */
 .kisisec { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-3); }
@@ -222,9 +220,7 @@ textarea.kisisec-girdi { min-height: 88px; padding: 10px 14px; }
 .csv-sonuc p { margin: 0 0 var(--aralik-1); }
 .csv-atlanan { margin: 0; padding-left: var(--aralik-5); color: var(--uyari); font-weight: 500; }
 
-/* --- Boştaki kartlar (stok) --- */
-.stok { padding: 20px 24px; border-radius: var(--kose-kart); background: var(--yuzey); }
-.stok .kontrol-baslik { display: flex; align-items: center; gap: var(--aralik-2); margin-bottom: var(--aralik-3); }
+/* --- Kart numarası listesi (Yönetim → etkinliğin kartları) --- */
 .stok-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--aralik-2); }
 .stok-kart {
   display: flex;

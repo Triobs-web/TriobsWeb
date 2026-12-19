@@ -2,7 +2,7 @@
 // (A–B ve B–C birlikte → A, B, C tek grup); daireler ekranda yer değiştirmez.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { canliGruplar, bostakiler, yerlestir, yalnizMi, sureRengi, SURE_RENKLERI, siluetPozu, siluetGecikmesi, grupSiralari } from './gruplar.js'
+import { canliGruplar, bostakiler, yerlestir, yalnizMi, siluetPozu, siluetGecikmesi, FIGUR_BOYUTU, figurBoyutu, figurOlcegi } from './gruplar.js'
 
 const k = (id, role, ek = {}) => ({ id, role, name: `K${id}`, org: '', color: '#111', status: 'idle', live: 0, tier: 0, idleSinceS: 0, ...ek })
 const KISILER = [
@@ -23,18 +23,18 @@ test('zincir tek grup DEĞİL: 2–3 ve 3–4 birlikte ama 2–4 değilse iki ay
   assert.deepEqual(gruplar.map((g) => g.anahtar), ['2-3', '3-4', '5-6'])
 })
 
-test('herkes birbiriyle birlikteyse tek grup; üyeler yatırımcı → girişimci → misafir sırasında', () => {
+test('herkes birbiriyle birlikteyse tek grup; üyeler kart no sırasında', () => {
   const ucgen = [...LIVE, { a: '2', b: '4' }]
   const gruplar = canliGruplar(KISILER, ucgen)
   assert.deepEqual(gruplar.map((g) => g.uyeler.map((u) => u.id)), [['2', '3', '4'], ['5', '6']])
   assert.deepEqual(gruplar.map((g) => g.anahtar), ['2-3-4', '5-6'])
 })
 
-test('karma grup: içinde hem yatırımcı hem girişimci var; süre en uzun görüşen üyenin', () => {
-  const [karma, yatirimcilar] = canliGruplar(KISILER, [...LIVE, { a: '2', b: '4' }])
-  assert.equal(karma.karma, true)
-  assert.equal(karma.dakika, 4.2)
-  assert.equal(yatirimcilar.karma, false)
+test('grubun süresi en uzun görüşen üyenin; rol ayrımı yok (karma alanı kalktı)', () => {
+  const [ucu, ikisi] = canliGruplar(KISILER, [...LIVE, { a: '2', b: '4' }])
+  assert.equal(ucu.dakika, 4.2)
+  assert.equal(ikisi.dakika, 2)
+  assert.equal('karma' in ucu, false)
 })
 
 test('kişisi olmayan kart (101 dinleyici) gruba girmez, tek başına grup oluşmaz', () => {
@@ -42,12 +42,13 @@ test('kişisi olmayan kart (101 dinleyici) gruba girmez, tek başına grup oluş
   assert.deepEqual(canliGruplar(KISILER, [{ a: '7', b: '101' }]), [])
 })
 
-test('boştakiler: önce yalnız kalan önemli yatırımcı, sonra en uzun boşta; görünmeyenler ayrı', () => {
+test('boştakiler: önce yalnız kalan önemli kişi (★3+, rolden bağımsız), sonra en uzun boşta; görünmeyenler ayrı', () => {
   const { bosta, gorunmeyen } = bostakiler(KISILER, canliGruplar(KISILER, LIVE))
   assert.deepEqual(bosta.map((x) => x.id), ['8', '7'])
   assert.deepEqual(gorunmeyen.map((x) => x.id), ['9'])
   assert.equal(yalnizMi(KISILER[6]), true)
   assert.equal(yalnizMi({ ...KISILER[6], tier: 2 }), false)
+  assert.equal(yalnizMi({ ...KISILER[6], role: 'guest' }), true, 'rol bakılmaz')
 })
 
 test('daireler yerinde kalır: grup büyüyünce ya da küçülünce aynı yerde, yeni grup boş yere', () => {
@@ -72,14 +73,6 @@ test('sondaki boş yerler atılır (daireler bitince alan küçülür)', () => {
   assert.equal(yerler.length, 1)
 })
 
-test('sureRengi: 1–5 dk gri, 5–10 sarı, 10–20 turuncu, 20+ kırmızı (Şevval kararı 2026-10-06); sınırda üst renk', () => {
-  const ad = (dk) => sureRengi(dk).ad
-  assert.deepEqual([ad(1), ad(4.99), ad(5), ad(9.9), ad(10), ad(19.9), ad(20), ad(95)],
-    ['gri', 'gri', 'mavi', 'mavi', 'mor', 'mor', 'kirmizi', 'kirmizi'])
-  assert.equal(sureRengi(12).degisken, 'var(--sure-10)')
-  assert.deepEqual(SURE_RENKLERI.map((r) => r.etiket), ['1–5 dk', '5–10 dk', '10–20 dk', '20 dk+'])
-})
-
 test('siluetPozu: kişiye göre sabit (her tikte aynı duruş), üç duruştan biri', () => {
   assert.equal(siluetPozu('14'), siluetPozu('14'))
   assert.deepEqual(new Set(['1', '2', '3', '4', '5', '6'].map(siluetPozu)), new Set([0, 1, 2]))
@@ -92,12 +85,14 @@ test('siluetGecikmesi: kişiye göre sabit, figürler aynı anda sallanmasın di
   assert.ok(new Set(g).size >= 5)
 })
 
-// Salon görünümü (Şevval 2026-10-06): grup yan yana sıra değil küme; arka sıra + ön sıra.
-test('grupSiralari: 2 kişi yan yana; 3 üçgen; 4 ikişer; 5 arkada 2 önde 3; 6 üçer', () => {
-  assert.deepEqual([2, 3, 4, 5, 6].map((n) => grupSiralari(n)), [[0, 2], [1, 2], [2, 2], [2, 3], [3, 3]])
-})
-
-test('grupSiralari: üyeleri sıralara böler, arka sıra listenin başından', () => {
-  const uyeler = ['a', 'b', 'c', 'd', 'e']
-  assert.deepEqual(grupSiralari(uyeler.length, uyeler), [['a', 'b'], ['c', 'd', 'e']])
+test('figür boyutu (Büyük görünüm sürgüsü): aralığa çekilir, bozuk kayıtta varsayılan; ölçek yüzdenin yüzde biri', () => {
+  assert.equal(figurBoyutu(85), 85)
+  assert.equal(figurBoyutu('85'), 85) // sürgünün değeri yazı gelir
+  assert.equal(figurBoyutu(72.6), 73)
+  assert.equal(figurBoyutu(10), FIGUR_BOYUTU.enAz)
+  assert.equal(figurBoyutu(900), FIGUR_BOYUTU.enCok)
+  for (const bozuk of [null, undefined, '', '  ', 'büyük', NaN, {}, true]) assert.equal(figurBoyutu(bozuk), FIGUR_BOYUTU.varsayilan)
+  assert.ok(FIGUR_BOYUTU.enAz < FIGUR_BOYUTU.varsayilan && FIGUR_BOYUTU.varsayilan < 100) // açılışta eski boydan küçük
+  assert.equal(figurOlcegi(70), 0.7)
+  assert.equal(figurOlcegi(undefined), FIGUR_BOYUTU.varsayilan / 100)
 })

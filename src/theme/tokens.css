@@ -86,18 +86,14 @@
   --pasif-zemin: #e0e6ee;
   --grup: #22487a;             /* "Grupta" durum rozeti */
   --grup-zemin: #d9e4f2;
-  --yildiz: #142033;           /* yatırımcı yıldızları: adın rengiyle (yeşil değil) */
+  --yildiz: #142033;           /* önem yıldızları: adın rengiyle (yeşil değil) */
 
-  /* --- Görüşme süresi: gri → mavi → mor → kırmızı. Her zaman yazılı süre + açıklamayla birlikte.
-         --sure-N: lejant noktası ve figür halkası; -metin/-zemin: süre hapı (Takip listesi). --- */
-  --sure-1: #8693a6;           /* 1–5 dk */
-  --sure-5: #3d6fb6;           /* 5–10 dk */
-  --sure-10: #7556b5;          /* 10–20 dk */
-  --sure-20: #c2503a;          /* 20 dk+ */
-  --sure-1-metin: #3b4860;  --sure-1-zemin: #e0e6ee;
-  --sure-5-metin: #1f4a85;  --sure-5-zemin: #d6e2f3;
-  --sure-10-metin: #4e3584; --sure-10-zemin: #e5ddf3;
-  --sure-20-metin: #8e2f1c; --sure-20-zemin: #f5dcd5;
+  /* --- Figür sahnesi (Pano takip listesi ve Büyük görünüm): takip edilen kişi kırmızı, diğerleri gri.
+         Renk tek başına değil: takip edilen ortada, biraz büyük, adı kalın; altında açıklama.
+         Görüşme süresi renkle söylenmez (Şevval, 16.12.2026; eski --sure-N basamakları kaldırıldı):
+         süre yazıyla, 5 dk'yı geçince yazılı uyarıyla. --- */
+  --takip-kisi: #c2503a;
+  --takip-yan: #8693a6;
 
   /* --- Uyarı kuralı (organizatörün kuralı; açılır pencere) --- */
   --kural: #2c5c9c;

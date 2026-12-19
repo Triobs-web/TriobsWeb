@@ -51,7 +51,7 @@ export default function KuralPaneli({ api, katilimcilar }) {
       {kurallar === null ? <p className="kartver-iskele">Kurallar yükleniyor…</p>
         : kurallar.length === 0 ? (
           <p className="kartver-iskele" data-test="kural-yok">
-            Henüz kural yok. Örnek: <em>★4+ yatırımcılar ile girişimciler 5 dakikadan uzun birlikte kalınca</em>.
+            Henüz kural yok. Örnek: <em>★4+ kişiler ile herkes 5 dakikadan uzun birlikte kalınca</em>.
           </p>
         ) : (
           <ul className="kurallar-liste">

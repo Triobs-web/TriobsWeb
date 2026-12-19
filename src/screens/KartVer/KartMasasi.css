@@ -152,7 +152,7 @@
 .kv-kayip:hover { background: var(--rozet); color: var(--metin-ters); }
 
 /* Liste sütunu daralınca (iki sütunlu düzende ~900–1000 px): Meslek ve İş sütunları gizlenir, adın altında
-   "Girişimci · Şehir Sensör" görünür — adlar harf harf kırılmasın. */
+   "Avukat · Şehir Sensör" (meslek · iş) görünür — adlar harf harf kırılmasın. */
 .kv-sol { container-type: inline-size; }
 @container (max-width: 560px) {
   .kv-tablo .kv-sutun-genis { display: none; }
@@ -223,8 +223,6 @@
 .kv-istege { color: var(--metin-soluk); font-size: 12px; font-weight: 400; }
 .kv-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .kv-fieldset legend { padding: 0; margin-bottom: 8px; }
-.kv-rol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.kv-rol .bolmeli-dugme { padding: 0 8px; }
 
 /* Kart numarası: solda kart simgesi, sağda sil; rakamlar büyük ve eşit genişlikte */
 .kv-kart-kutu { position: relative; }
@@ -253,29 +251,6 @@
   cursor: pointer;
 }
 .kv-onay-kutu input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--vurgu); }
-
-/* Masadaki boş kartlar: dokununca numara alana yazılır */
-.kv-cipler-blok { display: flex; flex-direction: column; gap: 8px; }
-.kv-cipler-bas { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--metin-2); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-.kv-cipler { display: flex; flex-wrap: wrap; gap: 6px; }
-.kv-cip {
-  min-width: 44px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--cizgi);
-  border-radius: var(--kose);
-  background: var(--girdi-zemin);
-  color: var(--metin);
-  font: inherit;
-  font-size: var(--punto);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color var(--gecis), border-color var(--gecis), color var(--gecis);
-}
-.kv-cip:hover { border-color: var(--cizgi-koyu); }
-.kv-cip[aria-pressed="true"] { border-color: var(--vurgu); background: var(--vurgu); color: var(--metin-ters); }
-@media (max-width: 1024px) { .kv-cip { min-width: 48px; height: 44px; } }
 
 .kv-kisi-ozet {
   display: grid;

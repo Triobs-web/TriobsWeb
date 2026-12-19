@@ -22,7 +22,7 @@ export const DURGUN = Object.freeze({ sekme: 0, egim: 0, adim: 0, elKalkik: true
 /**
  * Dansın u anındaki karesi (0…1; aralık dışında durgun): {sekme 0…1, egim −1…1, adim −1…1, elKalkik}.
  * Her vuruşta bir kez zıplar ve sırayla sağa, sola salınır; eller vuruş vuruş kalkıp iner (elKalkik:
- * yatırımcının eli havada, girişimcininki tersi). Başta ve sonda hareket yumuşakça açılıp kapanır.
+ * soldaki figürün eli havada, sağdakininki tersi). Başta ve sonda hareket yumuşakça açılıp kapanır.
  */
 export function dansKaresi(u) {
   if (!(u > 0) || u >= 1) return DURGUN
@@ -66,7 +66,7 @@ export function amblemKaresi(t) {
 
 /**
  * Bütün gösterinin (yürüyüş + dans) gecenMs anındaki çizim değerleri: figürlerin ortaya uzaklığı (yolun oranı),
- * yerden yükselme (px), yana eğim (radyan), bacak adımı ve duruşlar. Bittiğinde yatırımcı el kaldırmış durur.
+ * yerden yükselme (px), yana eğim (radyan), bacak adımı ve duruşlar. Bittiğinde soldaki figür el kaldırmış durur.
  */
 export function amblemCizimi(gecenMs) {
   const kare = amblemKaresi(gecenMs / AMBLEM.sureMs)
@@ -78,8 +78,8 @@ export function amblemCizimi(gecenMs) {
     sekmePx: Math.abs(kare.adim) * 2 + kare.ziplama * 14 + dans.sekme * 7,
     egimRad: dans.egim * 0.2,
     adim: kare.vardi ? dans.adim : kare.adim,
-    yatirimciPoz: kare.vardi && dans.elKalkik ? 1 : 0,
-    girisimciPoz: kare.vardi && dansta && !dans.elKalkik ? 1 : 2,
+    solPoz: kare.vardi && dans.elKalkik ? 1 : 0,
+    sagPoz: kare.vardi && dansta && !dans.elKalkik ? 1 : 2,
     bitti: gecenMs >= AMBLEM.sureMs + AMBLEM.dansSureMs,
   }
 }

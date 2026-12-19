@@ -25,12 +25,15 @@ test('GET /api/people: başlangıç kadrosu, her katılımcı bir karta atanmı�
   const kisiler = await getj(`${B}/api/people`)
   assert.equal(kisiler.length, 25)
   for (const k of kisiler) {
-    assert.deepEqual(Object.keys(k).sort(), ['ad', 'asama', 'atananKart', 'ayrildi', 'eposta', 'kisiId', 'kurum', 'not',
-      'paylasim', 'renk', 'rol', 'sektor', 'tanitim', 'web', 'yildiz'])
-    assert.ok(['investor', 'founder', 'guest'].includes(k.rol))
+    assert.deepEqual(Object.keys(k).sort(), ['ad', 'atananKart', 'ayrildi', 'eposta', 'kisiId', 'kurum', 'meslek',
+      'not', 'paylasim', 'renk', 'rol', 'sektor', 'tanitim', 'web', 'yildiz'])
+    assert.ok(k.meslek, 'başlangıç kadrosunda herkesin mesleği var')
+    assert.equal(k.rol, 'guest', 'herkes aynı "katılımcı" (18.12.2026)')
+    assert.ok(k.yildiz >= 0 && k.yildiz <= 5)
     assert.match(k.renk, /^#[0-9a-f]{6}$/i)
     assert.ok(k.atananKart, 'başlangıçta kart atanmış olmalı')
   }
+  assert.ok(kisiler.some((k) => k.yildiz > 0), 'bazı kişiler önem yıldızlı')
 })
 
 test('POST /api/people: kartsız katılımcı — kayıtta var, /state\'te yok', async () => {
@@ -103,7 +106,7 @@ test('/state şeması Faz 1 ile bozulmadan uyumlu (25 kişi, alanlar aynı)', as
   // atama oynamalarından sonra da geçerli alan kümesi
   for (const p of state.people) {
     assert.deepEqual(Object.keys(p).sort(), [
-      'color', 'id', 'idleSinceS', 'invMin', 'invPeers', 'live', 'min', 'name', 'org',
+      'color', 'id', 'idleSinceS', 'live', 'min', 'name', 'org',
       'role', 'seenAgo', 'stars', 'status', 'tier', 'withName',
     ])
   }
@@ -116,16 +119,35 @@ test('POST /api/assign: olmayan kişi → 404 ve ok:false', async () => {
 })
 
 
-test('profil (rapor 2. adım): eklenir, düzenlenir, CSV ile gelir; izin varsayılanı hayır', async () => {
-  const yeni = await (await post(`${B}/api/people`, { ad: 'Can', rol: 'founder', sektor: 'Sağlık', asama: 'mvp', eposta: 'can@nova.com' })).json()
-  assert.deepEqual([yeni.sektor, yeni.asama, yeni.eposta, yeni.paylasim], ['Sağlık', 'mvp', 'can@nova.com', false])
-  const r = await fetch(`${B}/api/people/${yeni.kisiId}`, { method: 'PATCH', body: JSON.stringify({ paylasim: true, rol: 'investor' }) })
+test('profil (rapor 2. adım): herkeste aynı; eklenir, düzenlenir, CSV ile gelir; izin varsayılanı hayır; aşama yok', async () => {
+  const yeni = await (await post(`${B}/api/people`, { ad: 'Can', sektor: 'Sağlık', asama: 'mvp', eposta: 'can@nova.com', yildiz: 3 })).json()
+  assert.deepEqual([yeni.sektor, yeni.eposta, yeni.paylasim, yeni.yildiz, yeni.rol], ['Sağlık', 'can@nova.com', false, 3, 'guest'])
+  assert.equal('asama' in yeni, false, 'aşama saklanmaz')
+  const r = await fetch(`${B}/api/people/${yeni.kisiId}`, { method: 'PATCH', body: JSON.stringify({ paylasim: true, yildiz: 4 }) })
   const guncel = await r.json()
-  assert.deepEqual([guncel.paylasim, guncel.asama], [true, ''], 'girişimci değilse aşama düşer')
-  const csv = 'ad;soyad;rol;kurum;sektör;aşama;e-posta;izin\nEce;Tan;Girişimci;Mavi;Enerji;Büyüme;ece@mavi.com;Evet\n'
+  assert.deepEqual([guncel.paylasim, guncel.yildiz], [true, 4], 'yıldız rolden bağımsız')
+  const csv = 'ad;soyad;rol;meslek;kurum;sektör;aşama;e-posta;izin;yıldız\nEce;Tan;Girişimci;Mimar;Mavi;Enerji;Büyüme;ece@mavi.com;Evet;2\n'
   await fetch(`${B}/api/people/import`, { method: 'POST', body: csv })
   const ece = (await getj(`${B}/api/people`)).find((k) => k.ad === 'Ece Tan')
-  assert.deepEqual([ece.sektor, ece.asama, ece.eposta, ece.paylasim], ['Enerji', 'buyume', 'ece@mavi.com', true])
+  assert.deepEqual([ece.meslek, ece.sektor, ece.eposta, ece.paylasim, ece.yildiz, ece.rol],
+    ['Mimar', 'Enerji', 'ece@mavi.com', true, 2, 'guest'], 'rol ve aşama sütunu yok sayılır')
+})
+
+test('meslek (17.12.2026): serbest metin saklanır — kırpılır, 60 karakterde kesilir, hiçbir şeyi değiştirmez; dize olmayan yok sayılır', async () => {
+  const ekle = async (govde) => (await post(`${B}/api/people`, govde)).json()
+  const yeni = await ekle({ ad: 'Deniz', rol: 'guest', meslek: '  Yazılım   Mühendisi ' })
+  assert.deepEqual([yeni.meslek, yeni.rol], ['Yazılım Mühendisi', 'guest'])
+  assert.equal((await ekle({ ad: 'Meslek Yok', rol: 'guest' })).meslek, '', 'gönderilmezse boş')
+  assert.equal((await ekle({ ad: 'Meslek Sayı', rol: 'guest', meslek: 7 })).meslek, '', 'dize değilse yok sayılır')
+  assert.equal((await ekle({ ad: 'Uzun Meslek', rol: 'guest', meslek: 'a'.repeat(80) })).meslek.length, 60)
+
+  const duzenle = async (govde) => (await fetch(`${B}/api/people/${yeni.kisiId}`, { method: 'PATCH', body: JSON.stringify(govde) })).json()
+  const avukat = await duzenle({ meslek: 'Ceza  avukatı' })
+  assert.deepEqual([avukat.meslek, avukat.rol], ['Ceza avukatı', 'guest'])
+  assert.equal((await duzenle({ ad: 'Deniz Ak' })).meslek, 'Ceza avukatı', 'gönderilmeyen meslek değişmez')
+  assert.equal((await duzenle({ meslek: 5 })).meslek, 'Ceza avukatı', 'dize olmayan meslek yok sayılır')
+  assert.deepEqual(await duzenle({ meslek: '' }).then((k) => [k.meslek, k.rol]), ['', 'guest'], 'boş dize mesleği siler')
+  assert.equal((await getj(`${B}/api/people`)).find((k) => k.kisiId === yeni.kisiId).meslek, '')
 })
 
 // ---------- Uyarı kuralları (port 8129, 60 kat hız): gerçek sunucunun /api/rules sözleşmesiyle aynı ----------
@@ -139,24 +161,30 @@ test('kurallar: eklenir, doğrulanır, kapatılır, silinir; tetiklenince kural 
   assert.equal(hatali.status, 400)
   assert.deepEqual(await hatali.json(), { ok: false, hata: 'kim: bilinmeyen kişi k999' })
 
-  const grup = await (await post(`${R}/api/rules`, { kim: { rol: 'investor', enAzYildiz: 4 }, kiminle: { rol: 'founder' }, dakika: 5 })).json()
-  assert.equal(grup.ad, '★4+ yatırımcılar ile girişimciler · 5 dk')
+  const grup = await (await post(`${R}/api/rules`, { kim: { rol: 'herkes', enAzYildiz: 4 }, kiminle: { rol: 'herkes' }, dakika: 5 })).json()
+  assert.equal(grup.ad, '★4+ kişiler ile herkes · 5 dk')
+  assert.deepEqual(grup.kim, { rol: 'herkes', enAzYildiz: 4 })
+  const eski = await (await post(`${R}/api/rules`, { kim: { rol: 'investor', enAzYildiz: 3 }, kiminle: { rol: 'founder' } })).json()
+  assert.deepEqual([eski.kim, eski.kiminle, eski.ad], [{ rol: 'herkes', enAzYildiz: 3 }, { rol: 'herkes', enAzYildiz: 0 }, '★3+ kişiler ile herkes · yan yana'],
+    'eski istemcinin rolü "herkes" sayılır')
+  assert.equal((await fetch(`${R}/api/rules/${eski.kuralId}`, { method: 'DELETE' })).status, 200)
+  assert.equal((await post(`${R}/api/rules`, { kim: { rol: 'uydurma' }, kiminle: { rol: 'herkes' } })).status, 400)
   const kapali = await (await fetch(`${R}/api/rules/${grup.kuralId}`, { method: 'PATCH', body: JSON.stringify({ acik: false }) })).json()
   assert.equal(kapali.acik, false)
   const ilk = kisiler[0]
   const ozel = await (await post(`${R}/api/rules`, { kim: { kisiler: [ilk.kisiId] }, kiminle: { rol: 'herkes' } })).json()
-  assert.equal(ozel.ad, `${ilk.rol === 'founder' && ilk.kurum ? ilk.kurum : ilk.ad} ile herkes · yan yana`)
+  assert.equal(ozel.ad, `${ilk.ad} ile herkes · yan yana`)
   assert.equal((await fetch(`${R}/api/rules/${ozel.kuralId}`, { method: 'DELETE' })).status, 200)
   assert.equal((await fetch(`${R}/api/rules/r99`, { method: 'DELETE' })).status, 404)
 
-  await post(`${R}/api/rules`, { ad: 'Herkes yan yana', kim: { rol: 'herkes' }, kiminle: { rol: 'herkes' }, dakika: 0 })
+  const herkes = await (await post(`${R}/api/rules`, { ad: 'Herkes yan yana', kim: { rol: 'herkes' }, kiminle: { rol: 'herkes' }, dakika: 0 })).json()
   let uyari
   for (let i = 0; i < 150 && !uyari; i++) {
     uyari = (await getj(`${R}/state`)).alerts.find((b) => b.kind === 'kural')
     await new Promise((c) => setTimeout(c, 100))
   }
   assert.ok(uyari, 'kural uyarısı gelmedi')
-  assert.deepEqual([uyari.title, uyari.severity, uyari.kural, uyari.people.length], ['Herkes yan yana', 'kural', 'r3', 2])
+  assert.deepEqual([uyari.title, uyari.severity, uyari.kural, uyari.people.length], ['Herkes yan yana', 'kural', herkes.kuralId, 2])
   assert.match(uyari.detail, / ile .* yan yana geldi\.$/)
-  assert.deepEqual((await getj(`${R}/api/rules`)).map((k) => k.kuralId), ['r1', 'r3'])
+  assert.deepEqual((await getj(`${R}/api/rules`)).map((k) => k.kuralId), [grup.kuralId, herkes.kuralId])
 })

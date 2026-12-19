@@ -92,9 +92,9 @@ test('etkinlikSaati: şimdiki saat − elapsed + sn; gece yarısını sarar', ()
 })
 
 test('raporAdi / kisiDurumYazisi', () => {
-  assert.equal(raporAdi(K[1]), 'Nova Robotik · Cem Erdem')
+  assert.equal(raporAdi(K[1]), 'Cem Erdem', 'kurum öne geçmez')
   assert.equal(raporAdi(K[0]), 'Ayşe Demir')
-  assert.equal(kisaAd(K[1]), 'Nova Robotik')
+  assert.equal(kisaAd(K[1]), 'Cem Erdem')
   assert.equal(kisaAd(K[0]), 'Ayşe Demir')
   assert.equal(kisiDurumYazisi(K[0]), 'Kart 10')
   assert.equal(kisiDurumYazisi(K[1]), 'ayrıldı')
@@ -163,11 +163,11 @@ test('kisiRaporu kaçırılanlar: gelmiş, hiç yan yana gelinmemiş ve alanı �
     { kisiId: 'k9', ad: 'Can Er', rol: 'investor', kurum: 'Fon', sektor: 'Enerji', atananKart: '22', ayrildi: false },
   ]
   const r = kisiRaporu('k1', kisiler, O, SIMDI, {})
-  assert.deepEqual(r.kacirilan.map((k) => k.kisiId), ['k9', 'k8'], 'ad sırasıyla; Tarım (k7) örtüşmüyor')
+  assert.deepEqual(r.kacirilan.map((k) => k.kisiId), ['k8', 'k9'], 'ad sırasıyla (Ali Su, Can Er); Tarım (k7) örtüşmüyor')
 })
 
 test('raporKisileri: etkinliğe gelmiş (kart almış ya da ayrılmış) kişiler, ad sırasıyla', () => {
-  assert.deepEqual(raporKisileri(K).map((k) => k.kisiId), ['k1', 'k4', 'k2', 'k3'], 'k5 kart almadı')
+  assert.deepEqual(raporKisileri(K).map((k) => k.kisiId), ['k1', 'k2', 'k3', 'k4'], 'k5 kart almadı')
 })
 
 test('gunIciYogunluk: dilim başına süren görüşme sayısı; en yoğun dilim; boşta boş', () => {

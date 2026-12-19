@@ -34,7 +34,6 @@ export const kartKisisi = (id) => ({ id, name: `Kart ${id}`, org: '', role: null
 // değişse de satır yer değiştirmez (brief: sakin, zıplamayan arayüz).
 // kisiId verilirse (perspektif) yalnız o kişinin çiftleri.
 const kisininMi = (kisiId) => (s) => !kisiId || s.a === kisiId || s.b === kisiId
-export const ciftSayisi = (signals, kisiId = null) => signals.filter(kisininMi(kisiId)).length
 
 export function ciftSatirlari(signals, people, kisiId = null) {
   const kisi = new Map(people.map((p) => [p.id, p]))
@@ -62,6 +61,12 @@ export function ciftSatirlari(signals, people, kisiId = null) {
     })
     .sort((p, q) => p.sira[0] - q.sira[0] || p.sira[1] - q.sira[1])
 }
+
+// Şu an birlikte sayılan çiftler, ciftSatirlari sırasıyla (kart no; zıplamaz). Grafikteki "1 dakikadan uzun yakın
+// duran N çift" ile aynı ölçüt: sunucunun `together` işareti ("bitiyor…" da hâlâ birlikte; "başlıyor…" değil).
+// Grafiğin altındaki ad listesi bunu kullanır (Şevval, 17.12.2026: yalnız birlikte olanların adları, değer yok).
+export const birlikteCiftler = (signals, people, kisiId = null) =>
+  ciftSatirlari(signals.filter((s) => s.together), people, kisiId)
 
 // dBm yazısı: null → "—", aksi halde tek ondalık.
 export const dbmYazisi = (v) => (v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1))

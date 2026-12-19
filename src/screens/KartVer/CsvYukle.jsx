@@ -29,12 +29,12 @@ export default function CsvYukle({ api, onYuklendi, onKapat }) {
   return (
     <div className="csv" data-test="csv-panel">
       <p className="csv-not">
-        Sütunlar: <strong>ad, soyad, rol, kurum, yıldız</strong>. Rol: Yatırımcı / Girişimci / Misafir.
+        Sütunlar: <strong>ad, soyad, meslek, kurum, yıldız</strong> (yıldız: 0–5 önem).
         İlk satır başlık olabilir; ayraç <code>;</code> ya da <code>,</code>.
-        Rapor için isteğe bağlı: <strong>sektör</strong> (yatırımcıda ilgi alanları), <strong>aşama</strong> (Fikir /
-        MVP / Gelir / Büyüme), <strong>tanıtım, web, e-posta, izin</strong> (evet ise iletişim raporda paylaşılır).
+        Rapor için isteğe bağlı: <strong>sektör</strong> (ilgi alanı), <strong>tanıtım, web, e-posta, izin</strong> (evet
+        ise iletişim raporda paylaşılır).
       </p>
-      <pre className="csv-ornek" aria-label="Örnek">{'ad;soyad;rol;kurum;yıldız;sektör;aşama;tanıtım;web;e-posta;izin\nAyşe;Demir;Yatırımcı;Atlas Ventures;4;Sağlık, Enerji;;;;ayse@atlas.vc;evet\nCem;Erdem;Girişimci;Nova Robotik;;Robotik;MVP;Depo robotları;nova.ai;cem@nova.ai;evet'}</pre>
+      <pre className="csv-ornek" aria-label="Örnek">{'ad;soyad;meslek;kurum;yıldız;sektör;tanıtım;web;e-posta;izin\nAyşe;Demir;Avukat;Kovan Hukuk;4;Sağlık, Enerji;;;ayse@kovan.av.tr;evet\nCem;Erdem;Mühendis;Nova Robotik;;Robotik;Depo robotları;nova.ai;cem@nova.ai;evet'}</pre>
 
       <label className={`dugme dugme--birincil dugme--buyuk csv-sec ${durum === 'gonderiliyor' ? 'csv-sec--mesgul' : ''}`}>
         {durum === 'gonderiliyor' ? 'Yükleniyor…' : 'CSV dosyası seç'}

@@ -3,12 +3,10 @@
 // (2 Hz tam durum), POST /control {reset|threshold}. Bağımlılık yok.
 //
 //   node mock-server/mock.js [--port=8002] [--kisi=25] [--tohum=42]
-//                            [--hizlandir=1] [--kopma=1] [--anlasmaSn=0]
-//                            [--giris]
+//                            [--hizlandir=1] [--kopma=1] [--giris]
 //
 // --hizlandir: benzetim zamanı çarpanı (testte 60–120 ile dakikalar saniyeye iner)
 // --kopma:     alıcı kopması senaryosu (120. sn'de 20 sn, sonra her 6 dk'da)
-// --anlasmaSn: rules.dealAfterS — masa testi için anlaşma süresini zorlar
 // --giris:     deneme girişi — /v1 uçları (giriş, etkinlik seçimi, Yönetim) bellekte; deneme-girisi.js
 
 import http from 'node:http'
@@ -24,7 +22,6 @@ const KISI_SAYISI = arg.kisi ?? 25
 const TOHUM = arg.tohum ?? 42
 const HIZ = arg.hizlandir ?? 1
 const KOPMA = (arg.kopma ?? 1) !== 0
-const ANLASMA_SN = arg.anlasmaSn || null
 
 const TIK_MS = 500                 // gerçek zaman; yayın da bu kadans (2 Hz)
 const DT = (TIK_MS / 1000) * HIZ   // benzetim saniyesi / tik
@@ -53,16 +50,19 @@ const rndNormal = (orta, sapma) =>
 // ---------- kişiler ----------
 const ADLAR = ['Ayşe', 'Mehmet', 'Zeynep', 'Emre', 'Elif', 'Burak', 'Selin', 'Kaan', 'Merve', 'Deniz', 'Cem', 'İrem', 'Onur', 'Gizem', 'Barış', 'Ece', 'Tolga', 'Naz', 'Serkan', 'Pelin', 'Uğur', 'Aslı', 'Kerem', 'Duygu', 'Volkan', 'Buse', 'Halil', 'Melis', 'Ozan', 'Ceren']
 const SOYADLAR = ['Demir', 'Kaya', 'Şahin', 'Yılmaz', 'Çelik', 'Arslan', 'Doğan', 'Kılıç', 'Aydın', 'Öztürk', 'Erdem', 'Polat', 'Koç', 'Güneş', 'Tekin', 'Aksoy', 'Bulut', 'Korkmaz', 'Yavuz', 'Özkan']
-const FONLAR = ['Atlas Ventures', 'Boğaz Capital', 'Anadolu Fonu', 'Ege Girişim', 'Meridyen VC', 'Kule Yatırım', 'Fener Partners', 'Doruk Capital', 'Liman Ventures', 'Kuzey Fonu', 'Safir Yatırım', 'Çınar Capital']
-const SIRKETLER = ['Nova Robotik', 'Peak Enerji', 'Bitki Teknoloji', 'Akıllı Tarım', 'Veri Köprüsü', 'Sağlık Cebi', 'Hızlı Kargo', 'Temiz Deniz', 'Oyun Evreni', 'Fin Radar', 'Eğitim Yıldızı', 'Şehir Sensör', 'Mutfak Robotu', 'Gök Harita', 'Ses Analiz']
+// Herkes aynı "katılımcı" (Şevval, 18.12.2026: rol ayrımı kalktı). Rol sözleşmede kalır, hep "guest".
+const KURUMLAR = ['Kovan Hukuk', 'Nova Robotik', 'Peak Enerji', 'Bitki Teknoloji', 'Akıllı Tarım', 'Veri Köprüsü', 'Sağlık Cebi', 'Hızlı Kargo', 'Temiz Deniz', 'Oyun Evreni', 'Fin Radar', 'Eğitim Yıldızı', 'Şehir Sensör', 'Mutfak Robotu', 'Gök Harita', 'Ses Analiz', 'Liman Lojistik', 'Atlas Mimarlık', 'Doruk Danışmanlık', 'Çınar Yayıncılık']
+const MESLEKLER = ['Avukat', 'Mühendis', 'Mimar', 'Doktor', 'Tasarımcı', 'Yazılım Geliştirici', 'Akademisyen', 'Danışman', 'Pazarlama Uzmanı', 'Gazeteci', 'Öğretmen', 'Mali Müşavir', 'Ürün Yöneticisi', 'Eczacı', 'Fotoğrafçı']
 
 function kisileriUret(istenen) {
   // Kart no 1–99 (brief §3); 1 sistemde, 14 atanmamış senaryosuna ayrılı → en çok 97 kartlı kişi.
   const adet = Math.min(istenen, 97)
   if (adet < istenen) console.warn(`uyarı: --kisi=${istenen} kart havuzunu aşıyor (kart no 2–99); ${adet} kişiyle başlıyor`)
-  const yatirimciAdet = Math.max(2, Math.round(adet * 0.4))
-  const misafirAdet = Math.max(1, Math.round(adet * 0.12))
-  const girisimciAdet = adet - yatirimciAdet - misafirAdet
+  // Önem yıldızlı (★2–5) kişiler, kurumlu kişiler ve kurumsuzlar. (Sayılar ve rnd() sırası eski rol dağılımıyla
+  // aynı: tohumla benzetim değişmesin.)
+  const yildizliAdet = Math.max(2, Math.round(adet * 0.4))
+  const kurumsuzAdet = Math.max(1, Math.round(adet * 0.12))
+  const kurumluAdet = adet - yildizliAdet - kurumsuzAdet
 
   // kart no havuzu 2..99 karışık; 14 atanmamış-kart senaryosuna ayrılır
   const kartlar = []
@@ -74,20 +74,18 @@ function kisileriUret(istenen) {
   const liste = []
   let adNo = 0
   const yeniAd = () => `${ADLAR[adNo % ADLAR.length]} ${SOYADLAR[(adNo++ * 7) % SOYADLAR.length]}`
-  for (let i = 0; i < yatirimciAdet; i++) {
+  const kisi = (org, tier) => ({ id: kartlar.pop(), role: 'guest', name: yeniAd(), org, tier,
+    meslek: MESLEKLER[(liste.length * 4) % MESLEKLER.length] })
+  for (let i = 0; i < yildizliAdet; i++) {
     const tier = [2, 3, 3, 3, 4, 4, 5][Math.floor(rnd() * 7)]
-    liste.push({ id: kartlar.pop(), role: 'investor', name: yeniAd(), org: FONLAR[i % FONLAR.length], tier })
+    liste.push(kisi(KURUMLAR[(i * 3) % KURUMLAR.length], tier))
   }
-  for (let i = 0; i < girisimciAdet; i++) {
-    liste.push({ id: kartlar.pop(), role: 'founder', name: yeniAd(), org: SIRKETLER[i % SIRKETLER.length], tier: 0 })
-  }
-  for (let i = 0; i < misafirAdet; i++) {
-    liste.push({ id: kartlar.pop(), role: 'guest', name: yeniAd(), org: '', tier: 0 })
-  }
+  for (let i = 0; i < kurumluAdet; i++) liste.push(kisi(KURUMLAR[(i * 3 + 1) % KURUMLAR.length], 0))
+  for (let i = 0; i < kurumsuzAdet; i++) liste.push(kisi('', 0))
   liste.forEach((k, i) => {
     k.color = PALET[i % PALET.length]
     k.seenAgo = rndAralik(0, 2)
-    k.min = 0; k.invMin = 0
+    k.min = 0
     k.esler = new Set()          // şu an fiziksel olarak yanında olduğu kartlar
   })
   return liste
@@ -104,11 +102,12 @@ let renkSayaci = kisiler.length
 kisiler.forEach((k) => {
   const kat = {
     kisiId: 'k' + (++kisiIdSayaci),
-    ad: k.name, rol: k.role, kurum: k.org, yildiz: k.tier,
-    not: '', renk: k.color, atananKart: k.id, ayrildi: false, min: 0, invMin: 0,
-    sektor: '', asama: '', tanitim: '', web: '', eposta: '', paylasim: false,
+    ad: k.name, rol: k.role, meslek: k.meslek, kurum: k.org, yildiz: k.tier,
+    not: '', renk: k.color, atananKart: k.id, ayrildi: false, min: 0,
+    sektor: '', tanitim: '', web: '', eposta: '', paylasim: false,
   }
   k.kisiId = kat.kisiId
+  delete k.meslek // kart kaydı meslek taşımaz (/state'te yok); kayıt defterinde durur
   katilimcilar.push(kat)
 })
 
@@ -126,7 +125,6 @@ let ciftler = new Map()             // "a-b" → çift kaydı
 let kenarlar = new Map()            // "a-b" → toplam dakika
 let bildirimler = []
 let oturumlar = []                  // görüşme kayıtları (§9-6): { a, b, start, end } kişi kimliğiyle
-let anlasmalar = new Set()          // anlaşma çıkmış çiftler — KİŞİ kimliğiyle (kenarAnahtari), karta değil
 let bitenGorusme = 0
 let esik = -72
 let yalnizSn = new Map()            // kişi KİMLİĞİ → kesintisiz boşta sn (kart başkasına geçince devredilmez)
@@ -164,30 +162,32 @@ function oturumKapat(c) {
   c.oturum = null
 }
 const kisiBul = (id) => kisiler.find((k) => k.id === id)
-const gorunenAd = (k) => (k.role === 'founder' && k.org ? k.org : k.name)
+const gorunenAd = (k) => k.name // herkes kendi adıyla (kurum öne geçmez)
 
 // ---------- kayıt defteri + atama (§9) ----------
 const katBul = (id) => katilimcilar.find((k) => k.kisiId === id)
 const kartKat = (kart) => katilimcilar.find((k) => k.atananKart === kart)
 const yeniRenk = () => PALET[(renkSayaci++) % PALET.length]
 const katDto = (k) => ({
-  kisiId: k.kisiId, ad: k.ad, rol: k.rol, kurum: k.kurum,
+  kisiId: k.kisiId, ad: k.ad, rol: k.rol, meslek: k.meslek ?? '', kurum: k.kurum,
   yildiz: k.yildiz, not: k.not, renk: k.renk, atananKart: k.atananKart, ayrildi: k.ayrildi,
-  sektor: k.sektor, asama: k.asama, tanitim: k.tanitim, web: k.web, eposta: k.eposta, paylasim: k.paylasim,
+  sektor: k.sektor, tanitim: k.tanitim, web: k.web, eposta: k.eposta, paylasim: k.paylasim,
 })
 
-// Profil (kişiye özel rapor 2. adım; gerçek sunucuyla aynı): metinler 200 karakter, aşama yalnız girişimcide,
+// Profil (kişiye özel rapor 2. adım): metinler 200 karakter, herkeste aynı (aşama kalktı, 18.12.2026);
 // paylaşım izni yalnız açıkça "evet" (true / 1) denirse.
-const ASAMALAR = ['fikir', 'mvp', 'gelir', 'buyume']
 const PROFIL_METINLERI = ['sektor', 'tanitim', 'web', 'eposta']
 const EVET = new Set(['evet', 'e', 'yes', 'y', 'true', '1', 'var', 'izinli', 'x'])
 const profilMetni = (v) => metinAlan(v).trim().slice(0, 200)
-const asamaAl = (rol, v) => (rol === 'founder' && ASAMALAR.includes(v) ? v : '')
 const evetMi = (v) => (typeof v === 'boolean' ? v : typeof v === 'number' ? v === 1
   : typeof v === 'string' && EVET.has(v.trim().toLocaleLowerCase('tr')))
 
 // Gövdeden gelen metin alanı: dize değilse (sayı, nesne…) yok sayılır — tip hatası sunucuyu düşürmesin.
 const metinAlan = (v) => (typeof v === 'string' ? v : '')
+// Meslek (17.12.2026): serbest metin — kırpılır, aradaki boşluklar teke iner, en çok 60 karakter. Hiçbir şeyi
+// değiştirmez (rol yok sayılır: herkes aynı "katılımcı", 18.12.2026).
+const MESLEK_EN_COK = 60
+const meslekAl = (v) => metinAlan(v).trim().replace(/\s+/g, ' ').slice(0, MESLEK_EN_COK)
 // Kart no 1–99 (brief §3; 100+ dinleyici cihaz). "007" → "7". Geçersizse null.
 function kartNo(v) {
   const m = String(v ?? '').trim()
@@ -196,16 +196,19 @@ function kartNo(v) {
   return n >= 1 && n <= 99 ? String(n) : null
 }
 
-function kisiEkle({ ad, rol, kurum, yildiz, not, asama, paylasim, ...profil }) {
-  rol = ['investor', 'founder', 'guest'].includes(rol) ? rol : 'guest'
+// Önem yıldızı 0–5, herkeste. Rol isteğe bağlı (eski istemci gönderirse saklanır, yoksa "guest"); hiçbir şeyi açmaz.
+const ROLLER = ['investor', 'founder', 'guest']
+const yildizAl = (v) => Math.max(0, Math.min(5, v | 0))
+function kisiEkle({ ad, rol, meslek, kurum, yildiz, not, paylasim, ...profil }) {
   const kat = {
     kisiId: 'k' + (++kisiIdSayaci),
     ad: metinAlan(ad).trim() || 'İsimsiz',
-    rol: ['investor', 'founder', 'guest'].includes(rol) ? rol : 'guest',
+    rol: ROLLER.includes(rol) ? rol : 'guest',
+    meslek: meslekAl(meslek),
     kurum: metinAlan(kurum),
-    yildiz: rol === 'investor' ? Math.max(0, Math.min(5, yildiz | 0)) : 0,
-    not: metinAlan(not), renk: yeniRenk(), atananKart: null, ayrildi: false, min: 0, invMin: 0,
-    asama: asamaAl(rol, asama), paylasim: evetMi(paylasim),
+    yildiz: yildizAl(yildiz),
+    not: metinAlan(not), renk: yeniRenk(), atananKart: null, ayrildi: false, min: 0,
+    paylasim: evetMi(paylasim),
     ...Object.fromEntries(PROFIL_METINLERI.map((alan) => [alan, profilMetni(profil[alan])])),
   }
   katilimcilar.push(kat)
@@ -228,7 +231,7 @@ function kartiCikar(kart) {
 // Kartı simülasyondan çıkar, biriktirdiği süreyi kişiye taşı (rapor için silinmez).
 function iadeKat(kat, kart) {
   const e = kisiBul(kart)
-  if (e) { kat.min += e.min || 0; kat.invMin += e.invMin || 0 }
+  if (e) kat.min += e.min || 0
   kat.atananKart = null
   kartiCikar(kart)
 }
@@ -252,14 +255,14 @@ function ata(kisiId, kart) {
   masadakiKartlar.delete(kart)
   let e = kisiBul(kart)
   if (!e) {
-    e = { id: kart, esler: new Set(), seenAgo: 0, min: 0, invMin: 0, bias: rndAralik(-3, 3) }
+    e = { id: kart, esler: new Set(), seenAgo: 0, min: 0, bias: rndAralik(-3, 3) }
     kisiler.push(e)
   } else if (!e.kisiId) {
     kenarlariTasi(kimlik(e), kat.kisiId) // atanmamış kartla geçen süre artık bu kişinin
   }
   // Kart değişimi / yeniden kart: önceki kartlardan biriken süre yeni kartta birleşir.
-  e.min += kat.min; e.invMin += kat.invMin
-  kat.min = 0; kat.invMin = 0
+  e.min += kat.min
+  kat.min = 0
   kimlikYaz(e, kat)
   e.seenAgo = Math.min(e.seenAgo, 1)
   return true
@@ -275,13 +278,6 @@ function kenarlariTasi(eski, yeni) {
     kenarlar.set(kk, (kenarlar.get(kk) ?? 0) + dk)
   }
   for (const o of oturumlar) { if (o.a === eski) o.a = yeni; if (o.b === eski) o.b = yeni }
-  // Kayıtsız kartla çıkan anlaşma da karta kişi atanınca o kişiye geçer.
-  for (const key of [...anlasmalar]) {
-    const [x, y] = key.split('|')
-    if (x !== eski && y !== eski) continue
-    anlasmalar.delete(key)
-    anlasmalar.add(kenarAnahtari(x === eski ? yeni : x, y === eski ? yeni : y))
-  }
 }
 
 // Kart iadesi (brief §6): kişi "ayrıldı" olur. "Geri al" (yanlış atama) ayrildi=false
@@ -296,24 +292,20 @@ function iade(kart, ayrildi = true) {
 }
 
 // ---------- toplu ön yükleme (§9-5: POST /api/people/import, CSV) ----------
-// Sütunlar: ad, soyad, rol, kurum, yıldız (brief §6.2). Başlık satırı varsa
-// sütunlar ada göre eşlenir, yoksa bu sırayla okunur. Ayraç ; , veya sekme
-// (Türkçe Excel ; kullanır). Rol Türkçe ya da İngilizce yazılabilir.
+// Sütunlar: ad, soyad, meslek, kurum, yıldız (18.12.2026; rol sütunu kalktı). Başlık satırı varsa sütunlar ada
+// göre eşlenir (eski dosyadaki "rol" ve "aşama" sütunları yok sayılır), yoksa bu sırayla okunur. Ayraç ; , veya
+// sekme (Türkçe Excel ; kullanır).
 const trKucuk = (s) => (s ?? '').trim().toLocaleLowerCase('tr')
-const ROL_ADLARI = {
-  yatırımcı: 'investor', yatirimci: 'investor', investor: 'investor',
-  girişimci: 'founder', girisimci: 'founder', founder: 'founder',
-  misafir: 'guest', guest: 'guest',
-}
 const SUTUN_ADLARI = {
-  ad: 'ad', isim: 'ad', soyad: 'soyad', soyadı: 'soyad', rol: 'rol', kurum: 'kurum', şirket: 'kurum', yıldız: 'yildiz', yildiz: 'yildiz',
+  ad: 'ad', isim: 'ad', soyad: 'soyad', soyadı: 'soyad', meslek: 'meslek', unvan: 'meslek', ünvan: 'meslek',
+  rol: null, aşama: null, asama: null,
+  kurum: 'kurum', şirket: 'kurum', yıldız: 'yildiz', yildiz: 'yildiz',
   sektör: 'sektor', sektor: 'sektor', sektörler: 'sektor', 'ilgi alanı': 'sektor', 'ilgi alanları': 'sektor',
-  aşama: 'asama', asama: 'asama', tanıtım: 'tanitim', tanitim: 'tanitim', açıklama: 'tanitim',
+  tanıtım: 'tanitim', tanitim: 'tanitim', açıklama: 'tanitim',
   web: 'web', 'web sitesi': 'web', website: 'web', site: 'web',
   'e-posta': 'eposta', eposta: 'eposta', email: 'eposta', 'e-mail': 'eposta', mail: 'eposta',
   izin: 'paylasim', paylaşım: 'paylasim', 'paylaşım izni': 'paylasim', 'iletişim izni': 'paylasim',
 }
-const ASAMA_ADLARI = { fikir: 'fikir', idea: 'fikir', mvp: 'mvp', gelir: 'gelir', revenue: 'gelir', büyüme: 'buyume', buyume: 'buyume', growth: 'buyume' }
 
 function csvSatirlari(metin) {
   metin = metin.replace(/^\uFEFF/, '')
@@ -340,7 +332,7 @@ function csvSatirlari(metin) {
 
 function csvIceAktar(metin) {
   const satirlar = csvSatirlari(metin)
-  let sutunlar = ['ad', 'soyad', 'rol', 'kurum', 'yildiz', 'sektor', 'asama', 'tanitim', 'web', 'eposta', 'paylasim']
+  let sutunlar = ['ad', 'soyad', 'meslek', 'kurum', 'yildiz', 'sektor', 'tanitim', 'web', 'eposta', 'paylasim']
   let bas = 0
   if (satirlar.length && SUTUN_ADLARI[trKucuk(satirlar[0][0])]) {
     sutunlar = satirlar[0].map((b) => SUTUN_ADLARI[trKucuk(b)] ?? null)
@@ -356,14 +348,12 @@ function csvIceAktar(metin) {
     sutunlar.forEach((s, j) => { if (s) v[s] = (hucre[j] ?? '').trim() })
     const satir = i + 1 // kullanıcıya dosyadaki satır no
     const ad = [v.ad, v.soyad].filter(Boolean).join(' ')
-    const rol = ROL_ADLARI[trKucuk(v.rol)]
     if (!v.ad) { atlanan.push({ satir, sebep: 'ad boş' }); continue }
-    if (!rol) { atlanan.push({ satir, sebep: `rol anlaşılamadı: "${v.rol ?? ''}"` }); continue }
     const kurum = v.kurum ?? ''
     const anahtarK = `${trKucuk(ad)}|${trKucuk(kurum)}`
     if (mevcut.has(anahtarK)) { atlanan.push({ satir, sebep: `${ad} zaten kayıtlı` }); continue }
     mevcut.add(anahtarK)
-    kisiEkle({ ad, rol, kurum, yildiz: Number(v.yildiz) || 0, sektor: v.sektor, asama: ASAMA_ADLARI[trKucuk(v.asama)],
+    kisiEkle({ ad, meslek: v.meslek, kurum, yildiz: Number(v.yildiz) || 0, sektor: v.sektor,
       tanitim: v.tanitim, web: v.web, eposta: v.eposta, paylasim: v.paylasim ?? '' })
     eklenen++
   }
@@ -392,18 +382,6 @@ function kartlariListele() {
   return [...harita.values()]
 }
 
-const karsiRol = (a, b) =>
-  (a.role === 'investor' && b.role === 'founder') || (a.role === 'founder' && b.role === 'investor')
-
-function anlasmaSuresiSn(cift) {
-  if (ANLASMA_SN) return ANLASMA_SN
-  const [a, b] = [kisiBul(cift.a), kisiBul(cift.b)]
-  if (!a || !b || !karsiRol(a, b)) return Infinity
-  const tier = Math.max(a.tier, b.tier)
-  const dk = { 2: 11, 3: 8, 4: 11, 5: 8 }[tier]   // brief §5.2 + §6.1
-  return dk ? dk * 60 : Infinity
-}
-
 function bildir(kind, severity, title, detail, ids, kural = '') {
   const simdi = new Date()
   bildirimler.push({
@@ -415,29 +393,28 @@ function bildir(kind, severity, title, detail, ids, kural = '') {
 
 // ---------- Uyarı kuralları (gerçek sunucu cekirdek/kural.py ile aynı; Şevval isteği 2026-10-06) ----------
 // "[kim] ile [kiminle] [yan yana gelince | N dk'dan uzun birlikte]" → bildirim kind/severity "kural" (panoda açılır
-// pencere). Kim / kiminle: { kisiler: [kisiId] } ya da { rol, enAzYildiz }. Kişisiz kart hiçbir kurala uymaz; bir çiftin
+// pencere). Kim / kiminle: { kisiler: [kisiId] } ya da { rol: 'herkes', enAzYildiz } (gruplar önem yıldızına göre,
+// 18.12.2026; eski istemcinin gönderdiği investor / founder / guest de "herkes" sayılır). Kişisiz kart hiçbir kurala uymaz; bir çiftin
 // bir görüşmesinde bir kez; görüşme bitince unutulur; sıfırlamada kurallar kalır.
 let kurallar = []
 let kuralSayac = 0
-const KURAL_ROLLERI = ['investor', 'founder', 'guest', 'herkes']
-const KURAL_GRUP_ADI = { investor: 'yatırımcılar', founder: 'girişimciler', guest: 'misafirler', herkes: 'herkes' }
-const katGorunen = (k) => (k.rol === 'founder' && k.kurum ? k.kurum : k.ad)
+const KURAL_ROLLERI = ['herkes', 'investor', 'founder', 'guest']
 
 function secimCoz(d, taraf) {
-  if (!d || typeof d !== 'object' || Array.isArray(d)) return `${taraf}: kişiler ya da rol seçin`
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return `${taraf}: kişiler ya da grup seçin`
   if ('kisiler' in d) {
     if (!Array.isArray(d.kisiler) || !d.kisiler.length || !d.kisiler.every((k) => typeof k === 'string')) return `${taraf}: en az bir kişi seçin`
     for (const id of d.kisiler) if (!katBul(id)) return `${taraf}: bilinmeyen kişi ${id}`
     return { kisiler: [...new Set(d.kisiler)] }
   }
-  if (!KURAL_ROLLERI.includes(d.rol)) return `${taraf}: rol yatırımcı, girişimci, misafir ya da herkes olmalı`
+  if (d.rol !== undefined && !KURAL_ROLLERI.includes(d.rol)) return `${taraf}: grup "herkes" olmalı`
   const y = d.enAzYildiz ?? 0
   if (!Number.isInteger(y) || y < 0 || y > 5) return `${taraf}: en az yıldız 0–5 olmalı`
-  return { rol: d.rol, enAzYildiz: y }
+  return { rol: 'herkes', enAzYildiz: y }
 }
 const secimAdi = (s) => (s.kisiler
-  ? s.kisiler.map((id) => (katBul(id) ? katGorunen(katBul(id)) : id)).join(', ')
-  : (s.enAzYildiz && ['investor', 'herkes'].includes(s.rol) ? `★${s.enAzYildiz}+ ` : '') + KURAL_GRUP_ADI[s.rol])
+  ? s.kisiler.map((id) => (katBul(id) ? katBul(id).ad : id)).join(', ')
+  : (s.enAzYildiz ? `★${s.enAzYildiz}+ kişiler` : 'herkes'))
 
 function kuralCoz(g, kuralId) {
   const kim = secimCoz(g.kim, 'kim'); if (typeof kim === 'string') return kim
@@ -451,7 +428,7 @@ function kuralCoz(g, kuralId) {
   return { kuralId, ad, kim, kiminle, dakika, acik }
 }
 const secimeUyar = (s, e) => (s.kisiler ? s.kisiler.includes(e.kisiId)
-  : (s.rol === 'herkes' || e.role === s.rol) && (e.tier || 0) >= (s.enAzYildiz || 0))
+  : (e.tier || 0) >= (s.enAzYildiz || 0))
 const kuralaUyar = (r, a, b) => Boolean(a.kisiId && b.kisiId && a.kisiId !== b.kisiId) &&
   ((secimeUyar(r.kim, a) && secimeUyar(r.kiminle, b)) || (secimeUyar(r.kim, b) && secimeUyar(r.kiminle, a)))
 
@@ -468,7 +445,7 @@ function tik() {
     if (!kisiBul('14') && !masadakiKartlar.has('14')) kisiler.push({
       id: '14', role: 'guest', name: 'Kart 14', org: '', tier: 0,
       color: PALET[kisiler.length % PALET.length],
-      seenAgo: 0.5, min: 0, invMin: 0, esler: new Set(),
+      seenAgo: 0.5, min: 0, esler: new Set(),
     })
   }
 
@@ -499,8 +476,7 @@ function tik() {
     if (k.esler.size > 0 || rnd() > eslesmeOlasiligi) continue
     const adaylar = bosta.filter((x) => x !== k && x.esler.size === 0)
     if (!adaylar.length) continue
-    const karsi = adaylar.filter((x) => karsiRol(k, x))
-    const es = (karsi.length && rnd() < 0.7) ? karsi[Math.floor(rnd() * karsi.length)] : adaylar[Math.floor(rnd() * adaylar.length)]
+    const es = adaylar[Math.floor(rnd() * adaylar.length)]
     const key = anahtar(k.id, es.id)
     k.esler.add(es.id); es.esler.add(k.id)
     const [a, b] = key.split('-')
@@ -508,7 +484,7 @@ function tik() {
       a, b, fiziksel: true, hedefSn: rndAralik(2, 14) * 60,
       fizikselSn: 0, ustundeSn: 0, altindaSn: 0,
       together: false, birlikteSn: 0, olcumler: [], sonDuyulma: simSn,
-      bias: rndAralik(-3, 3), anlasmaVerildi: false,
+      bias: rndAralik(-3, 3),
     })
   }
 
@@ -543,11 +519,6 @@ function tik() {
     if (!c.together && ustunde && c.ustundeSn >= GIRIS_SN) {
       c.together = true; c.birlikteSn = 0; ekSn = c.ustundeSn
       oturumAc(c, c.ustundeSn)
-      const [ka, kb] = [kisiBul(c.a), kisiBul(c.b)]
-      if (anlasmalar.has(kenarAnahtari(kimlik(ka), kimlik(kb)))) {
-        bildir('repeat', 'deal', 'Yeniden bir arada',
-          `${gorunenAd(ka)} ile ${gorunenAd(kb)} anlaşma sonrası tekrar bir araya geldi.`, [c.a, c.b])
-      }
     }
     if (c.together) {
       c.birlikteSn += ekSn
@@ -555,16 +526,6 @@ function tik() {
       const kk = kenarAnahtari(kimlik(ka), kimlik(kb))
       kenarlar.set(kk, (kenarlar.get(kk) ?? 0) + ekSn / 60)
       ka.min += ekSn / 60; kb.min += ekSn / 60
-      if (karsiRol(ka, kb)) { ka.invMin += ekSn / 60; kb.invMin += ekSn / 60 }
-      if (!c.anlasmaVerildi && c.birlikteSn >= anlasmaSuresiSn(c)) {
-        c.anlasmaVerildi = true
-        anlasmalar.add(kk) // kişi çifti: kart iade edilip başkasına verilince devredilmez
-        const yat = ka.role === 'investor' ? ka : kb
-        const gir = yat === ka ? kb : ka
-        bildir('deal', 'deal', 'Potansiyel anlaşma',
-          `${yat.name} (${'★'.repeat(yat.tier)}) ile ${gorunenAd(gir)} ${Math.round(c.birlikteSn / 60)} dakikadır birlikte.`,
-          [c.a, c.b])
-      }
       c.kuralTetiklendi ??= new Set()
       for (const r of kurallar) {
         if (!r.acik || c.kuralTetiklendi.has(r.kuralId) || c.birlikteSn < r.dakika * 60 || !kuralaUyar(r, ka, kb)) continue
@@ -598,14 +559,14 @@ function tik() {
     }
 
     // Kesintisiz boşta süre herkes için sayılır (people[].idleSinceS, §9); görüşünce ya da görünmez olunca sıfır.
-    // Bildirim yalnız önemli yatırımcı (≥★★★) 6 dk yalnız kalınca.
+    // Bildirim yalnız önemli kişi (≥★★★, rolden bağımsız) 6 dk yalnız kalınca. Tür adı sözleşmede eski haliyle kalır.
     const kim = kimlik(k)
     if (!birlikteMi && k.seenAgo < 30) {
       const yalniz = (yalnizSn.get(kim) ?? 0) + DT
       yalnizSn.set(kim, yalniz)
-      if (k.role === 'investor' && k.tier >= 3 && yalniz >= 360 && !k.yalnizBildirildi) {
+      if (k.tier >= 3 && yalniz >= 360 && !k.yalnizBildirildi) {
         k.yalnizBildirildi = true
-        bildir('idle_investor', 'warn', 'Önemli yatırımcı yalnız',
+        bildir('idle_investor', 'warn', 'Önemli kişi yalnız',
           `${k.name} (${'★'.repeat(k.tier)}) 6 dk'dır kimseyle görüşmüyor.`, [k.id])
       }
     } else {
@@ -687,13 +648,6 @@ function durumUret() {
       .map((c) => kisiBul(c.a === k.id ? c.b : c.a))
       .filter(Boolean).map(gorunenAd).join(', ')
 
-    const karsiKisiler = new Set()
-    for (const [a, b] of kenarCiftleri) {
-      if (a !== k && b !== k) continue
-      const es = a === k ? b : a
-      if (karsiRol(k, es)) karsiKisiler.add(es.id)
-    }
-
     return {
       id: k.id, role: k.role, name: k.name, org: k.org, color: k.color,
       stars: '★'.repeat(k.tier), tier: k.tier,
@@ -701,8 +655,6 @@ function durumUret() {
       withName: durum === 'talking' ? esAdlari : '',
       live: aktifCiftler.length ? Math.max(...aktifCiftler.map((c) => c.birlikteSn)) / 60 : 0,
       min: Math.round(k.min * 100) / 100,
-      invMin: Math.round(k.invMin * 100) / 100,
-      invPeers: karsiKisiler.size,
       seenAgo: Math.round(k.seenAgo * 10) / 10,
       idleSinceS: Math.round((yalnizSn.get(kimlik(k)) ?? 0) * 10) / 10,
     }
@@ -710,12 +662,6 @@ function durumUret() {
 
   const edges = kenarCiftleri.map(([a, b, dk]) => ({ a: a.id, b: b.id, min: Math.round(dk * 100) / 100 }))
 
-  const girisimciler = kisiler.filter((k) => k.role === 'founder')
-  const ulasan = new Set()
-  for (const [a, b] of kenarCiftleri) {
-    if (karsiRol(a, b)) ulasan.add((a.role === 'founder' ? a : b).id)
-  }
-  const karmaDk = kenarCiftleri.reduce((toplam, [a, b, dk]) => (karsiRol(a, b) ? toplam + dk : toplam), 0)
 
   return {
     people,
@@ -725,10 +671,6 @@ function durumUret() {
     stats: {
       done: bitenGorusme,
       livePairs: canli.length,
-      mixedMin: Math.round(karmaDk * 10) / 10,
-      deals: anlasmalar.size,
-      reached: ulasan.size,
-      founders: girisimciler.length,
     },
     // brief §5.1: alıcıdan son satır kaç SANİYE önce geldi. >5 ise sorun var.
     receiverAge: aliciKopuk
@@ -736,7 +678,7 @@ function durumUret() {
       : Math.round(rndAralik(0.1, 0.6) * 10) / 10,
     elapsed: Math.round(simSn * 10) / 10,
     event: {
-      name: 'Yatırımcı Buluşması',
+      name: 'Örnek Etkinlik',
       sub: 'Yakınlık kartları · sahte veri',
       date: '28.09.2026 · Demo Salonu',
       progress: Math.min(1, simSn / (ETKINLIK_DK * 60)),
@@ -746,7 +688,6 @@ function durumUret() {
     signals: sinyaller,
     history: gecmis,
     chartSeconds: GRAFIK_SN,
-    rules: { dealAfterS: ANLASMA_SN },
   }
 }
 
@@ -758,18 +699,17 @@ function sifirla() {
   kenarlar = new Map()
   bildirimler = []
   oturumlar = []
-  anlasmalar = new Set()
   bitenGorusme = 0
   yalnizSn = new Map()
   kayipKisi = null
   // kartı olmayanların (ayrılan / kart değiştiren) biriken süreleri de sıfırlanır
-  for (const kat of katilimcilar) { kat.min = 0; kat.invMin = 0 }
+  for (const kat of katilimcilar) kat.min = 0
   // Kart 14 senaryosu yeniden oynar — ama kart bir kişiye verildiyse o kişinin kartıdır, düşürülmez.
   const kart14Atanmis = !!kartKat('14')
   atanmamisGeldi = kart14Atanmis
   for (const k of kisiler) {
     if (k.id === '14' && !kart14Atanmis) continue
-    k.min = 0; k.invMin = 0; k.esler = new Set()
+    k.min = 0; k.esler = new Set()
     k.kayipBildirildi = false; k.yalnizBildirildi = false
     k.seenAgo = rndAralik(0, 2)
   }
@@ -846,7 +786,7 @@ async function apiYonlendir(istek, yanit) {
     if (!c && g.mod) {
       const [x, y] = key.split('-')
       c = { a: x, b: y, fiziksel: false, hedefSn: 0, fizikselSn: 0, ustundeSn: 0, altindaSn: 0,
-        together: false, birlikteSn: 0, olcumler: [], sonDuyulma: simSn, bias: 0, anlasmaVerildi: false } // rnd() yok: tohum bozulmasın
+        together: false, birlikteSn: 0, olcumler: [], sonDuyulma: simSn, bias: 0 } // rnd() yok: tohum bozulmasın
       ciftler.set(key, c)
     }
     if (c) c.zorla = g.mod ?? null
@@ -872,15 +812,14 @@ async function apiYonlendir(istek, yanit) {
     if (!kat) { json(yanit, 404, { ok: false }); return true }
     if (istek.method === 'PATCH') {
       const g = await govdeOku(istek) || {}
-      // renk/kisiId değişmez; geçersiz rol ve boş ad yok sayılır
+      // renk/kisiId değişmez; geçersiz rol ve boş ad yok sayılır (rol hiçbir şeyi açmaz, 18.12.2026)
       if (typeof g.ad === 'string' && g.ad.trim()) kat.ad = g.ad.trim()
-      if (['investor', 'founder', 'guest'].includes(g.rol)) kat.rol = g.rol
+      if (ROLLER.includes(g.rol)) kat.rol = g.rol
+      if (typeof g.meslek === 'string') kat.meslek = meslekAl(g.meslek)
       for (const alan of ['kurum', 'not']) if (typeof g[alan] === 'string') kat[alan] = g[alan]
       for (const alan of PROFIL_METINLERI) if (typeof g[alan] === 'string') kat[alan] = profilMetni(g[alan])
       if (g.paylasim !== undefined) kat.paylasim = evetMi(g.paylasim)
-      if (g.yildiz !== undefined) kat.yildiz = g.yildiz | 0
-      kat.yildiz = kat.rol === 'investor' ? Math.max(0, Math.min(5, kat.yildiz)) : 0
-      kat.asama = asamaAl(kat.rol, g.asama !== undefined ? g.asama : kat.asama)
+      if (g.yildiz !== undefined) kat.yildiz = yildizAl(g.yildiz)
       const e = kat.atananKart && kisiBul(kat.atananKart)
       if (e) kimlikYaz(e, kat)
       json(yanit, 200, katDto(kat)); return true

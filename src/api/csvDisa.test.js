@@ -35,7 +35,7 @@ test('dakikaCsv: tek ondalık, virgül', () => {
 })
 
 const K = [
-  { kisiId: 'k1', ad: 'Ayşe Şahin', rol: 'investor', kurum: 'Atlas', yildiz: 3, atananKart: '10', ayrildi: false },
+  { kisiId: 'k1', ad: 'Ayşe Şahin', rol: 'guest', meslek: 'Avukat', kurum: 'Atlas', yildiz: 3, atananKart: '10', ayrildi: false },
   { kisiId: 'k2', ad: 'Cem Öz', rol: 'founder', kurum: 'Veri; Köprüsü', yildiz: 0, atananKart: null, ayrildi: true },
 ]
 const O = [{ a: 'k1', b: 'k2', start: 60, end: 660 }, { a: 'k2', b: 'kart:14', start: 700, end: null }]
@@ -43,16 +43,17 @@ const O = [{ a: 'k1', b: 'k2', start: 60, end: 660 }, { a: 'k2', b: 'kart:14', s
 test('katilimcilarCsv: her kayıtlı kişi bir satır, Türkçe ve tırnaklı alan geri okunur', () => {
   const r = oku(katilimcilarCsv(raporHesapla(K, O, 1000)))
   assert.equal(r.length, 1 + K.length)
-  assert.deepEqual(r[0], ['Ad', 'Rol', 'Kurum', 'Yıldız', 'Kart', 'Toplam (dk)', 'Görüşme', 'Görüştüğü kişi',
-    'Sektör / ilgi alanı', 'Aşama', 'E-posta', 'Paylaşım izni'])
+  assert.deepEqual(r[0], ['Ad', 'Meslek', 'Kurum', 'Yıldız', 'Kart', 'Toplam (dk)', 'Görüşme', 'Görüştüğü kişi',
+    'Sektör / ilgi alanı', 'E-posta', 'Paylaşım izni'])
   const cem = r.find((x) => x[0] === 'Cem Öz')
-  assert.deepEqual(cem, ['Cem Öz', 'Girişimci', 'Veri; Köprüsü', '', 'ayrıldı', '15,0', '2', '2', '', '', '', 'hayır'])
+  assert.deepEqual(cem, ['Cem Öz', '', 'Veri; Köprüsü', '', 'ayrıldı', '15,0', '2', '2', '', '', 'hayır'], 'rol adı yazılmaz')
+  assert.deepEqual(r.find((x) => x[0] === 'Ayşe Şahin').slice(0, 4), ['Ayşe Şahin', 'Avukat', 'Atlas', '3'])
 })
 
 test('gorusmelerCsv: başlangıca göre; saat; sürüyor; kayıtsız kart', () => {
   const r = oku(gorusmelerCsv(O, K, 1000, '14:00:00'))
-  assert.deepEqual(r[1], ['Ayşe Şahin', 'Veri; Köprüsü · Cem Öz', '13:44', '13:54', '10,0'])
-  assert.deepEqual(r[2], ['Veri; Köprüsü · Cem Öz', 'Kart 14 (kayıtsız)', '13:55', 'sürüyor', '5,0'])
+  assert.deepEqual(r[1], ['Ayşe Şahin', 'Cem Öz', '13:44', '13:54', '10,0'])
+  assert.deepEqual(r[2], ['Cem Öz', 'Kart 14 (kayıtsız)', '13:55', 'sürüyor', '5,0'])
 })
 
 test('dosyaAdi', () => {

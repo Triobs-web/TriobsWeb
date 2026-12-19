@@ -29,8 +29,8 @@ export function denemeGirisi({ json, govdeOku, simdi = () => Date.now() }) {
   ].map((u, i) => ({ askida: false, sifreDegistirmeli: false, ...u, eposta: DENEME_HESAPLARI[i].eposta, sifre: DENEME_HESAPLARI[i].sifre }))
   const iso = (ms) => new Date(ms).toISOString()
   const etkinlikler = [
-    { id: 'e-canli', ad: 'Girişim Buluşması', mekan: 'Demo Salonu', baslangic: iso(baslangic - SAAT_MS), bitis: iso(baslangic + 5 * SAAT_MS) },
-    { id: 'e-gelecek', ad: 'Yatırımcı Günü', mekan: 'Büyük Salon', baslangic: iso(baslangic + 72 * SAAT_MS), bitis: iso(baslangic + 78 * SAAT_MS) },
+    { id: 'e-canli', ad: 'Örnek Etkinlik', mekan: 'Demo Salonu', baslangic: iso(baslangic - SAAT_MS), bitis: iso(baslangic + 5 * SAAT_MS) },
+    { id: 'e-gelecek', ad: 'Bahar Etkinliği', mekan: 'Büyük Salon', baslangic: iso(baslangic + 72 * SAAT_MS), bitis: iso(baslangic + 78 * SAAT_MS) },
     { id: 'e-bitti', ad: 'Bahar Tanışması', mekan: null, baslangic: iso(baslangic - 200 * SAAT_MS), bitis: iso(baslangic - 194 * SAAT_MS) },
   ].map((e) => ({ ...e, saatDilimi: 'Europe/Istanbul', arsiv: false, orgId: 'o1' }))
   const envanter = Array.from({ length: 40 }, (_, i) => ({

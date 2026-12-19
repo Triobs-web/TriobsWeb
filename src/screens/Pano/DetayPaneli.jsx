@@ -1,5 +1,5 @@
 // Kişi detay paneli: kişi satırına ya da ağ düğümüne tıklayınca sağda açılır.
-// Ad/rol/kurum/yıldız/kart no + "kiminle ne kadar" + kart durumu. Tek panel.
+// Ad, altında meslek · kurum · yıldız (rol yok, 18.12.2026), kart no + "kiminle ne kadar" + kart durumu. Tek panel.
 // Faz 4 (brief §7): görüşme zaman çizelgesi, "kartı değiştir" kısayolu (pil gösterilmez, 07.10.2026; "iade al"
 // kısayolu Kart Ver'deki iade kipiyle birlikte kaldırıldı, 14.12.2026).
 import { useEffect, useRef } from 'react'
@@ -10,10 +10,7 @@ import { usePanelVerisi } from '../../api/usePanelVerisi.js'
 import { kisiOturumlari } from '../../api/rapor.js'
 import { kartVerAdresi, kartDegistirAdresi } from '../../api/useRota.js'
 import ZamanCizelgesi from '../../components/ZamanCizelgesi.jsx'
-import { RolSekli } from '../../components/KisiRozeti.jsx'
 import './DetayPaneli.css'
-
-const ROL_ADI = { investor: 'Yatırımcı', founder: 'Girişimci', guest: 'Misafir' }
 
 export default function DetayPaneli({ kisi, durum, onKapat }) {
   const gorusmeler = kisiGorusmeleri(kisi.id, durum.edges, durum.people)
@@ -24,6 +21,7 @@ export default function DetayPaneli({ kisi, durum, onKapat }) {
   const kayit = veri?.kisiler.find((k) => k.atananKart === kisi.id) ?? null
   const kimlik = kayit?.kisiId ?? `kart:${kisi.id}`
   const oturumlar = veri ? kisiOturumlari(kimlik, veri.oturumlar, veri.kisiler, durum.elapsed) : null
+  const altSatir = [kayit?.meslek, kisi.org, kisi.stars].filter(Boolean).join(' · ')
 
   // Klavye (D14): açılınca odak "Kapat"a geçer, Escape kapatır, kapanınca odak
   // paneli açan satıra/düğüme döner. Kişi değişince (panel açıkken) odak yerinde kalır.
@@ -45,12 +43,9 @@ export default function DetayPaneli({ kisi, durum, onKapat }) {
     <aside className="detay" role="dialog" aria-label={`${kisi.name} ayrıntısı`} data-test="detay">
         <header className="detay-bas">
           <span className="detay-renk" style={{ background: kisi.color }} aria-hidden="true" />
-          <span className={`kisi-rol kisi-rol--${kisi.role}`} aria-hidden="true" />
           <div className="detay-ad-blok">
             <strong className="detay-ad">{gorunenAd(kisi)}</strong>
-            <span className="detay-rol">
-              {ROL_ADI[kisi.role]}{kisi.stars ? ` · ${kisi.stars}` : ''}
-            </span>
+            {altSatir && <span className="detay-alt" data-test="detay-alt">{altSatir}</span>}
           </div>
           <button type="button" className="detay-kapat" ref={kapatRef} onClick={onKapat} aria-label="Kapat (Esc)" data-test="detay-kapat">✕</button>
         </header>
@@ -78,7 +73,6 @@ export default function DetayPaneli({ kisi, durum, onKapat }) {
             {gorusmeler.map((g) => (
               <li key={g.kisi.id}>
                 <span className="detay-g-renk" style={{ background: g.kisi.color }} aria-hidden="true" />
-                <RolSekli rol={g.kisi.role} />
                 <span className="detay-g-ad">{gorunenAd(g.kisi)}</span>
                 <span className="detay-g-sure sayi">{sureYazisi(g.min)}</span>
               </li>

@@ -20,32 +20,25 @@ function Ad({ kisi }) {
 
 const binlik = (n) => Number(n ?? 0).toLocaleString('tr-TR') // 5705 → "5.705"
 
-// Özet (tasarım tuvali "Rapor"): tek kartta 3 × 2 gösterge, aralarında ince çizgi. Oran göstergesinde ilerleme çubuğu.
-export function Ozet({ ozet, anlasma, yogunluk, saatYaz }) {
-  const oran = ozet.gelen ? Math.round((ozet.gorusen / ozet.gelen) * 100) : null
+// Özet (tasarım tuvali "Rapor"): tek kartta dört gösterge, aralarında ince çizgi. "En az bir kişiyle görüşen" ve
+// "Potansiyel anlaşma" kalktı (Şevval, 17.12.2026).
+export function Ozet({ ozet, yogunluk, saatYaz }) {
   const kutu = [
     { ad: 'Katılımcı', deger: binlik(ozet.kisi),
       not: [ozet.gelen < ozet.kisi ? `${ozet.gelen} kişi geldi` : null, ozet.ayrilan ? `${ozet.ayrilan} kişi ayrıldı` : null].filter(Boolean).join(' · ') },
     { ad: 'Görüşme', deger: binlik(ozet.gorusme),
       not: [ozet.gorusme ? `ortalama ${dkKisa(ozet.ortalamaSn)}` : null, ozet.suren ? `${ozet.suren} tanesi sürüyor` : null].filter(Boolean).join(' · ') },
     { ad: 'Toplam görüşme süresi', deger: dkKisa(ozet.toplamSn), not: 'bütün görüşmelerin toplamı' },
-    { ad: 'En az bir kişiyle görüşen', deger: `${ozet.gorusen}/${ozet.gelen}`, oran },
-    { ad: 'Potansiyel anlaşma', deger: binlik(anlasma), not: 'uzun ve tekrarlı görüşmeler' },
     { ad: 'En yoğun zaman', deger: yogunluk.enYogun ? `${saatYaz(yogunluk.enYogun.bas)}` : '—',
       not: yogunluk.enYogun ? `${saatYaz(yogunluk.enYogun.bas)}–${saatYaz(yogunluk.enYogun.son)} · ${yogunluk.enYogun.adet} görüşme` : null },
   ]
   return (
     <div className="kart rp-izgara-kart">
-      <dl className="rp-ozet" data-test="rapor-ozet">
+      <dl className="rp-ozet rp-ozet--genel" data-test="rapor-ozet">
         {kutu.map((k) => (
           <div key={k.ad} className="rp-ozet-hucre">
             <dt>{k.ad}</dt>
-            <dd className="rp-ozet-deger sayi">{k.deger}{k.oran != null && <span className="rp-oran">%{k.oran}</span>}</dd>
-            {k.oran != null && (
-              <dd className="rp-cubuk-satir">
-                <div className="rp-cubuk" role="img" aria-label={`Yüzde ${k.oran}`}><span style={{ width: `${k.oran}%` }} /></div>
-              </dd>
-            )}
+            <dd className="rp-ozet-deger sayi">{k.deger}</dd>
             {k.not && <dd className="rp-not">{k.not}</dd>}
           </div>
         ))}
@@ -223,7 +216,7 @@ function Cipler({ satirlar, bos }) {
 }
 
 function Profil({ kisi }) {
-  const parca = [kisi.rol === 'founder' ? null : kisi.kurum, kisi.sektor, kisi.asama].filter(Boolean)
+  const parca = [kisi.meslek, kisi.kurum, kisi.sektor].filter(Boolean)
   return parca.length ? <span className="rp-profil">{parca.join(' · ')}</span> : null
 }
 

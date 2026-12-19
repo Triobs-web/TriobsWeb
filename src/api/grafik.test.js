@@ -57,10 +57,10 @@ test('anlikDegerler: o ana en yakın nokta, tolerans dışı yok; güçlü üstt
   assert.equal(anlikDegerler(seriler, 45).length, 0)
 })
 
-test('ciftAdi: çizgi sonunda kart no yerine kısa ad; girişimcide kurum, uzun ad kısaltılır', () => {
+test('ciftAdi: çizgi sonunda kart no yerine kişinin adı (kurum değil); uzun ad kısaltılır', () => {
   const s = (a, b) => ({ a, b })
-  assert.equal(ciftAdi(s({ id: '10', name: 'Ayşe Demir', role: 'investor' }, { id: '3', name: 'Cem', org: 'Nova Robotik', role: 'founder' })),
-    'Ayşe Demir · Nova Robotik')
+  assert.equal(ciftAdi(s({ id: '10', name: 'Ayşe Demir' }, { id: '3', name: 'Cem', org: 'Nova Robotik', role: 'founder' })),
+    'Ayşe Demir · Cem')
   assert.equal(ciftAdi(s({ id: '1', name: 'Çok Uzun Bir Kişi Adı', role: 'guest' }, { id: '2', name: 'Kart 2' })),
     'Çok Uzun Bir… · Kart 2')
 })

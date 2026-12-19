@@ -1,6 +1,6 @@
-// Uygulamanın amblemi (giriş ekranı; mobil uygulamayla aynı): iki figür — yatırımcı ile girişimci. Ekran açılınca
+// Uygulamanın amblemi (giriş ekranı; mobil uygulamayla aynı): iki kişi buluşuyor. Ekran açılınca
 // biri soldan, öbürü sağdan yavaşça yürür; yolun yarısında durup yerinde iki kez zıplar, sonra yeniden yürüyüp
-// ortada buluşur. Buluşunca birkaç saniye dans ederler, sonra yatırımcı el kaldırmış durur (zaman çizelgesi:
+// ortada buluşur. Buluşunca birkaç saniye dans ederler, sonra soldaki el kaldırmış durur (zaman çizelgesi:
 // api/amblem.js). "Hareketi azalt" açıksa figürler doğrudan ortada durur, dans etmez. Süstür (aria-hidden).
 import { useEffect, useRef, useState } from 'react'
 import { AMBLEM, amblemCizimi } from '../../api/amblem.js'
@@ -41,11 +41,11 @@ export default function Amblem() {
   return (
     <div className="amblem" ref={kutu} aria-hidden="true" data-test="amblem" data-bitti={c.bitti ? '' : undefined}>
       <span className="amblem-figur" style={donusum(-1)}>
-        <Siluet renk="var(--vurgu-basili)" rol="investor" poz={c.yatirimciPoz} adim={c.adim} />
+        <Siluet renk="var(--vurgu-basili)" poz={c.solPoz} adim={c.adim} />
       </span>
-      {/* Sola yürüyen figürün adımı ters evrede atılır; dansta eli yatırımcınınkiyle sırayla kalkar. */}
+      {/* Sola yürüyen figürün adımı ters evrede atılır; dansta eli öbürününkiyle sırayla kalkar. */}
       <span className="amblem-figur" style={donusum(1)}>
-        <Siluet renk="var(--birlikte)" rol="founder" poz={c.girisimciPoz} ayna adim={-c.adim} />
+        <Siluet renk="var(--birlikte)" poz={c.sagPoz} ayna adim={-c.adim} />
       </span>
     </div>
   )

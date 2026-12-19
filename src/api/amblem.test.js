@@ -64,13 +64,13 @@ test('dans yumuşakça başlar ve durgun biter; aralık dışı an sınırlanır
   assert.equal(amblemKaresi(2).vardi, true)
 })
 
-test('çizim: yürürken figürler yolda, bitince ortada; yatırımcı el kaldırmış, girişimci bardaklı durur', () => {
+test('çizim: yürürken figürler yolda, bitince ortada; soldaki el kaldırmış, sağdaki bardaklı durur', () => {
   const bas = amblemCizimi(0)
-  assert.deepEqual([bas.kalan, bas.yatirimciPoz, bas.girisimciPoz, bas.bitti], [1, 0, 2, false])
+  assert.deepEqual([bas.kalan, bas.solPoz, bas.sagPoz, bas.bitti], [1, 0, 2, false])
   const dansta = amblemCizimi(AMBLEM.sureMs + AMBLEM.dansSureMs * (1.5 / AMBLEM.dansVuruslari))
   assert.equal(dansta.kalan, 0)
   assert.ok(dansta.sekmePx > 6 && Math.abs(dansta.egimRad) > 0.19)
-  assert.deepEqual([dansta.yatirimciPoz, dansta.girisimciPoz], [0, 1]) // tek vuruşta girişimcinin eli havada
+  assert.deepEqual([dansta.solPoz, dansta.sagPoz], [0, 1]) // tek vuruşta sağdakinin eli havada
   const son = amblemCizimi(AMBLEM.sureMs + AMBLEM.dansSureMs + 1)
-  assert.deepEqual(son, { kalan: 0, sekmePx: 0, egimRad: 0, adim: 0, yatirimciPoz: 1, girisimciPoz: 2, bitti: true })
+  assert.deepEqual(son, { kalan: 0, sekmePx: 0, egimRad: 0, adim: 0, solPoz: 1, sagPoz: 2, bitti: true })
 })

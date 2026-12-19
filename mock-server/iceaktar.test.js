@@ -46,50 +46,51 @@ test('ayrildi: "Geri al" (ayrildi:false) ve başkasından alınan kart kişiyi a
   assert.equal(bSonra.ayrildi, false, 'kartı alınan kişi ayrılmış sayılmaz')
 })
 
-test('CSV içe aktarma: noktalı virgül, Türkçe başlık/rol, tırnak, boş satır', async () => {
+test('CSV içe aktarma: noktalı virgül, Türkçe başlık, meslek, tırnak, boş satır; eski rol sütunu yok sayılır', async () => {
   const onceki = (await getj(`${B}/api/people`)).length
   const csv = [
-    'Ad;Soyad;Rol;Kurum;Yıldız',
-    'Deniz;Aksoy;Yatırımcı;Ege Girişim;4',
-    'Can;Bulut;girişimci;"Veri; Köprüsü A.Ş.";3',
+    'Ad;Soyad;Rol;Meslek;Kurum;Yıldız',
+    'Deniz;Aksoy;Yatırımcı;Avukat;Ege Hukuk;4',
+    'Can;Bulut;girişimci;Mühendis;"Veri; Köprüsü A.Ş.";3',
     '',
-    'Lale;Tunç;Misafir;;',
-    'Oya;Er;Bilinmez;X;1',
-    ';Soyadsız;Misafir;;',
+    'Lale;Tunç;Misafir;;;',
+    'Oya;Er;Bilinmez;;X;1',
+    ';Soyadsız;Misafir;;;',
   ].join('\r\n')
   const r = await csvGonder(csv)
   assert.equal(r.status, 200)
   const sonuc = await r.json()
-  assert.equal(sonuc.eklenen, 3)
-  assert.deepEqual(sonuc.atlanan.map((x) => x.satir), [6, 7], 'hatalı satırlar satır no ile bildirilir')
-  assert.match(sonuc.atlanan[0].sebep, /rol/i)
-  assert.match(sonuc.atlanan[1].sebep, /ad/i)
+  assert.equal(sonuc.eklenen, 4, 'rol artık satır atlatmaz')
+  assert.deepEqual(sonuc.atlanan.map((x) => x.satir), [7], 'hatalı satırlar satır no ile bildirilir')
+  assert.match(sonuc.atlanan[0].sebep, /ad/i)
 
   const liste = await getj(`${B}/api/people`)
-  assert.equal(liste.length, onceki + 3)
+  assert.equal(liste.length, onceki + 4)
   const deniz = liste.find((k) => k.ad === 'Deniz Aksoy')
-  assert.equal(deniz.rol, 'investor')
+  assert.equal(deniz.rol, 'guest')
+  assert.equal(deniz.meslek, 'Avukat')
   assert.equal(deniz.yildiz, 4)
   assert.equal(deniz.atananKart, null, 'kart bekliyor')
   assert.equal(deniz.ayrildi, false)
   assert.match(deniz.renk, /^#[0-9a-f]{6}$/i)
   const can = liste.find((k) => k.ad === 'Can Bulut')
   assert.equal(can.kurum, 'Veri; Köprüsü A.Ş.')
-  assert.equal(can.yildiz, 0, 'yatırımcı değilse yıldız 0')
-  assert.equal(liste.find((k) => k.ad === 'Lale Tunç').rol, 'guest')
+  assert.equal(can.yildiz, 3, 'yıldız herkeste')
+  assert.equal(liste.find((k) => k.ad === 'Lale Tunç').meslek, '')
+  assert.equal(liste.find((k) => k.ad === 'Oya Er').yildiz, 1)
 
   const state = await getj(`${B}/state`)
   assert.ok(!state.people.some((p) => p.name === 'Deniz Aksoy'), 'kartsız kişi panoda yok')
 })
 
-test('CSV içe aktarma: başlıksız, virgül, İngilizce rol, BOM; aynı kişi ikinci kez eklenmez', async () => {
-  const r = await csvGonder('﻿Emel,Sarı,investor,Kuzey Fonu,5\nDeniz,Aksoy,Yatırımcı,Ege Girişim,4\n')
+test('CSV içe aktarma: başlıksız (ad, soyad, meslek, kurum, yıldız), virgül, BOM; aynı kişi ikinci kez eklenmez', async () => {
+  const r = await csvGonder('﻿Emel,Sarı,Doktor,Kuzey Klinik,5\nDeniz,Aksoy,Avukat,Ege Hukuk,4\n')
   const sonuc = await r.json()
   assert.equal(sonuc.eklenen, 1)
   assert.equal(sonuc.atlanan.length, 1)
   assert.match(sonuc.atlanan[0].sebep, /zaten/i)
   const emel = await kisi('Emel Sarı')
-  assert.equal(emel.rol, 'investor')
+  assert.deepEqual([emel.meslek, emel.kurum, emel.rol], ['Doktor', 'Kuzey Klinik', 'guest'])
   assert.equal(emel.yildiz, 5)
 })
 

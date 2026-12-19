@@ -1,7 +1,7 @@
 // Kurulum ekranı: çift durumu, yön farkı, seyrek veri, sabit sıralama.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ciftDurumu, yonFarki, ciftSatirlari, ciftSayisi, dbmYazisi, perspektifKisileri, YON_FARK_DB } from './sinyal.js'
+import { ciftDurumu, yonFarki, ciftSatirlari, birlikteCiftler, dbmYazisi, perspektifKisileri, YON_FARK_DB } from './sinyal.js'
 import { kisaAd } from './ad.js'
 
 test('ciftDurumu: dört durum mevcut alanlardan türetilir', () => {
@@ -60,8 +60,21 @@ test('perspektif: ciftSatirlari kişiye göre süzer', () => {
   assert.deepEqual(ciftSatirlari(SIG, PEOPLE, '3').map((r) => r.anahtar), ['3-4', '3-10'])
   assert.deepEqual(ciftSatirlari(SIG, PEOPLE, '10').map((r) => r.anahtar), ['3-10'])
   assert.equal(ciftSatirlari(SIG, PEOPLE, null).length, 3)
-  assert.equal(ciftSayisi(SIG, '3'), 2)
-  assert.equal(ciftSayisi(SIG), 3)
+})
+
+test('birlikteCiftler: yalnız together olanlar (birlikte + bitiyor…), kart no sırasıyla; kişiye göre süzülür', () => {
+  const sig = [
+    { a: '10', b: '3', value: -60, above: true, together: true },    // birlikte
+    { a: '3', b: '4', value: -75, above: false, together: true },    // bitiyor… (hâlâ birlikte)
+    { a: '4', b: '7', value: -60, above: true, together: false },    // başlıyor… (henüz değil)
+    { a: '7', b: '10', value: -85, above: false, together: false },  // eşik altı
+  ]
+  const people = [{ id: '3', name: 'Ayşe' }, { id: '4', name: 'Cem' }, { id: '10', name: 'Deniz' }]
+  assert.deepEqual(birlikteCiftler(sig, people).map((r) => r.anahtar), ['3-4', '3-10'])
+  assert.deepEqual(birlikteCiftler(sig, people).map((r) => [r.a.name, r.b.name]), [['Ayşe', 'Cem'], ['Ayşe', 'Deniz']])
+  assert.deepEqual(birlikteCiftler(sig, people, '4').map((r) => r.anahtar), ['3-4'])
+  assert.deepEqual(birlikteCiftler(sig, people, '7'), [])
+  assert.deepEqual(birlikteCiftler([], people), [])
 })
 
 test('perspektifKisileri: çifti duyulanlar kart no sırasıyla; seçili kişi çiftsiz kalsa da listede', () => {
@@ -69,8 +82,7 @@ test('perspektifKisileri: çifti duyulanlar kart no sırasıyla; seçili kişi �
   assert.ok(perspektifKisileri([], PEOPLE, '10').some((k) => k.id === '10'))
 })
 
-test('kısa ad (Kurulum rozet/seçici): girişimcide kurum, diğerlerinde ad', () => {
-  assert.equal(kisaAd({ role: 'founder', name: 'Serkan', org: 'Oyun Evreni' }), 'Oyun Evreni')
-  assert.equal(kisaAd({ role: 'founder', name: 'Serkan', org: '' }), 'Serkan')
-  assert.equal(kisaAd({ role: 'investor', name: 'Ayşe', org: 'Atlas' }), 'Ayşe')
+test('kısa ad (Kurulum rozet/seçici): herkeste kişinin adı, kurum değil', () => {
+  assert.equal(kisaAd({ role: 'founder', name: 'Serkan', org: 'Oyun Evreni' }), 'Serkan')
+  assert.equal(kisaAd({ name: 'Ayşe', org: 'Atlas' }), 'Ayşe')
 })

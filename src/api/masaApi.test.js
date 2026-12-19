@@ -58,9 +58,9 @@ test('hata: olmayan kişi güncellemesi reddedilir', async () => {
 })
 
 test('iceAktar: CSV metni gider, özet döner; iade ayrildi seçeneği', async () => {
-  const sonuc = await api.iceAktar('ad;soyad;rol;kurum;yıldız\nNur;Işık;Yatırımcı;Liman;3\nX;Y;bilinmez;;\n')
+  const sonuc = await api.iceAktar('ad;soyad;meslek;kurum;yıldız\nNur;Işık;Mimar;Liman;3\n;Y;Avukat;;\n')
   assert.equal(sonuc.eklenen, 1)
-  assert.equal(sonuc.atlanan.length, 1)
+  assert.equal(sonuc.atlanan.length, 1, 'adı boş satır atlanır')
   const nur = (await api.kisileriGetir()).find((k) => k.ad === 'Nur Işık')
   assert.equal(nur.atananKart, null)
   assert.equal(nur.ayrildi, false)

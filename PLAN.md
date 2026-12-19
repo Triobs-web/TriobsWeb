@@ -14,6 +14,49 @@
 > **14.12.2026:** arayüz tasarım tuvaline göre sayfa sayfa yeniden düzenlendi (tema, menü, Pano, Kart Ver, Grafik,
 > Rapor, etkinlik seçimi). Bu notun aşağısı o turdan öncesini anlatır; güncel durum ve **onay bekleyen kararlar**
 > için Bölüm 2'nin sonundaki **"Tasarım tuvali turu"** başlığına bak.
+>
+> **17.12.2026 (Şevval ile tur):** birkaç ekran sadeleşti. Aşağıdaki bölümler bundan önceki hâli anlatır; örneğin
+> ekran tablosundaki `/#/kurulum` ve `/?clean=1` satırları eskidi. Özet:
+> - **Pano (`/#/`):** takip listesine kişi yalnız ad ve şirketle eklenir. Seçilen kişiler biriyle bir araya gelince
+>   tablonun üstünde figür olarak çizilir (takip edilen kırmızı ve ortada, yanındakiler gri; yalnız duran takip edilen
+>   çizilmez). Kutu hep canlı sahneyi gösterir ("Gün boyu" kalktı). Süre renkleri kalktı, yerine "5 dk üzeri görüşme"
+>   yazısı var. İstatistik şeridi tablonun altında ve üç kutu: Şu an birlikte · Toplam görüşme (biten + süren) ·
+>   Aktif kart. Uygulama içi "Bütün salon" sayfası (kişi listesi, bildirimler, süzgeç satırı) ve "Sunum modu" düğmesi kalktı.
+> - **Büyük görünüm (`/?clean=1`):** Pano'daki "Büyük görünüm" düğmesi açar. Süre renkleri yok; figür boyutu kaydırıcısı
+>   (%50–150, varsayılan %70, tarayıcıda saklanır, telefonda gizli); altta aynı üç kutu.
+> - **Kart Ver:** meslek serbest yazı (öneriler: Yatırımcı, Girişimci ve etkinlikte yazılmış meslekler). İçinde
+>   "yatırımcı" ya da "girişimci" sözcüğü geçen meslek o rolü alır (yıldız, rapor alanları); diğerleri misafir sayılır
+>   ama yazılan meslek görünür. "Masadaki boş kartlar" çipleri kalktı: kart numarası elle yazılır (sayfada NFC okuma yok).
+> - **Grafik (`/#/kurulum`):** yalnız Canlı sinyal kartı ve altında "Birlikte olanlar" ad listesi (değer yok; grafikteki
+>   1 dk+ birlikte çiftlerle aynı ölçüt). Eşik ayarı, kart kalibrasyonu, kalibrasyon sihirbazı ve kart sağlığı kalktı:
+>   eşik arayüzden değiştirilemez (çizgi sunucudaki eşiktir), pil durumu hiçbir ekranda görünmez.
+> - **Rapor:** özetten "En az bir kişiyle görüşen" ve "Potansiyel anlaşma" kalktı; dört gösterge kaldı.
+> - **Sunucudan istenen:** kişi kaydına `meslek` alanı (`SUNUCUDAN_ISTENENLER.md` §11; mock'ta var). Gerçek sunucu
+>   bilinmeyen alanı reddederse kişi ekleme hata verir: canlıya çıkmadan denenmeli.
+> - **Silinen kod:** artık kullanılmayan bileşen ve yardımcılar (gün boyu / ego görünümü, grup süzgeci, Pano kişi listesi,
+>   eşik, kalibrasyon, kart sağlığı ve yardımcıları); git geçmişinden geri alınabilir.
+> - **Açık kalan:** CSV toplu yükleme, Pano'daki kişi ayrıntısı ve raporlar mesleği değil üç rol adını gösterir.
+>
+> **18.12.2026 (Şevval ile tur): rol ayrımı kalktı, herkes aynı "katılımcı".** Uygulama artık her tür etkinlik ve
+> kişi için kullanılacak. Yukarıdaki 17.12 notunun "meslekte yatırımcı / girişimci geçerse o rolü alır" ve "Açık
+> kalan" maddeleri **artık geçerli değil**; aşağıdaki bölümlerde yatırımcı / girişimci / misafir ayrımını anlatan
+> her şey de eskidi. Özet:
+> - **Ad:** herkes kendi adıyla görünür (girişimcide kurum adı öne geçmez). Kural tek yerde: `src/api/ad.js`.
+> - **Rol işaretleri yok:** figürdeki göğüs işareti, rozetlerdeki rol şekli, kişi ayrıntısındaki rol adı ve Büyük
+>   görünümdeki işaret açıklaması kalktı. Kişi ayrıntısında adın altında meslek · kurum · yıldız yazar.
+> - **Kart Ver:** meslek yalnız meslektir (rol çıkarmaz; öneriler yalnız etkinlikte yazılmış meslekler). Önem yıldızı
+>   (0–5) ve rapor bilgileri (sektör / ilgi alanı, tanıtım, web, e-posta, izin) herkeste; aşama kalktı. Mesleği
+>   yazılmamış kayıtta rol adı değil "—" görünür. Yeni kişi sunucuya `rol: "guest"` ile gider; düzenlemede rol gönderilmez.
+> - **CSV:** içe aktarma yardımı ve örnek `ad, soyad, meslek, kurum, yıldız` (rol sütunu yok); dışa aktarmada Rol ve
+>   Aşama yerine Meslek.
+> - **Uyarı kuralları:** gruplar önem yıldızına göre (Herkes, ★3+ kişiler, ★4+ kişiler). Kural formunu açan ekran hâlâ
+>   yok (`KuralPaneli.jsx`, `KuralFormu.jsx` hiçbir yerden çağrılmıyor).
+> - **Rapor:** profil satırı herkeste meslek · kurum · sektör.
+> - **Mock:** etkinlik adı "Örnek Etkinlik"; kişiler nötr (hepsi `guest`, çeşitli meslek ve kurum, bir kısmı yıldızlı);
+>   anlaşma (`deal`, `repeat`) bildirimi yok; "Önemli kişi yalnız" rolden bağımsız (★3+ herkes).
+> - **Sunucudan istenen:** `SUNUCUDAN_ISTENENLER.md` §12. Gerçek sunucu değişene kadar: yatırımcı olmayana verilen
+>   yıldız sıfırlanır, rol sütunsuz CSV reddedilir, bildirim metinlerinde eski sözcükler geçer.
+> - **Silinen kod:** `IadePaneli.jsx`, `RolRozeti.jsx`, `RolRozeti.css` (kullanılmıyordu; içlerinde rol şekilleri vardı).
 
 ### Tek cümlede durum
 Brief §12'deki **beş önceliğin hepsi bitti** (Faz 0–5) ve üstüne bir **uçtan uca tarama + düzeltme turu** ile

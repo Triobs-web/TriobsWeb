@@ -2,7 +2,7 @@
 // yuvarlak gövde, kısa bacaklar. Tek kalem çizgisi (eski karakalem çift çizgi + tarama kaldırıldı: kalabalık salonda
 // üçte bir çizim). Renk `currentColor` (süre); gövde aynı rengin açık tonu. Üç duruş (api/gruplar.js siluetPozu):
 // 0 kollar yanda, 1 el kalkık (konuşuyor), 2 elinde bardak. Varsayılan sağa bakar; `ayna` sola çevirir (grubun
-// ortasına dönsün). Rol işareti göğüste: ○ yatırımcı, □ girişimci, ◇ misafir.
+// ortasına dönsün). Göğüste işaret yok: herkes aynı figür (Şevval, 18.12.2026; eski rol işareti kalktı).
 // `adim` yürüyüşü çizer (giriş amblemi; mobil siluet.dart ile aynı): −1…1 arasında bacakların salınımı, öne giden
 // ayak hafifçe kalkar; 0 = duruyor.
 const GOVDE = 'M18 42 Q30 34 42 42 L45 70 Q30 75 15 70 Z'
@@ -23,14 +23,7 @@ function bacaklar(adim) {
   return `M23 72 L${sx} ${sy} M37 72 L${gx} ${gy} M${sx} ${sy} L${y(sx - 6.5)} ${y(sy + 1.5)} M${gx} ${gy} L${y(gx + 6.5)} ${y(gy + 1.5)}`
 }
 
-function RolIsareti({ rol }) {
-  const ortak = { fill: 'var(--yuzey)', stroke: 'currentColor', strokeWidth: 1.6 }
-  if (rol === 'founder') return <rect x="26.5" y="52.5" width="7" height="7" rx="1" {...ortak} />
-  if (rol === 'guest') return <rect x="27" y="53" width="6" height="6" transform="rotate(45 30 56)" {...ortak} />
-  return <circle cx="30" cy="56" r="3.8" {...ortak} />
-}
-
-export default function Siluet({ renk, poz = 0, rol, ayna = false, gecikme = 0, adim = 0, className = '' }) {
+export default function Siluet({ renk, poz = 0, ayna = false, gecikme = 0, adim = 0, className = '' }) {
   const [sol, sag] = KOLLAR[poz]
   return (
     <svg className={`siluet ${className}`} viewBox="0 0 60 100" style={{ color: renk, '--gecikme': `${gecikme}s` }}
@@ -47,7 +40,6 @@ export default function Siluet({ renk, poz = 0, rol, ayna = false, gecikme = 0, 
         <circle cx="34.5" cy="18" r="1.5" fill="currentColor" stroke="none" />
         <path d="M26 24 Q30 27.5 34 24" strokeWidth="1.8" />
       </g>
-      <RolIsareti rol={rol} />
     </svg>
   )
 }
