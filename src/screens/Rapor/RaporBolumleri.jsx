@@ -1,7 +1,7 @@
 // Rapor sayfasının bölümleri (brief §4.4). Yalnız görüntüler; hesaplar api/rapor.js'te.
 // Rolden bağımsız (Şevval kararı, 14.12.2026): yatırımcı / girişimci ayrımı yapılmaz, herkes herkesle görüşmüş olabilir.
 import { useEffect, useRef, useState } from 'react'
-import { aralikYogunlugu, yogunlukSaatleri, geldiMi } from '../../api/rapor.js'
+import { aralikYogunlugu, yogunlukSaatleri, yogunlukYazici, geldiMi } from '../../api/rapor.js'
 import { raporAdi, kisaAd, kisiDurumYazisi, etkinlikSaati } from '../../api/rapor.js'
 import { sureYazisi } from '../../api/format.js'
 
@@ -22,15 +22,16 @@ const binlik = (n) => Number(n ?? 0).toLocaleString('tr-TR') // 5705 → "5.705"
 
 // Özet (tasarım tuvali "Rapor"): tek kartta dört gösterge, aralarında ince çizgi. "En az bir kişiyle görüşen" ve
 // "Potansiyel anlaşma" kalktı (Şevval, 17.12.2026).
-export function Ozet({ ozet, yogunluk, saatYaz }) {
+export function Ozet({ ozet, yogunluk, saatYaz, gunBasi = 0 }) {
+  const yaz = yogunlukYazici(yogunluk, gunBasi, saatYaz)
   const kutu = [
     { ad: 'Katılımcı', deger: binlik(ozet.kisi),
       not: [ozet.gelen < ozet.kisi ? `${ozet.gelen} kişi geldi` : null, ozet.ayrilan ? `${ozet.ayrilan} kişi ayrıldı` : null].filter(Boolean).join(' · ') },
     { ad: 'Görüşme', deger: binlik(ozet.gorusme),
       not: [ozet.gorusme ? `ortalama ${dkKisa(ozet.ortalamaSn)}` : null, ozet.suren ? `${ozet.suren} tanesi sürüyor` : null].filter(Boolean).join(' · ') },
     { ad: 'Toplam görüşme süresi', deger: dkKisa(ozet.toplamSn), not: 'bütün görüşmelerin toplamı' },
-    { ad: 'En yoğun zaman', deger: yogunluk.enYogun ? `${saatYaz(yogunluk.enYogun.bas)}` : '—',
-      not: yogunluk.enYogun ? `${saatYaz(yogunluk.enYogun.bas)}–${saatYaz(yogunluk.enYogun.son)} · ${yogunluk.enYogun.adet} görüşme` : null },
+    { ad: 'En yoğun zaman', deger: yogunluk.enYogun ? yaz.an(yogunluk.enYogun.bas) : '—',
+      not: yogunluk.enYogun ? `${yaz.aralik(yogunluk.enYogun.bas, yogunluk.enYogun.son)} · ${yogunluk.enYogun.adet} görüşme` : null },
   ]
   return (
     <div className="kart rp-izgara-kart">
@@ -166,7 +167,10 @@ export function GucluEslesmeler({ eslesmeler }) {
 export function Yogunluk({ yogunluk, saatYaz, oturumlar = [], simdi = 0, gunBasi = 0 }) {
   const [seciliSaat, setSeciliSaat] = useState(null) // null = tüm gün
   if (!yogunluk.dilimler.length) return <p className="rp-bos">Henüz görüşme yok.</p>
-  const saatler = yogunlukSaatleri(yogunluk, gunBasi)
+  // Saat çipleri yalnız bir güne sığan etkinlikte: günlere yayılmışta onlarca çip anlamsız (grafik zaten saatlik).
+  const tumSaatler = yogunlukSaatleri(yogunluk, gunBasi)
+  const yaz = yogunlukYazici(yogunluk, gunBasi, saatYaz) // günlere yayılmışta "2. gün 14:30"
+  const saatler = tumSaatler.length <= 24 ? tumSaatler : []
   const saat = saatler.includes(seciliSaat) ? seciliSaat : null
   const { dilimler, enYogun } = saat === null
     ? yogunluk
@@ -185,20 +189,20 @@ export function Yogunluk({ yogunluk, saatYaz, oturumlar = [], simdi = 0, gunBasi
           ))}
         </div>
       )}
-      <div className="rp-yogunluk-alan">
+      <div className={`rp-yogunluk-alan ${dilimler.length > 16 ? 'rp-yogunluk-alan--sik' : ''}`}>
         {dilimler.map((d) => (
-          <div key={d.bas} className="rp-yogunluk-sutun" title={`${saatYaz(d.bas)}–${saatYaz(d.son)}: ${d.adet} görüşme`}>
+          <div key={d.bas} className="rp-yogunluk-sutun" title={`${yaz.aralik(d.bas, d.son)}: ${d.adet} görüşme`}>
             <span className="rp-yogunluk-sayi sayi">{d.adet || ''}</span>
             <span className="rp-yogunluk-cubuk"><span style={{ height: `${(d.adet / tepe) * 100}%` }} /></span>
           </div>
         ))}
       </div>
       <div className="rp-yogunluk-eksen sayi" aria-hidden="true">
-        <span>{saatYaz(ilk)}</span><span>{saatYaz((ilk + son) / 2)}</span><span>{saatYaz(son)}</span>
+        <span>{yaz.an(ilk)}</span><span>{yaz.an((ilk + son) / 2)}</span><span>{yaz.an(yogunluk.dilimSn >= 86400 && saat === null ? son - 1 : son)}</span>
       </div>
       <figcaption className="rp-aciklama">
         Her çubuk o arada süren görüşme sayısı.
-        {enYogun && <> En yoğun: <strong>{saatYaz(enYogun.bas)}–{saatYaz(enYogun.son)}</strong> ({enYogun.adet} görüşme).</>}
+        {enYogun && <> En yoğun: <strong>{yaz.aralik(enYogun.bas, enYogun.son)}</strong> ({enYogun.adet} görüşme).</>}
       </figcaption>
     </figure>
   )

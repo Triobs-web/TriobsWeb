@@ -177,7 +177,7 @@ export default function RaporEkrani() {
 
       <section className="rp-bolum" id="bolum-ozet" aria-labelledby="rp-ozet-baslik">
         <h2 id="rp-ozet-baslik">Özet</h2>
-        <Ozet ozet={r.ozet} yogunluk={ek.yogunluk} saatYaz={saatYaz} />
+        <Ozet ozet={r.ozet} yogunluk={ek.yogunluk} saatYaz={saatYaz} gunBasi={gunBasiSn(saat, simdi)} />
       </section>
 
       <section className="rp-bolum" id="bolum-eslesme">

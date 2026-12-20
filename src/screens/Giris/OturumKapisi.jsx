@@ -7,14 +7,12 @@
 //   arşivli, bitmiş ya da başka kullanıcınınsa silinir ve seçici açılır. Sunum modunda (?clean=1) da aynı kapı.
 // - Çocuklar key={etkinlikId} ile kurulur: etkinlik değişince ekranlar (ve bağlantıları) baştan kurulur.
 // - Oturum biterse (401, çıkış, başka sekmede çıkış) giriş ekranına dönülür.
-// - Organizatör/admin etkinlik seçmeden Yönetim'e girebilir (seçicideki "Yönetim" düğmesi ya da #/yonetim adresi):
-//   etkinliği olmayan yeni organizatör ilk etkinliğini, yeni sunucudaki admin ilk organizasyonu açar. Bu aşamada
-//   ('yonetim') panel hiçbir etkinliğe bağlanmaz, bağlamda etkinlik null ve etkinliksiz true; menü yalnız Yönetim.
+// - Yönetim paneli bu sitede yok (Şevval kararı, 20.12.2026: kullanıcının göreceği site); etkinlikler ve kullanıcılar
+//   başka yerden yönetilir.
 import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { apiKoku, apiModuMu, cikisYap, kullanici, oturumDinle, yetkiliFetch } from '../../api/oturum.js'
 import { adresAyarla } from '../../api/client.js'
-import { kapiAsamasi, secilebilirEtkinlikler, yonetimeGirebilir } from '../../api/rolMenusu.js'
-import { rotaAdi, sunumModuMu, YONETIM_ADRESI } from '../../api/useRota.js'
+import { kapiAsamasi, secilebilirEtkinlikler } from '../../api/rolMenusu.js'
 import GirisEkrani from './GirisEkrani.jsx'
 import SifreDegistirEkrani from './SifreDegistirEkrani.jsx'
 import EtkinlikSecici from './EtkinlikSecici.jsx'
@@ -23,7 +21,7 @@ import '../KartVer/KartVerEkrani.css'
 const ETKINLIK_ANAHTARI = 'yk.etkinlik'
 const OTURUM_ANAHTARI = 'yk.oturum'
 
-// {kullanici (GET /v1/me), etkinlik, etkinliksiz, etkinlikDegistir, cikis} — API modu kapalıyken null.
+// {kullanici (GET /v1/me), etkinlik, etkinlikDegistir, cikis} — API modu kapalıyken null.
 const OturumBaglami = createContext(null)
 export const useOturum = () => useContext(OturumBaglami)
 
@@ -58,7 +56,7 @@ export default function OturumKapisi({ children }) {
 }
 
 function Kapi({ children }) {
-  // asama: 'yukleniyor' | 'giris' | 'sifre' | 'secim' | 'yonetim' (etkinliksiz Yönetim) | 'hazir' | 'hata'
+  // asama: 'yukleniyor' | 'giris' | 'sifre' | 'secim' | 'hazir' | 'hata'
   const [durum, setDurum] = useState(() => ({ asama: kullanici() ? 'yukleniyor' : 'giris' }))
   const asamaRef = useRef(durum.asama)
   const nesilRef = useRef(0) // her denetimde artar: eski denetimin geç gelen sonucu atılır
@@ -73,11 +71,9 @@ function Kapi({ children }) {
     durumYaz({ asama: 'giris' })
   }, [durumYaz])
 
-  // secenek.secim: Yönetim adresinde olunsa da seçiciyi aç ("Etkinlik değiştir/seç", "Listeyi yenile").
   // secenek.sessiz: seçici açıkken liste yerinde kalır (düğme "Yenileniyor…" der), "Yükleniyor…" ekranına düşülmez.
-  // (Düğme olayıyla çağrılırsa olay nesnesi secim taşımaz: false.)
+  // (Düğme olayıyla çağrılırsa olay nesnesi sessiz taşımaz: false.)
   const denetle = useCallback(async (secenek) => {
-    const secim = secenek?.secim === true
     const sessiz = secenek?.sessiz === true && asamaRef.current === 'secim'
     const nesil = ++nesilRef.current
     if (!kullanici()) { girisGoster(); return }
@@ -90,8 +86,7 @@ function Kapi({ children }) {
       const liste = await jsonAl('/v1/etkinlikler')
       if (nesil !== nesilRef.current) return
       const kayit = kayitOku()
-      const yonetim = !secim && !sunumModuMu(window.location.search) && rotaAdi(window.location.hash) === 'yonetim'
-      const asama = kapiAsamasi(ben, liste, kayit, { yonetim })
+      const asama = kapiAsamasi(ben, liste, kayit)
       if (asama === 'hazir') {
         adresAyarla(`${apiKoku()}/v1/etkinlikler/${encodeURIComponent(kayit.etkinlikId)}`)
         durumYaz({ asama, ben, liste, etkinlikId: kayit.etkinlikId })
@@ -124,18 +119,11 @@ function Kapi({ children }) {
 
   // Çıkış bildirimi giriş ekranını zaten açar; oturum hiç açık sayılmadıysa diye bir kez daha.
   const cikis = useCallback(() => { cikisYap().finally(girisGoster) }, [girisGoster])
-  const etkinlikDegistir = useCallback(() => { kayitSil(); denetle({ secim: true }) }, [denetle])
+  const etkinlikDegistir = useCallback(() => { kayitSil(); denetle() }, [denetle])
   const secimYenile = useCallback(async () => {
     setYenileniyor(true)
-    try { await denetle({ secim: true, sessiz: true }) } finally { setYenileniyor(false) }
+    try { await denetle({ sessiz: true }) } finally { setYenileniyor(false) }
   }, [denetle])
-  // Seçiciden etkinliksiz Yönetim'e (organizatör/admin).
-  const yonetimeGec = useCallback(() => {
-    nesilRef.current++ // süren "Listeyi yenile"nin geç gelen sonucu seçiciyi geri açmasın
-    adresAyarla('')
-    if (rotaAdi(window.location.hash) !== 'yonetim') window.location.hash = YONETIM_ADRESI
-    durumYaz({ ...durum, asama: 'yonetim', etkinlikId: null })
-  }, [durum, durumYaz])
   const sec = useCallback((etkinlikId) => {
     nesilRef.current++ // süren "Listeyi yenile"nin geç gelen sonucu seçiciyi geri açmasın
     const ben = durum.ben
@@ -144,10 +132,8 @@ function Kapi({ children }) {
     durumYaz({ ...durum, asama: 'hazir', etkinlikId })
   }, [durum, durumYaz])
 
-  const etkinliksiz = durum.asama === 'yonetim'
-  const etkinlik = etkinliksiz ? null : durum.liste?.find((e) => e.id === durum.etkinlikId) ?? null
-  const baglam = { kullanici: durum.ben ?? null, etkinlik, etkinliksiz, etkinlikDegistir, cikis }
-  const yonetimDugmesi = yonetimeGirebilir(durum.ben?.rol, { sunum: sunumModuMu(window.location.search) })
+  const etkinlik = durum.liste?.find((e) => e.id === durum.etkinlikId) ?? null
+  const baglam = { kullanici: durum.ben ?? null, etkinlik, etkinlikDegistir, cikis }
 
   switch (durum.asama) {
     case 'giris':
@@ -157,7 +143,7 @@ function Kapi({ children }) {
     case 'secim':
       return <EtkinlikSecici liste={secilebilirEtkinlikler(durum.liste, durum.ben?.rol)} kullanici={durum.ben}
         guncelleme={durum.guncelleme} yenileniyor={yenileniyor}
-        onSec={sec} onYenile={secimYenile} onCikis={cikis} onYonetim={yonetimDugmesi ? yonetimeGec : undefined} />
+        onSec={sec} onYenile={secimYenile} onCikis={cikis} />
     case 'hata':
       return (
         <main className="sayfa" data-test="kapi-hata">
@@ -169,12 +155,6 @@ function Kapi({ children }) {
             <button type="button" className="kartver-geri" onClick={denetle}>Yeniden dene</button>
           </div>
         </main>
-      )
-    case 'yonetim':
-      return (
-        <OturumBaglami.Provider value={baglam}>
-          <Fragment key="etkinliksiz-yonetim">{children}</Fragment>
-        </OturumBaglami.Provider>
       )
     case 'hazir':
       return (

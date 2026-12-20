@@ -1,15 +1,14 @@
 // Üst menü (tasarım tuvali): solda "Triobs" ve ekranlar (simgeli hap bağlantılar, seçili olan koyu lacivert);
-// sağda bildirim zili, kullanıcı (baş harfli yuvarlak + ad + organizasyon) ve Çıkış.
+// sağda kullanıcı (baş harfli yuvarlak + ad + organizasyon) ve Çıkış.
 // Telefonda (≤600) ekranlar ekranın altındaki sabit çubuğa iner (simge + ad, eşit sütunlar); ad, organizasyon ve
 // Çıkış baş harfli yuvarlağın açtığı hesap menüsüne taşınır. Tek ekranlık rolde (görevli) alt çubuk çizilmez.
 import { useCallback, useRef, useState } from 'react'
 import Simge from './Simge.jsx'
-import BildirimZili from './BildirimZili.jsx'
 import { useDisariKapat } from './useDisariKapat.js'
 import { rozetHarfleri } from '../api/ad.js'
 import './UstMenu.css'
 
-const SEKME_SIMGESI = { pano: 'pano', 'kart-ver': 'kart', kurulum: 'grafik', rapor: 'rapor', yonetim: 'kisi' }
+const SEKME_SIMGESI = { pano: 'pano', 'kart-ver': 'kart', kurulum: 'grafik', rapor: 'rapor' }
 
 function HesapMenusu({ kullanici, onCikis, harfler }) {
   const [acik, setAcik] = useState(false)
@@ -63,7 +62,6 @@ export default function UstMenu({ menu, rota, kullanici, onCikis }) {
         </nav>
       </div>
       <div className="ust-menu-sag">
-        <BildirimZili />
         {kullanici && (
           <>
             <div className="ust-menu-kisi">

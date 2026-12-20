@@ -1,5 +1,5 @@
 // Rol menüsü ve rota koruması (spec §10-4, §2): görevli yalnız "Kart Ver"i görür ve açabilir;
-// organizatör ve admin dört ekrana ek olarak "Yönetim"i görür. API modu kapalıyken (eski pano.py /
+// organizatör ve admin dört ekranı görür. Yönetim paneli bu sitede yok (Şevval, 20.12.2026). API modu kapalıyken (eski pano.py /
 // mock yolu) menü ve rotalar bugünkü gibidir. Saf işlevler; App.jsx ve OturumKapisi kullanır.
 
 const DORT_SEKME = [
@@ -8,29 +8,22 @@ const DORT_SEKME = [
   { rota: 'kurulum', yol: '#/kurulum', etiket: 'Grafik' }, // sinyal grafiği + eşik/kalibrasyon (eski adı Kurulum)
   { rota: 'rapor', yol: '#/rapor', etiket: 'Rapor' },
 ]
-const YONETIM_SEKMESI = { rota: 'yonetim', yol: '#/yonetim', etiket: 'Yönetim' }
 const KART_VER_SEKMESI = DORT_SEKME[1]
 
 const tamYetkili = (rol) => rol === 'organizator' || rol === 'admin'
 
-/**
- * Menüdeki sekmeler. Bilinmeyen rol en dar yetkiyle (yalnız Kart Ver) ele alınır. Etkinlik seçilmeden
- * Yönetim'e girmiş organizatör/admin (etkinlikVar: false) yalnız Yönetim'i görür: öteki ekranlar etkinliğe bağlı.
- */
-export function sekmeler(rol, apiModu, { etkinlikVar = true } = {}) {
-  if (!apiModu) return DORT_SEKME.map((s) => ({ ...s }))
-  if (tamYetkili(rol)) return (etkinlikVar ? [...DORT_SEKME, YONETIM_SEKMESI] : [YONETIM_SEKMESI]).map((s) => ({ ...s }))
+/** Menüdeki sekmeler. Bilinmeyen rol en dar yetkiyle (yalnız Kart Ver) ele alınır. */
+export function sekmeler(rol, apiModu) {
+  if (!apiModu || tamYetkili(rol)) return DORT_SEKME.map((s) => ({ ...s }))
   return [{ ...KART_VER_SEKMESI }]
 }
 
 /**
  * Bu rolün açabileceği rota. Görevli (ya da bilinmeyen rol) Kart Ver dışındaki her rotadan Kart Ver'e
- * yönlenir. API modu kapalıyken rota aynen kalır; yalnız Yönetim (o yolda yok) bugünkü gibi Pano'dur.
- * Etkinlik seçilmemişse (etkinlikVar: false) organizatör/admin her rotadan Yönetim'e.
+ * yönlenir. API modu kapalıyken ve organizatör/admin için rota aynen kalır.
  */
-export function izinliRota(rota, rol, apiModu, { etkinlikVar = true } = {}) {
-  if (!apiModu) return rota === 'yonetim' ? 'pano' : rota
-  if (tamYetkili(rol)) return etkinlikVar ? rota : 'yonetim'
+export function izinliRota(rota, rol, apiModu) {
+  if (!apiModu || tamYetkili(rol)) return rota
   return 'kart-ver'
 }
 
@@ -67,18 +60,11 @@ export function secilebilirEtkinlikler(liste, rol) {
 export const sunumIzinli = (rol, apiModu) => !apiModu || tamYetkili(rol)
 
 /**
- * Etkinlik seçmeden Yönetim'e girilebilir mi: organizatör/admin (etkinliği olmayan yeni organizatör ilk
- * etkinliğini, yeni sunucudaki admin ilk organizasyonu açabilsin). Görevli hayır; sunum modunda hayır.
- */
-export const yonetimeGirebilir = (rol, { sunum = false } = {}) => !sunum && tamYetkili(rol)
-
-/**
  * Giriş kapısının sıradaki adımı (GET /v1/me ve GET /v1/etkinlikler sonrasında):
- * 'sifre' (geçici şifre: başka hiçbir uç çalışmaz) | 'hazir' (kayıtlı etkinlik geçerli) |
- * 'yonetim' (geçerli kayıt yok, Yönetim istendi — #/yonetim — ve rol girebilir: etkinliksiz Yönetim) | 'secim'.
+ * 'sifre' (geçici şifre: başka hiçbir uç çalışmaz) | 'hazir' (kayıtlı etkinlik geçerli) | 'secim'.
  */
-export function kapiAsamasi(ben, liste, kayit, { yonetim = false } = {}) {
+export function kapiAsamasi(ben, liste, kayit) {
   if (ben?.sifreDegistirmeli) return 'sifre'
   if (kayitliEtkinlikGecerli(kayit, ben, liste)) return 'hazir'
-  return yonetim && yonetimeGirebilir(ben?.rol) ? 'yonetim' : 'secim'
+  return 'secim'
 }

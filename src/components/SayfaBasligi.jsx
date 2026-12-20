@@ -33,7 +33,7 @@ export function useAcikEtkinlik() {
   }
 }
 
-/** "Etkinlik değiştir" (etkinlik seçilmeden açılmış Yönetim'de "Etkinlik seç"). API modu kapalıyken yok. */
+/** "Etkinlik değiştir". API modu kapalıyken yok. */
 export function EtkinlikDegistir({ className = 'dugme dugme--ikincil' }) {
   const oturum = useOturum()
   if (!oturum) return null
@@ -41,7 +41,7 @@ export function EtkinlikDegistir({ className = 'dugme dugme--ikincil' }) {
     <button type="button" className={className} onClick={oturum.etkinlikDegistir} data-test="etkinlik-degistir"
       title={oturum.etkinlik ? `Şu an: ${oturum.etkinlik.ad}` : undefined}>
       <Simge ad="degistir" boyut={16} />
-      <span>{oturum.etkinliksiz ? 'Etkinlik seç' : 'Etkinlik değiştir'}</span>
+      <span>Etkinlik değiştir</span>
     </button>
   )
 }

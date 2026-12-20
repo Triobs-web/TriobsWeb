@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { raporHesapla, kisiOturumlari, oturumSuresiSn, oturumBitisSn, etkinlikSaati, raporAdi, kisaAd, kisiDurumYazisi, cizelgeAraligi, cizelgeYuzde, kisiMatrisi, kisiRaporu, ortakAlanVar,
-  raporKisileri, gunIciYogunluk, gucluEslesmeler, aralikYogunlugu, gunBasiSn, yogunlukSaatleri } from './rapor.js'
+  raporKisileri, gunIciYogunluk, gucluEslesmeler, aralikYogunlugu, gunBasiSn, yogunlukSaatleri, yogunlukDilimSn, YOGUNLUK_EN_COK_DILIM, yogunlukYazici } from './rapor.js'
 
 const K = [
   { kisiId: 'k1', ad: 'Ayşe Demir', rol: 'investor', kurum: 'Atlas', atananKart: '10', ayrildi: false },
@@ -179,10 +179,30 @@ test('gunIciYogunluk: dilim başına süren görüşme sayısı; en yoğun dilim
   assert.deepEqual(gunIciYogunluk([], 50), { dilimSn: 300, dilimler: [], enYogun: null })
 })
 
-test('gunIciYogunluk: açık görüşme liveEnd\'de biter (API modu)', () => {
+test('gunIciYogunluk: açık görüşme liveEnd\'de biter (API modu); grafik son görüşmede biter', () => {
   const y = gunIciYogunluk([{ a: 'k1', b: 'k3', start: 1000, end: null, liveEnd: 1250 }], 1600)
-  assert.ok(y.dilimler.length >= 2)
-  for (const d of y.dilimler) assert.equal(d.adet, d.bas < 1250 ? 1 : 0, `dilim ${d.bas}: liveEnd sonrası sayılmaz`)
+  assert.deepEqual(y.dilimler.map((d) => [d.bas, d.son, d.adet]), [[1000, 1300, 1]], 'liveEnd sonrası (1250 → 1600) çizilmez')
+  const iki = gunIciYogunluk([{ a: 'k1', b: 'k3', start: 0, end: 300 }, { a: 'k1', b: 'k2', start: 900, end: 1250 }], 1600)
+  assert.equal(iki.dilimler.at(-1).son, 1500, 'son dilim son görüşmeyi (1250) kapsar, şimdiye (1600) uzamaz')
+})
+
+test('gunIciYogunluk: günlere yayılmış etkinlikte çubuk sayısı sınırlı (ekrandan taşmaz)', () => {
+  // 14:00'te başlayan etkinlik sistemde açık kalmış: görüşmeler ertesi gece 00:30'a kadar, "şimdi" 20 gün sonra.
+  const gun = 86400
+  const oturumlar = [
+    { a: 'k1', b: 'k2', start: 0, end: 3600 },
+    { a: 'k1', b: 'k3', start: 10 * 3600, end: 10.5 * 3600 }, // 00:00–00:30
+  ]
+  const y = gunIciYogunluk(oturumlar, 20 * gun, { saat: '10:00:00', elapsed: 20 * gun - 4 * 3600 })
+  assert.ok(y.dilimler.length <= YOGUNLUK_EN_COK_DILIM + 1, `${y.dilimler.length} dilim`)
+  assert.ok(y.dilimler.at(-1).son <= 12 * 3600, 'son görüşmeden sonra boş günler çizilmez')
+  // Sürmekte olan görüşme 20 gün açık kalmışsa: grafik şimdiye uzar ama dilim büyür.
+  const acik = gunIciYogunluk([{ a: 'k1', b: 'k2', start: 0, end: null }], 20 * gun)
+  assert.equal(acik.dilimSn, gun)
+  assert.ok(acik.dilimler.length <= YOGUNLUK_EN_COK_DILIM + 1)
+  // Dilim boyları: 12 sa'e kadar eski kurallar, sonra yuvarlak boylar.
+  assert.deepEqual([3600, 3 * 3600, 6 * 3600, 12 * 3600, 16 * 3600, 30 * 3600, 60 * 3600, 10 * gun, 30 * gun].map(yogunlukDilimSn),
+    [300, 600, 900, 1800, 3600, 7200, 10800, 43200, 2 * gun])
 })
 
 test('gunIciYogunluk: dilimler saatin katlarına hizalanır; uzun etkinlikte dilim büyür', () => {
@@ -223,4 +243,21 @@ test('saat çipleri: yoğunluğun kapsadığı saat başları; seçilen saat 5 d
   assert.deepEqual(saat10.enYogun, { bas: 2400, son: 2700, adet: 1 })
   // Boş aralık da en az bir dilim döner, en yoğun yoktur.
   assert.deepEqual(aralikYogunlugu([], 10, { bas: 0, son: 0, dilimSn: 300 }), { dilimSn: 300, dilimler: [{ bas: 0, son: 300, adet: 0 }], enYogun: null })
+})
+
+test('yogunlukYazici: bir günde saat; günlere yayılmışta gün numarası; günlük dilimde yalnız gün', () => {
+  const saatYaz = (t) => `${String(Math.floor((((t + 14 * 3600) % 86400) + 86400) % 86400 / 3600)).padStart(2, '0')}:00`
+  const gunBasi = 14 * 3600 // etkinlik 0. sn = 14:00
+  const tekGun = { dilimSn: 1800, dilimler: [{ bas: 0, son: 1800 }, { bas: 36000, son: 37800 }] }
+  assert.equal(yogunlukYazici(tekGun, gunBasi, saatYaz).an(36000), '00:00')
+  const uzun = { dilimSn: 7200, dilimler: [{ bas: 0, son: 7200 }, { bas: 36 * 3600, son: 38 * 3600 }] }
+  const y = yogunlukYazici(uzun, gunBasi, saatYaz)
+  assert.equal(y.an(0), '1. gün 14:00')
+  assert.equal(y.an(10 * 3600), '2. gün 00:00')
+  assert.equal(y.aralik(10 * 3600, 12 * 3600), '2. gün 00:00–02:00')
+  const gunluk = { dilimSn: 86400, dilimler: [{ bas: -gunBasi, son: 86400 - gunBasi }, { bas: 19 * 86400 - gunBasi, son: 20 * 86400 - gunBasi }] }
+  const g = yogunlukYazici(gunluk, gunBasi, saatYaz)
+  assert.equal(g.an(-gunBasi), '1. gün')
+  assert.equal(g.aralik(19 * 86400 - gunBasi, 20 * 86400 - gunBasi), '20. gün')
+  assert.equal(yogunlukYazici({ dilimSn: 2 * 86400, dilimler: gunluk.dilimler }, gunBasi, saatYaz).aralik(-gunBasi, 2 * 86400 - gunBasi), '1–2. gün')
 })

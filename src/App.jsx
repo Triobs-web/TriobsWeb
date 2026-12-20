@@ -1,10 +1,10 @@
-// Uygulama kökü + hafif yönlendirme. Pano ↔ Kart Ver ↔ Grafik (#/kurulum) ↔ Rapor (API modunda + Yönetim);
+// Uygulama kökü + hafif yönlendirme. Pano ↔ Kart Ver ↔ Grafik (#/kurulum) ↔ Rapor (Yönetim paneli bu sitede yok);
 // ?clean=1 → menüsüz sunum modu (salon ekranı, brief §4.5).
 // Yaka kartı API'sinde (VITE_API_KOK) her şey giriş kapısının (OturumKapisi) arkasında; menü ve rota
 // role göre (rolMenusu): görevli yalnız Kart Ver'i görür ve açabilir. API modu kapalıyken bugünkü gibi.
-// Canlı veri (pano bağlantısı) tek yerde kurulur (CanliVeri): üst menüdeki zil, Pano ve Grafik aynı veriyi okur.
+// Canlı veri (pano bağlantısı) tek yerde kurulur (CanliVeri): Pano ve Grafik aynı veriyi okur.
 import { useEffect } from 'react'
-import { useRota, sunumModuMu, kartVerAdresi, YONETIM_ADRESI } from './api/useRota.js'
+import { useRota, sunumModuMu, kartVerAdresi } from './api/useRota.js'
 import { sekmeler, izinliRota, sunumIzinli } from './api/rolMenusu.js'
 import { CanliSaglayici } from './api/CanliVeri.jsx'
 import UstMenu from './components/UstMenu.jsx'
@@ -14,7 +14,6 @@ import KartVerEkrani from './screens/KartVer/KartVerEkrani.jsx'
 import KurulumEkrani from './screens/Kurulum/KurulumEkrani.jsx'
 import RaporEkrani from './screens/Rapor/RaporEkrani.jsx'
 import SunumEkrani from './screens/Sunum/SunumEkrani.jsx'
-import YonetimEkrani from './screens/Yonetim/YonetimEkrani.jsx'
 import './App.css'
 
 export default function App() {
@@ -35,18 +34,15 @@ function Uygulama() {
   const oturum = useOturum() // API modu kapalıyken null
   const apiModu = oturum !== null
   const rol = oturum?.kullanici?.rol ?? null
-  // Etkinlik seçmeden Yönetim'e girilmişse (organizatör/admin, OturumKapisi 'yonetim') yalnız Yönetim açılır.
-  const etkinlikVar = !oturum?.etkinliksiz
-  const rota = izinliRota(hamRota, rol, apiModu, { etkinlikVar })
+  const rota = izinliRota(hamRota, rol, apiModu)
   const yonlendir = apiModu && rota !== hamRota ? rota : null
-  const menu = sekmeler(rol, apiModu, { etkinlikVar })
+  const menu = sekmeler(rol, apiModu)
   // Canlı bağlantı yalnız Pano'yu görebilen rolde ve bir etkinlik açıkken (görevlinin Kart Ver'i kullanmaz).
-  const canliEtkin = sunumIzinli(rol, apiModu) && etkinlikVar
+  const canliEtkin = sunumIzinli(rol, apiModu)
 
-  // Yazılan ya da varsayılan adres bu role kapalıysa (görevli: Kart Ver dışı her şey) Kart Ver'e;
-  // etkinliksiz Yönetim'de her adres Yönetim'e.
+  // Yazılan ya da varsayılan adres bu role kapalıysa (görevli: Kart Ver dışı her şey) Kart Ver'e.
   useEffect(() => {
-    if (yonlendir) window.location.replace(yonlendir === 'yonetim' ? YONETIM_ADRESI : kartVerAdresi())
+    if (yonlendir) window.location.replace(kartVerAdresi())
   }, [yonlendir])
 
   return (
@@ -57,7 +53,6 @@ function Uygulama() {
         {rota === 'kurulum' && <KurulumEkrani />}
         {rota === 'rapor' && <RaporEkrani />}
         {rota === 'pano' && <PanoEkrani />}
-        {rota === 'yonetim' && <YonetimEkrani />}
       </div>
     </CanliSaglayici>
   )

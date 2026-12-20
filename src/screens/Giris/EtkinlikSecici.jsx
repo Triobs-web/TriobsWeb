@@ -1,12 +1,11 @@
 // Etkinlik seçici (spec §10-4; tasarım tuvali: masaüstü "Etkinlikler", telefon "Mobil"): süren, yaklaşan, sonra
 // (organizatör/admin) geçmiş etkinlikler — biten etkinliğin Rapor'u okunabilsin diye. Seçilince panel o etkinliğe
 // bağlanır (OturumKapisi adresAyarla).
-// Uygulamanın menüsü henüz yok: üstte kendi çubuğu (marka, kullanıcı; sağda Yönetim ve Çıkış yap, telefonda ⋯ menüsü).
+// Uygulamanın menüsü henüz yok: üstte kendi çubuğu (marka, kullanıcı; sağda Çıkış yap).
 // Başlık satırında son güncelleme ve "Listeyi yenile" (liste yerinde kalır, düğme "Yenileniyor…" der).
 // Süzgeç (Tümü · Sürüyor · Yaklaşan · Geçmiş) ve arama (ad ya da mekân). Süren etkinlik büyük kartta (ilerleme
 // çubuğu, "Etkinliği aç"); yaklaşan ve geçmiş olanlar tarih bloklu satırlarda, göreli zamanla ("3 gün sonra").
-// onYonetim (organizatör/admin): etkinlik seçmeden Yönetim'e — ilk etkinlik / organizasyon oradan açılır.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Simge from '../../components/Simge.jsx'
 import { tarihAraligi, tarihBlogu, goreliZaman, etkinlikIlerlemesi } from '../../api/etkinlik.js'
 import { rozetHarfleri } from '../../api/ad.js'
@@ -17,7 +16,7 @@ const BOLUMLER = [['suruyor', 'Sürüyor'], ['gelecek', 'Yaklaşan'], ['bitti', 
 const kucuk = (s) => (s ?? '').toLocaleLowerCase('tr')
 const saatYazisi = (t) => t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
 
-export default function EtkinlikSecici({ liste, kullanici, guncelleme = null, yenileniyor = false, onSec, onYenile, onCikis, onYonetim }) {
+export default function EtkinlikSecici({ liste, kullanici, guncelleme = null, yenileniyor = false, onSec, onYenile, onCikis }) {
   const [suzgec, setSuzgec] = useState('hepsi')
   const [arama, setArama] = useState('')
   // Göreli zaman ("40 dk sonra") ve ilerleme çubuğu dakikada bir tazelenir.
@@ -42,10 +41,8 @@ export default function EtkinlikSecici({ liste, kullanici, guncelleme = null, ye
         <h2>Henüz etkinlik yok</h2>
         <p>
           Bu hesaba bir etkinlik eklendiğinde burada listelenir.
-          {onYonetim ? ' Etkinlikleri Yönetim ekranından düzenleyebilirsiniz.' : ' Etkinlik başladığında burada görünür.'}
         </p>
         <div className="secici-bos-dugmeler">
-          {onYonetim && <button type="button" className="dugme dugme--birincil" onClick={onYonetim}>Yönetim’e git</button>}
           <button type="button" className="dugme dugme--ikincil" onClick={onYenile} disabled={yenileniyor}>Listeyi yenile</button>
         </div>
       </div>
@@ -83,7 +80,7 @@ export default function EtkinlikSecici({ liste, kullanici, guncelleme = null, ye
 
   return (
     <div className="secici" data-test="etkinlik-secici">
-      <SeciciCubugu kullanici={kullanici} onYonetim={onYonetim} onCikis={onCikis} />
+      <SeciciCubugu kullanici={kullanici} onCikis={onCikis} />
       <main className="sayfa secici-sayfa" aria-busy={yenileniyor || undefined}>
         <header className="secici-bas">
           <div className="secici-bas-metin">
@@ -128,34 +125,8 @@ export default function EtkinlikSecici({ liste, kullanici, guncelleme = null, ye
   )
 }
 
-// Üst çubuk: marka ve kullanıcı; sağda Yönetim ve Çıkış yap. Telefonda ikisi ⋯ menüsünde.
-function SeciciCubugu({ kullanici, onYonetim, onCikis }) {
-  const [acik, setAcik] = useState(false)
-  const kapRef = useRef(null)
-  useEffect(() => {
-    if (!acik) return undefined
-    const disari = (o) => { if (!kapRef.current?.contains(o.target)) setAcik(false) }
-    const tus = (o) => {
-      if (o.key !== 'Escape') return
-      if (kapRef.current?.contains(document.activeElement)) kapRef.current.querySelector('[aria-expanded]')?.focus()
-      setAcik(false)
-    }
-    document.addEventListener('pointerdown', disari)
-    document.addEventListener('keydown', tus)
-    return () => { document.removeEventListener('pointerdown', disari); document.removeEventListener('keydown', tus) }
-  }, [acik])
-  const eylemler = (
-    <>
-      {onYonetim && (
-        <button type="button" className="dugme dugme--hayalet" onClick={onYonetim} data-test="secici-yonetim">
-          <Simge ad="kurulum" boyut={16} /> Yönetim
-        </button>
-      )}
-      <button type="button" className="dugme dugme--hayalet" onClick={onCikis} data-test="secici-cikis">
-        <Simge ad="cikis" boyut={16} /> Çıkış yap
-      </button>
-    </>
-  )
+// Üst çubuk: marka ve kullanıcı; sağda Çıkış yap (telefonda yalnız simge).
+function SeciciCubugu({ kullanici, onCikis }) {
   return (
     <header className="secici-cubuk">
       <div className="secici-cubuk-sol">
@@ -167,14 +138,10 @@ function SeciciCubugu({ kullanici, onYonetim, onCikis }) {
           </span>
         )}
       </div>
-      <nav className="secici-cubuk-sag yalniz-genis" aria-label="Hesap">{eylemler}</nav>
-      <div className="secici-daha yalniz-dar" ref={kapRef}>
-        <button type="button" className="dugme dugme--hayalet dugme--ikon" aria-label="Diğer eylemler" aria-expanded={acik}
-          onClick={() => setAcik((a) => !a)} data-test="secici-daha">
-          <Simge ad="daha" boyut={22} />
-        </button>
-        {acik && <div className="acilir secici-menu">{eylemler}</div>}
-      </div>
+      <button type="button" className="dugme dugme--hayalet secici-cikis" onClick={onCikis} data-test="secici-cikis"
+        aria-label="Çıkış yap">
+        <Simge ad="cikis" boyut={16} /><span className="yalniz-genis">Çıkış yap</span>
+      </button>
     </header>
   )
 }

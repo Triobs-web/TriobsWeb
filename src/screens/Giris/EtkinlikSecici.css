@@ -16,10 +16,7 @@
   display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 7px;
   background: var(--vurgu); color: var(--metin-ters); font-size: 10px; font-weight: 700; letter-spacing: 0.02em;
 }
-.secici-cubuk-sag { display: flex; align-items: center; gap: 4px; }
-.secici-daha { position: relative; }
-.secici-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 10; display: flex; flex-direction: column; min-width: 200px; padding: 6px; }
-.secici-menu .dugme { justify-content: flex-start; min-height: 44px; }
+.secici-cikis { flex: none; }
 
 /* --- Sayfa: başlık + yenile --- */
 .sayfa.secici-sayfa { max-width: 1104px; padding-top: 40px; gap: 32px; }

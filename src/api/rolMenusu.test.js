@@ -1,7 +1,7 @@
-// Rol menüsü ve rota koruması (spec §10-4): görevli yalnız Kart Ver; organizatör/admin + Yönetim.
+// Rol menüsü ve rota koruması (spec §10-4): görevli yalnız Kart Ver; organizatör/admin dört ekran (Yönetim yok).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sekmeler, izinliRota, kayitliEtkinlikGecerli, secilebilirEtkinlikler, kapiAsamasi, sunumIzinli, yonetimeGirebilir } from './rolMenusu.js'
+import { sekmeler, izinliRota, kayitliEtkinlikGecerli, secilebilirEtkinlikler, kapiAsamasi, sunumIzinli } from './rolMenusu.js'
 
 const DORT = [
   { rota: 'pano', yol: '#/', etiket: 'Pano' },
@@ -19,10 +19,8 @@ test('sekmeler: görevli → yalnız kart-ver', () => {
   assert.deepEqual(sekmeler('gorevli', true), [DORT[1]])
 })
 
-test('sekmeler: organizatör ve admin → dört sekme, yönetim sonda', () => {
-  for (const rol of ['organizator', 'admin']) {
-    assert.deepEqual(sekmeler(rol, true), [...DORT, { rota: 'yonetim', yol: '#/yonetim', etiket: 'Yönetim' }])
-  }
+test('sekmeler: organizatör ve admin → dört sekme (Yönetim yok)', () => {
+  for (const rol of ['organizator', 'admin']) assert.deepEqual(sekmeler(rol, true), DORT)
 })
 
 test('sekmeler: bilinmeyen rol → yalnız kart-ver (en dar)', () => {
@@ -30,20 +28,17 @@ test('sekmeler: bilinmeyen rol → yalnız kart-ver (en dar)', () => {
   assert.deepEqual(sekmeler('baska', true), [DORT[1]])
 })
 
-test('izinliRota: görevli pano/rapor/kurulum/yonetim → kart-ver', () => {
-  for (const rota of ['pano', 'rapor', 'kurulum', 'yonetim']) assert.equal(izinliRota(rota, 'gorevli', true), 'kart-ver')
+test('izinliRota: görevli pano/rapor/kurulum → kart-ver', () => {
+  for (const rota of ['pano', 'rapor', 'kurulum']) assert.equal(izinliRota(rota, 'gorevli', true), 'kart-ver')
   assert.equal(izinliRota('kart-ver', 'gorevli', true), 'kart-ver')
 })
 
-test('izinliRota: organizatör ve admin yonetim kalır', () => {
-  assert.equal(izinliRota('yonetim', 'organizator', true), 'yonetim')
-  assert.equal(izinliRota('yonetim', 'admin', true), 'yonetim')
-  assert.equal(izinliRota('pano', 'organizator', true), 'pano')
+test('izinliRota: organizatör ve admin rotası aynen kalır', () => {
+  for (const rota of ['pano', 'kart-ver', 'kurulum', 'rapor']) assert.equal(izinliRota(rota, 'admin', true), rota)
 })
 
-test('izinliRota: apiModu kapalı → rota aynen; #/yonetim bugünkü gibi pano', () => {
+test('izinliRota: apiModu kapalı → rota aynen', () => {
   for (const rota of ['pano', 'kart-ver', 'kurulum', 'rapor']) assert.equal(izinliRota(rota, null, false), rota)
-  assert.equal(izinliRota('yonetim', null, false), 'pano')
 })
 
 const KULLANICI = { id: 'u1', rol: 'organizator' }
@@ -112,41 +107,9 @@ test('sunumIzinli: eski yolda herkes; API modunda yalnız organizatör ve admin'
   assert.equal(sunumIzinli(null, true), false)
 })
 
-// e2e D3: etkinliği olmayan organizatör (ya da yeni sunucudaki admin) ilk etkinliği/organizasyonu açmak için
-// Yönetim'e etkinlik seçmeden girebilir; görevli giremez.
-test('yonetimeGirebilir: organizatör/admin evet; görevli, bilinmeyen rol ve sunum modu hayır', () => {
-  assert.equal(yonetimeGirebilir('organizator'), true)
-  assert.equal(yonetimeGirebilir('admin'), true)
-  assert.equal(yonetimeGirebilir('gorevli'), false)
-  assert.equal(yonetimeGirebilir(null), false)
-  assert.equal(yonetimeGirebilir('admin', { sunum: true }), false)
-})
-
-test('kapiAsamasi: seçili etkinlik yokken #/yonetim istenirse organizatör/admin → yonetim; görevli → secim', () => {
+test('kapiAsamasi: geçici şifre önce; geçerli kayıt → hazir; yoksa seçici', () => {
   const ben = { ...KULLANICI, sifreDegistirmeli: false }
-  for (const liste of [[], LISTE]) {
-    assert.equal(kapiAsamasi(ben, liste, null, { yonetim: true }), 'yonetim')
-    assert.equal(kapiAsamasi({ ...ben, rol: 'admin' }, liste, null, { yonetim: true }), 'yonetim')
-    assert.equal(kapiAsamasi({ ...GOREVLI, sifreDegistirmeli: false }, liste, null, { yonetim: true }), 'secim')
-    assert.equal(kapiAsamasi(ben, liste, null), 'secim', 'istenmezse seçici')
-  }
-  // geçerli kayıt varsa her zamanki gibi hazir; şifre adımı her şeyden önce
-  assert.equal(kapiAsamasi(ben, LISTE, { kullaniciId: 'u1', etkinlikId: 'e1' }, { yonetim: true }), 'hazir')
-  assert.equal(kapiAsamasi({ ...ben, sifreDegistirmeli: true }, [], null, { yonetim: true }), 'sifre')
-})
-
-test('sekmeler / izinliRota: etkinlik seçilmemişken organizatör/admin yalnız Yönetim', () => {
-  const yalniz = [{ rota: 'yonetim', yol: '#/yonetim', etiket: 'Yönetim' }]
-  for (const rol of ['organizator', 'admin']) {
-    assert.deepEqual(sekmeler(rol, true, { etkinlikVar: false }), yalniz)
-    for (const r of ['pano', 'kart-ver', 'kurulum', 'rapor', 'yonetim']) {
-      assert.equal(izinliRota(r, rol, true, { etkinlikVar: false }), 'yonetim')
-    }
-    assert.equal(sekmeler(rol, true).length, 5, 'etkinlik varken değişmez')
-    assert.equal(izinliRota('rapor', rol, true), 'rapor')
-  }
-  assert.deepEqual(sekmeler('gorevli', true, { etkinlikVar: false }), [DORT[1]])
-  assert.equal(izinliRota('yonetim', 'gorevli', true, { etkinlikVar: false }), 'kart-ver')
-  assert.deepEqual(sekmeler(null, false, { etkinlikVar: false }), DORT, 'eski yol aynen')
-  assert.equal(izinliRota('rapor', null, false, { etkinlikVar: false }), 'rapor')
+  assert.equal(kapiAsamasi(ben, LISTE, { kullaniciId: 'u1', etkinlikId: 'e1' }), 'hazir')
+  assert.equal(kapiAsamasi(ben, LISTE, null), 'secim')
+  assert.equal(kapiAsamasi({ ...ben, sifreDegistirmeli: true }, [], null), 'sifre')
 })

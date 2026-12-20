@@ -187,21 +187,38 @@ export function kisiRaporu(kisiId, kisiler, oturumlar, simdi, { saat = null, ela
 
 // --- Organizatör raporu ekleri (Şevval 07.10.2026: "en işimize yarayan" rapor) ---
 
-// Gün içi yoğunluk: etkinlik dilimlere bölünür, her dilimde süren (dilimle örtüşen) görüşme sayılır.
-// Dilim boyu aralığa göre (≤1 sa: 5 dk, ≤3 sa: 10 dk, ≤6 sa: 15 dk, üstü 30 dk). saat/elapsed verilirse
-// dilim sınırları saatin katlarına hizalanır (14:10, 14:20 …); okuması kolay olsun.
+// Yoğunluk grafiğinde en çok bu kadar dilim (çubuk) olur; etkinlik ne kadar uzarsa dilim o kadar büyür.
+export const YOGUNLUK_EN_COK_DILIM = 24
+const BUYUK_DILIMLER = [3600, 7200, 10800, 21600, 43200, 86400] // 1, 2, 3, 6, 12 sa, 1 gün
+
+// Aralığa göre dilim boyu: ≤1 sa: 5 dk, ≤3 sa: 10 dk, ≤6 sa: 15 dk, ≤12 sa: 30 dk; daha uzunda dilim sayısı
+// YOGUNLUK_EN_COK_DILIM'i geçmeyecek en küçük "yuvarlak" boy (1 sa … 1 gün, sonra günün katları).
+export function yogunlukDilimSn(aralik) {
+  if (aralik <= 3600) return 300
+  if (aralik <= 3 * 3600) return 600
+  if (aralik <= 6 * 3600) return 900
+  if (aralik <= 12 * 3600) return 1800
+  const uygun = BUYUK_DILIMLER.find((d) => aralik / d <= YOGUNLUK_EN_COK_DILIM)
+  return uygun ?? 86400 * Math.ceil(aralik / (86400 * YOGUNLUK_EN_COK_DILIM))
+}
+
+// Gün içi yoğunluk: ilk görüşmenin başından son görüşmenin bitişine kadarki süre dilimlere bölünür, her dilimde
+// süren (dilimle örtüşen) görüşme sayılır. Bitiş "şimdi" değil son görüşmedir: etkinlik sistemde açık kalsa da
+// (ör. ertesi güne sarkmış) grafik boş saatlerle uzamaz; süren görüşme varsa bitiş zaten şimdidir.
+// saat/elapsed verilirse dilim sınırları saatin katlarına hizalanır (14:10, 14:20 …); okuması kolay olsun.
 export function gunIciYogunluk(oturumlar, simdi, { saat = null, elapsed = 0 } = {}) {
-  const { bas, son } = cizelgeAraligi(oturumlar, simdi)
-  const aralik = son - bas
-  const dilimSn = aralik <= 3600 ? 300 : aralik <= 3 * 3600 ? 600 : aralik <= 6 * 3600 ? 900 : 1800
-  if (!oturumlar.length) return { dilimSn, dilimler: [], enYogun: null }
+  if (!oturumlar.length) return { dilimSn: 300, dilimler: [], enYogun: null }
+  const bas = Math.min(...oturumlar.map((o) => o.start))
+  const sonGorusme = Math.max(...oturumlar.map((o) => Math.max(oturumBitisSn(o, simdi), o.start + 1)))
+  const son = Math.max(sonGorusme, bas + 60) // en az 1 dk: tek kısa görüşme ezilmesin
+  const dilimSn = yogunlukDilimSn(son - bas)
   let ilk = bas
   if (saat) {
     const [h, m, sn] = saat.split(':').map(Number)
     const fark = h * 3600 + m * 60 + (sn || 0) - elapsed // etkinlik 0. saniyesinin gün içi saniyesi
     ilk = Math.floor((bas + fark) / dilimSn) * dilimSn - fark
   }
-  return aralikYogunlugu(oturumlar, simdi, { bas: ilk, son: simdi, dilimSn })
+  return aralikYogunlugu(oturumlar, simdi, { bas: ilk, son, dilimSn })
 }
 
 /**
@@ -218,6 +235,23 @@ export function aralikYogunlugu(oturumlar, simdi, { bas, son, dilimSn }) {
   }
   const enYogun = dilimler.reduce((en, d) => (d.adet > en.adet ? d : en), dilimler[0])
   return { dilimSn, dilimler, enYogun: enYogun.adet ? { ...enYogun } : null }
+}
+
+/**
+ * Yoğunluk etiketleri: bir güne sığan grafikte yalnız saat ("14:30"); günlere yayılmışta gün numarasıyla
+ * ("2. gün 14:30"); dilim bir gün ya da daha uzunsa yalnız gün ("3. gün"). Gün, grafiğin ilk günü 1 sayılarak.
+ * → { an(t), aralik(bas, son) } (t: etkinlik saniyesi; gunBasi: gunBasiSn).
+ */
+export function yogunlukYazici(yogunluk, gunBasi, saatYaz) {
+  const d = yogunluk.dilimler
+  if (!d.length || d.at(-1).son - d[0].bas <= 86400) return { an: saatYaz, aralik: (b, s) => `${saatYaz(b)}–${saatYaz(s)}` }
+  const ilkGun = Math.floor((d[0].bas + gunBasi) / 86400)
+  const gun = (t) => Math.floor((t + gunBasi) / 86400) - ilkGun + 1
+  if (yogunluk.dilimSn >= 86400) {
+    return { an: (t) => `${gun(t)}. gün`, aralik: (b, s) => (gun(s - 1) > gun(b) ? `${gun(b)}–${gun(s - 1)}. gün` : `${gun(b)}. gün`) }
+  }
+  const an = (t) => `${gun(t)}. gün ${saatYaz(t)}`
+  return { an, aralik: (b, s) => `${an(b)}–${saatYaz(s)}` }
 }
 
 /** Etkinliğin 0. saniyesinin gün içindeki saniyesi ("HH:MM:SS" saat ve o andaki etkinlik saniyesinden); saat yoksa 0. */
