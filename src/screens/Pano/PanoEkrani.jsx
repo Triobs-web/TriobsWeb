@@ -1,7 +1,7 @@
 // Organizatör canlı panosu — üst düzey ekran. Tek görünüm (Şevval, 16.12.2026): etkinlik kartı, takip listesi
 // (kişi ekleme, şu an birlikte olanların figür kutusu, tablo) ve altta özet sayılar.
 // Eski "Bütün salon" sayfası (kişi listesi, grup süzgeci, bildirim paneli, "Tam ekran") kaldırıldı: bütün salon
-// "Büyük görünüm"le tam ekran sayfada açılır (?clean=1, screens/Sunum); bildirimler üst menüdeki zilde.
+// "Büyük görünüm"le tam ekran sayfada açılır (?clean=1, screens/Sunum). Bildirimler (açılır uyarı, zil) kalktı (Şevval, 20.12.2026).
 import { useCallback, useEffect, useState } from 'react'
 import { useCanli } from '../../api/CanliVeri.jsx'
 import { useKalici } from '../../api/useKalici.js'
@@ -17,18 +17,16 @@ import EtkinlikKarti from './EtkinlikKarti.jsx'
 import TakipListesi from './TakipListesi.jsx'
 import AltSerit from './AltSerit.jsx'
 import DetayPaneli from './DetayPaneli.jsx'
-import UyariPenceresi from './UyariPenceresi.jsx'
 import './PanoEkrani.css'
 
 // Canlı bağlantı kurulmamışsa (olmaması gerekir: Pano yalnız bağlantılı rollerde açılır) boş bekleme hâli.
-const CANLI_YOK = { durum: null, baglandi: false, hata: null, baglanti: null, vurgulanan: [], setVurgulanan: () => {} }
+const CANLI_YOK = { durum: null, baglandi: false, hata: null, baglanti: null }
 // Deneme sunucusu mu (yalnız mock GET /api/demo'yu sağlar; gerçek sunucuda 404)? Kart Ver ile aynı adrese sorulur.
 const DEMO_SORUSU = { demoVarMi: () => demoVarMi(adresTemizle()) }
 
 export default function PanoEkrani() {
-  // Canlı veri uygulamada tek bağlantıdan gelir (CanliVeri); vurgulanan kişiler de orada (zildeki bildirime ya da
-  // açılır uyarıdaki "Kişileri göster"e tıklayınca figür kutusunda ve tabloda parlarlar).
-  const { durum, baglandi, hata, baglanti, vurgulanan, setVurgulanan } = useCanli() ?? CANLI_YOK
+  // Canlı veri uygulamada tek bağlantıdan gelir (CanliVeri).
+  const { durum, baglandi, hata, baglanti } = useCanli() ?? CANLI_YOK
   // Figüre ya da tablo satırına tıklayınca açılan detay paneli (tek panel).
   const [seciliId, setSeciliId] = useState(null)
   // Takip edilenler etkinlik başına tarayıcıda saklanır; Büyük görünüm (tam ekran sayfa) aynı listeyi okur.
@@ -49,13 +47,6 @@ export default function PanoEkrani() {
     }
     setOrnekKondu(true)
   }, [demo, ornekKondu, durum, takip.length, setTakip, setOrnekKondu])
-
-  // Parıltı 3 sn sonra kendiliğinden söner (brief §7 tıkla-vurgula, sakin).
-  useEffect(() => {
-    if (vurgulanan.length === 0) return
-    const zaman = setTimeout(() => setVurgulanan([]), 3000)
-    return () => clearTimeout(zaman)
-  }, [vurgulanan, setVurgulanan])
 
   // Kararlı referans: aynı kişiye yeniden tıklayınca panel kapanır.
   const kisiSec = useCallback((id) => {
@@ -80,7 +71,7 @@ export default function PanoEkrani() {
   function sifirlaIste() {
     // Yıkıcı işlem: brief §5, tüm süre/geçmiş/bildirim silinir → önce onay.
     const onay = window.confirm(
-      'Tüm süreler, geçmiş ve bildirimler sıfırlanacak. Emin misiniz?',
+      'Tüm süreler ve geçmiş sıfırlanacak. Emin misiniz?',
     )
     if (onay) baglanti.sifirla()
   }
@@ -88,11 +79,10 @@ export default function PanoEkrani() {
   return (
     <div className={`pano ${veriCanli(durum, baglandi) ? '' : 'pano--soluk'}`}>
       <HataBantlari durum={durum} baglandi={baglandi} hata={hata} />
-      <UyariPenceresi alerts={durum.alerts} people={durum.people} onGoster={setVurgulanan} />
       <EtkinlikKarti durum={durum} onEsikTikla={esikAc} onSifirla={apiModuMu() ? undefined : sifirlaIste} />
 
       <TakipListesi people={durum.people} live={durum.live} takip={takip} onTakip={setTakip}
-        onKisiSec={kisiSec} vurgulanan={vurgulanan} buyukGorunumAdresi={sunumAdresi()} />
+        onKisiSec={kisiSec} buyukGorunumAdresi={sunumAdresi()} />
 
       <footer className="pano-alt" data-bolge="alt">
         <AltSerit durum={durum} />

@@ -39,36 +39,6 @@
 
 .ust-menu-sag { display: flex; align-items: center; gap: var(--aralik-2); margin-left: auto; }
 
-/* Zil: sağ üstte kırmızı sayı rozeti; açılınca altında bildirim paneli */
-.zil { position: relative; }
-.zil-dugme { position: relative; color: var(--metin); }
-.zil-rozet {
-  position: absolute;
-  top: 2px;
-  right: -2px;
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: var(--kose-tam);
-  background: var(--rozet);
-  color: var(--metin-ters);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-}
-.zil-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 30;
-  width: min(420px, calc(100vw - 16px));
-  max-height: min(72vh, 680px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: var(--aralik-4);
-}
-
 /* Kullanıcı: baş harfli yuvarlak + ad + organizasyon */
 .ust-menu-kisi { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; min-width: 0; }
 .ust-menu-avatar {
@@ -139,24 +109,13 @@
   .ust-menu-bag { padding: 0 12px; }
 }
 
-/* Telefon ve tablet dikey (≤900): üstte marka + zil + hesap; ekranlar alttaki sabit çubukta (beş sekme üst satıra
-   sığmıyor). */
+/* Telefon ve tablet dikey (≤900): üstte marka + hesap; ekranlar alttaki sabit çubukta. */
 @media (max-width: 900px) {
   .ust-menu { flex-wrap: nowrap; padding: 8px 8px 8px 16px; }
   .ust-menu-marka { font-size: 18px; }
   .ust-menu-sag { gap: 4px; }
   .ust-menu-kisi, .ust-menu-cikis { display: none; }
   .ust-menu-hesap { display: block; }
-}
-@media (max-width: 600px) {
-  .zil-panel {
-    position: fixed;
-    top: 60px;
-    left: 8px;
-    right: 8px;
-    width: auto;
-    max-height: calc(100dvh - 60px - 88px);
-  }
 }
 /* Alt sekme çubuğu */
 @media (max-width: 900px) {
