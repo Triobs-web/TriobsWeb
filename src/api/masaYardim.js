@@ -12,9 +12,7 @@ export function katilimciAra(liste, arama) {
 }
 
 // Kişinin masadaki durumu (brief §6.3): kartı var / "kart bekliyor" / "ayrıldı".
-// Kartı kayıpsa (brief §6.3 "Kayıp kart") satırda "Kartı kontrol et" görünür.
-export function kisiDurumu(k, kayip = false) {
-  if (k.atananKart && kayip) return { tur: 'kayip', etiket: `Kart ${k.atananKart} · Kartı kontrol et` }
+export function kisiDurumu(k) {
   if (k.atananKart) return { tur: 'kartli', etiket: `Kart ${k.atananKart}` }
   if (k.ayrildi) return { tur: 'ayrildi', etiket: 'ayrıldı' }
   return { tur: 'bekliyor', etiket: 'kart bekliyor' }
@@ -98,17 +96,6 @@ export function geriAlinabilir(atama, simdi = Date.now(), pencereDk = GERI_AL_DK
   return Boolean(atama) && simdi - atama.zaman < pencereDk * 60_000
 }
 
-// Kayıp kart: kişiye atanmış ve `lost` bildirimiyle aynı ölçüte göre (brief §5.2:
-// 60 sn duyulmuyor) susmuş kartlar. En uzun susan üstte.
-export const KAYIP_SN = 60
-export function kayipKartlar(kartlar, katilimcilar) {
-  const kisi = new Map(katilimcilar.map((k) => [k.kisiId, k]))
-  return kartlar
-    .filter((k) => k.atanan && kisi.has(k.atanan) && k.seenAgo >= KAYIP_SN)
-    .map((k) => ({ kisi: kisi.get(k.atanan), kart: k.kart, seenAgo: k.seenAgo }))
-    .sort((a, b) => b.seenAgo - a.seenAgo)
-}
-
 // --- Tek sayfalık masa (tasarım tuvali "Kart ver"): solda liste + süzgeç, sağda Kişi ekle / Kart ver paneli ---
 
 // Süzgeç: Tümü · Bekliyor (kartı yok, ayrılmamış) · Verildi (kartı var).
@@ -153,20 +140,18 @@ export function ayniAdliKisi(liste, ad) {
 export const kisiMetasi = (k) => [meslekYazisi(k), k.kurum].filter(Boolean).join(' · ') || 'Meslek ve iş girilmemiş'
 
 /**
- * Panelde yazılan kart numarasının durumu (atamadan önce): {kart, engel, sahip, duyulmuyor}.
+ * Panelde yazılan kart numarasının durumu (atamadan önce): {kart, engel, sahip}.
  * engel: atamayı durduran sorun (boş / geçersiz / başkasında ve geri alındığı onaylanmadı). sahip: kartın şu anki
- * sahibi (başka biri). duyulmuyor: kart son eşik içinde duyulmadı (uyarı; atamayı durdurmaz).
+ * sahibi (başka biri). Kartın duyulup duyulmadığına bakılmaz (Şevval, 20.12.2026: böyle bir özellik henüz yok).
  */
-export function kartDurumu(girdi, { kisiId = null, kartlar = [], katilimcilar = [], geriAlindi = false, esikSn = ACIK_ESIK_SN }) {
+export function kartDurumu(girdi, { kisiId = null, katilimcilar = [], geriAlindi = false } = {}) {
   const ham = String(girdi ?? '').trim()
-  if (!ham) return { kart: null, engel: 'Kart numarasını yazın.', sahip: null, duyulmuyor: false }
+  if (!ham) return { kart: null, engel: 'Kart numarasını yazın.', sahip: null }
   const kart = kartNoCoz(ham)
-  if (!kart) return { kart: null, engel: 'Kart numarası 1–99 arası olmalı (100 ve üstü dinleyici cihazdır).', sahip: null, duyulmuyor: false }
-  const kayit = kartlar.find((k) => k.kart === kart)
+  if (!kart) return { kart: null, engel: 'Kart numarası 1–99 arası olmalı (100 ve üstü dinleyici cihazdır).', sahip: null }
   const sahip = katilimcilar.find((k) => k.atananKart === kart && k.kisiId !== kisiId) ?? null
-  const duyulmuyor = !kayit || kayit.seenAgo == null || kayit.seenAgo > esikSn
   const engel = sahip && !geriAlindi ? `Kart ${kart} şu an ${sahip.ad} adına kayıtlı.` : null
-  return { kart, engel, sahip, duyulmuyor }
+  return { kart, engel, sahip }
 }
 
 /**
@@ -190,8 +175,5 @@ export function kartSatiri(girdi, durum, { istegeBagli = false, kisi = null } = 
       ? { tur: 'uyari', metin: durum.engel, engel: durum.engel }
       : { tur: 'uyari', metin: `Kart ${durum.kart} verilince ${durum.sahip.ad} adına olan atama kapanır.`, engel: null }
   }
-  if (durum.duyulmuyor) {
-    return { tur: 'uyari', metin: `Kart ${durum.kart} şu an duyulmuyor; açık mı bakın. Yine de verilebilir.`, engel: null }
-  }
-  return { tur: 'tamam', metin: `Kart ${durum.kart} açık ve boşta.`, engel: null }
+  return { tur: 'tamam', metin: `Kart ${durum.kart} boşta.`, engel: null }
 }
