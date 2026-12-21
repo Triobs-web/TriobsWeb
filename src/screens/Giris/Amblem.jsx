@@ -2,6 +2,7 @@
 // (hilal, yarım ay, altın dolunay), altında TRIOBS yazısı. Satır içi SVG: ekran açılınca bir kez canlanır (zaman
 // çizelgesi api/amblem.js'te, mobil uygulamayla aynı; döngü yok). "Hareketi azalt" açıksa son kare hemen görünür
 // (tokens.css bütün canlandırmaları kapatır; öğelerin kendi stili son karedir). Ekran okuyucu "Triobs" okur.
+import { useId } from 'react'
 import { AMBLEM, sirali, zamanStili } from '../../api/amblem.js'
 import { HARFLER, O_AYI, SEMBOL, harfDonusumu } from '../../components/Marka.jsx'
 
@@ -26,19 +27,35 @@ const KOK_STILI = {
 }
 const tekZaman = (adim) => zamanStili({ gecikmeMs: adim.basMs, sureMs: adim.sureMs })
 
+// Halkanın zamanı. Üçüncüsünün ikinci canlandırması onu dolunay örtene kadar (750 ms) görünür tutar; sonra gizlenir.
+function halkaStili(i) {
+  const z = zamanStili(sirali(AMBLEM.halka, i))
+  if (i < SEMBOL.halkalar.length - 1) return z
+  return { animationDelay: `${z.animationDelay}, 0ms`, animationDuration: `${z.animationDuration}, ${AMBLEM.sonHalkaGizlenirMs}ms` }
+}
+
 export default function Amblem() {
+  const bulanik = `amblem-bulanik-${useId().replace(/:/g, '')}`
   const genislik = KUTU.genislik * OLCEK
   const yukseklik = KUTU.yukseklik * OLCEK
   return (
     <svg className="amblem" viewBox={`0 0 ${genislik} ${yukseklik}`} width={genislik} height={yukseklik}
       role="img" aria-label="Triobs" focusable="false" style={KOK_STILI} data-test="amblem">
+      <defs>
+        {/* Parıltı bulanık (sembol biriminde); bulanıklık kesilmesin diye bölge geniş. */}
+        <filter id={bulanik} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation={AMBLEM.parilti.bulaniklik} />
+        </filter>
+      </defs>
       <g transform={SEMBOL_YERI}>
-        {/* Üç ince halka saat 12'den (−90°) saat yönünde çizilir. Üçüncüsü dolunayın altında kalır. */}
+        {/* Üç ince halka saat 12'den (−90°) saat yönünde çizilir. Üçüncüsü dolunay örtünce gizlenir. */}
         {SEMBOL.halkalar.map((cx, i) => (
-          <circle key={cx} className="amblem-halka" cx={cx} cy={20} r={HALKA_R} transform={`rotate(-90 ${cx} 20)`}
-            style={zamanStili(sirali(AMBLEM.halka, i))} />
+          <circle key={cx} className={`amblem-halka ${i === SEMBOL.halkalar.length - 1 ? 'amblem-halka--son' : ''}`}
+            cx={cx} cy={20} r={HALKA_R} transform={`rotate(-90 ${cx} 20)`} style={halkaStili(i)} />
         ))}
-        <circle className="amblem-parilti marka-altin" {...SEMBOL.dolunay} style={tekZaman(AMBLEM.parilti)} />
+        {/* Parıltı dolunayın arkasında. */}
+        <circle className="amblem-parilti marka-altin" {...SEMBOL.dolunay} filter={`url(#${bulanik})`}
+          style={tekZaman(AMBLEM.parilti)} />
         <path className="amblem-evre marka-murekkep" d={SEMBOL.hilal} style={zamanStili(sirali(AMBLEM.evre, 0))} />
         <path className="amblem-evre marka-murekkep" d={SEMBOL.yarim} style={zamanStili(sirali(AMBLEM.evre, 1))} />
         <circle className="amblem-dolunay marka-altin" {...SEMBOL.dolunay} style={zamanStili(sirali(AMBLEM.evre, 2))} />

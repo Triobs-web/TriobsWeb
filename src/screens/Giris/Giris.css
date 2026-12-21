@@ -32,6 +32,14 @@
   animation-name: amblem-halka;
 }
 @keyframes amblem-halka { from { stroke-dashoffset: var(--amblem-halka-cevre); } }
+/* Üçüncü halka (dolunayın altı): son karede gizli; ikinci canlandırma onu dolunay örtene kadar (750 ms) görünür tutar. */
+.amblem-halka--son {
+  opacity: 0;
+  animation-name: amblem-halka, amblem-son-halka;
+  animation-fill-mode: both, none;
+  animation-timing-function: var(--amblem-egri), step-end;
+}
+@keyframes amblem-son-halka { from, to { opacity: 0.35; } }
 
 /* Hilal ve yarım ay belirir; dolunay küçükten biraz taşarak büyür. */
 .amblem-evre { animation-name: amblem-belir; }

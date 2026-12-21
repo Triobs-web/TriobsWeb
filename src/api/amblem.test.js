@@ -24,6 +24,9 @@ test('evreler 250–750 ms, sırayla hilal, yarım ay, dolunay; 150 ms arayla', 
   assert.deepEqual(['hilal', 'yarim', 'dolunay'].map((ad) => bul(ad).gecikmeMs), [250, 400, 550])
   assert.equal(bitis(bul('dolunay')), 750)
   assert.deepEqual(AMBLEM.dolunayOlcek, [0.4, 1.04, 1])
+  assert.equal(AMBLEM.dolunayTepe, 0.7)
+  // Üçüncü halka dolunay tam büyüyünce (750 ms) gizlenir.
+  assert.equal(AMBLEM.sonHalkaGizlenirMs, bitis(bul('dolunay')))
 })
 
 test('harfler 700 ms\'de başlar, 45 ms arayla, 8 px yükselir; O\'nun ayı en son ve 1300\'de biter', () => {
@@ -39,7 +42,7 @@ test('harfler 700 ms\'de başlar, 45 ms arayla, 8 px yükselir; O\'nun ayı en s
 test('parıltı 1300–1600 ms: yarıçap ×1,35, opaklık 0,25 → 0', () => {
   const p = bul('parilti')
   assert.deepEqual([p.gecikmeMs, bitis(p)], [1300, 1600])
-  assert.deepEqual([AMBLEM.parilti.olcek, AMBLEM.parilti.opaklik], [1.35, 0.25])
+  assert.deepEqual([AMBLEM.parilti.olcek, AMBLEM.parilti.opaklik, AMBLEM.parilti.bulaniklik], [1.35, 0.25, 1.5])
 })
 
 test('yardımcılar: sıralı zaman ve satır içi stil', () => {
