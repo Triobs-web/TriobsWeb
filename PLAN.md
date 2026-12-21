@@ -900,6 +900,7 @@ dokununca ekranın üstüne kayar; `interactive-widget=resizes-content` (Android
 klavyenin üstünde). Son tarama: dokunmatik genişliklerde sorun yok; 1280'de yalnız fareyle kullanılan 32 px düğmeler.
 
 **Varsayılanla verilen kararlar — Şevval'in onayını bekliyor:**
+- Tek süren etkinlik girişte seçici sorulmadan açılır (mobildeki gibi; dal `tek-etkinlik-acilis`, 21.12.2026 gündüz). "Etkinliği değiştir" ile listeye dönülünce ve "Listeyi yenile"de açılmaz; çıkış + yeniden giriş ve sayfa yenilemede yine açılır.
 - Koyu tema yok (22.11.2026'da kalktı): logo hep açık zemin sürümüyle ("-acik"); koyu tema gelirse yalnız iki marka token'ı değişir.
 - `theme-color` sayfanın tepesindeki zemin rengi (#bac8da), lacivert değil.
 - Giriş canlandırmasında belirtilmeyen süreler: halka 180 ms, evre 200 ms, harf 300 ms, O'nun yarısı 1000–1300 ms
@@ -912,7 +913,6 @@ klavyenin üstünde). Son tarama: dokunmatik genişliklerde sorun yok; 1280'de y
 - Mobil README'den eklenen iki küçük şey: kişi ayrıntısında "Takip et", hesap menüsünde "Şifreyi değiştir".
 
 **Yapılmayan / bilinenler:**
-- Mobilde "tek süren etkinlik açılışta kendiliğinden açılır"; web'de seçici her girişte açılıyor (ürün kararı mı, emin olunamadı).
 - Telefona özgü olanlar taşınmadı: Grafik'te "yatay izle", Rapor'da yoğunluk/matrisi yan çevrilmiş tam ekranda açma (web'de
   grafik dar ekrana sığar, matris kendi kabında yana kayar), NFC.
 - iOS'ta ekran klavyesi alttan açılan pencerenin üstünü örtebilir (iOS `interactive-widget`'ı tanımaz); gerçek iPhone'da

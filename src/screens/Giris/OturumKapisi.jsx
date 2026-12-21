@@ -5,6 +5,9 @@
 //   Şifre adımı adresAyarla'dan önce: o jetonla panel uçları 403 verirdi.
 // - Kayıtlı etkinlik (yk.etkinlik = {kullaniciId, etkinlikId}) GET /v1/etkinlikler ile denetlenir; silinmiş,
 //   arşivli, bitmiş ya da başka kullanıcınınsa silinir ve seçici açılır. Sunum modunda (?clean=1) da aynı kapı.
+// - Kayıtlı geçerli etkinlik yoksa ve şu an tek bir etkinlik sürüyorsa seçici sorulmadan o açılır (mobildeki gibi,
+//   21.12.2026). Kullanıcı "Etkinliği değiştir" ile listeye kendi döndüyse (ya da seçicide "Listeyi yenile"ye bastıysa)
+//   açılmaz; çıkış yapıp yeniden girince yine açılır.
 // - Çocuklar key={etkinlikId} ile kurulur: etkinlik değişince ekranlar (ve bağlantıları) baştan kurulur.
 // - Oturum biterse (401, çıkış, başka sekmede çıkış) giriş ekranına dönülür.
 // - Şifre hesap menüsünden de değiştirilir (mobil uygulamadaki Hesap gibi, 21.12.2026): aynı ekran "Vazgeç"le açılır;
@@ -14,7 +17,7 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { apiKoku, apiModuMu, cikisYap, kullanici, oturumDinle, yetkiliFetch } from '../../api/oturum.js'
 import { adresAyarla } from '../../api/client.js'
-import { kapiAsamasi, secilebilirEtkinlikler } from '../../api/rolMenusu.js'
+import { kapiAsamasi, kendiligindenAcilacak, secilebilirEtkinlikler } from '../../api/rolMenusu.js'
 import GirisEkrani from './GirisEkrani.jsx'
 import SifreDegistirEkrani from './SifreDegistirEkrani.jsx'
 import EtkinlikSecici from './EtkinlikSecici.jsx'
@@ -66,9 +69,12 @@ function Kapi({ children }) {
   const benRef = useRef(null)
   benRef.current = durum.ben ?? null
   const [yenileniyor, setYenileniyor] = useState(false) // seçicide "Listeyi yenile" sürüyor
+  // Kullanıcı listeye kendi döndü ("Etkinliği değiştir"): tek süren etkinlik yeniden kendiliğinden açılmaz.
+  const listeyeDonulduRef = useRef(false)
 
   const girisGoster = useCallback(() => {
     nesilRef.current++
+    listeyeDonulduRef.current = false
     adresAyarla('')
     durumYaz({ asama: 'giris' })
   }, [durumYaz])
@@ -77,6 +83,7 @@ function Kapi({ children }) {
   // (Düğme olayıyla çağrılırsa olay nesnesi sessiz taşımaz: false.)
   const denetle = useCallback(async (secenek) => {
     const sessiz = secenek?.sessiz === true && asamaRef.current === 'secim'
+    const kendiliginden = secenek?.sessiz !== true && !listeyeDonulduRef.current
     const nesil = ++nesilRef.current
     if (!kullanici()) { girisGoster(); return }
     adresAyarla('')
@@ -89,9 +96,12 @@ function Kapi({ children }) {
       if (nesil !== nesilRef.current) return
       const kayit = kayitOku()
       const asama = kapiAsamasi(ben, liste, kayit)
-      if (asama === 'hazir') {
-        adresAyarla(`${apiKoku()}/v1/etkinlikler/${encodeURIComponent(kayit.etkinlikId)}`)
-        durumYaz({ asama, ben, liste, etkinlikId: kayit.etkinlikId })
+      const tek = asama === 'secim' && kendiliginden ? kendiligindenAcilacak(liste) : null
+      if (asama === 'hazir' || tek) {
+        const etkinlikId = tek ?? kayit.etkinlikId
+        if (tek) kayitYaz({ kullaniciId: ben.id, etkinlikId })
+        adresAyarla(`${apiKoku()}/v1/etkinlikler/${encodeURIComponent(etkinlikId)}`)
+        durumYaz({ asama: 'hazir', ben, liste, etkinlikId })
       } else {
         if (kayit) kayitSil() // silinmiş / arşivli / bitmiş / başka kullanıcının seçimi
         durumYaz({ asama, ben, liste, guncelleme: new Date() })
@@ -121,7 +131,7 @@ function Kapi({ children }) {
 
   // Çıkış bildirimi giriş ekranını zaten açar; oturum hiç açık sayılmadıysa diye bir kez daha.
   const cikis = useCallback(() => { cikisYap().finally(girisGoster) }, [girisGoster])
-  const etkinlikDegistir = useCallback(() => { kayitSil(); denetle() }, [denetle])
+  const etkinlikDegistir = useCallback(() => { listeyeDonulduRef.current = true; kayitSil(); denetle() }, [denetle])
   // Gönüllü şifre değiştirme: açık ekran saklanır, "Vazgeç" ona döner.
   const sifreDegistirAc = useCallback(() => {
     nesilRef.current++

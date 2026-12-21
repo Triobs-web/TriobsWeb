@@ -56,6 +56,15 @@ export function secilebilirEtkinlikler(liste, rol) {
       || (a.durum === 'bitti' ? Date.parse(b.bitis) - Date.parse(a.bitis) : Date.parse(a.baslangic) - Date.parse(b.baslangic)))
 }
 
+/**
+ * Seçim sorulmadan açılacak etkinlik (mobil uygulamadaki gibi): şu an tek bir etkinlik sürüyorsa (arşivli değil)
+ * onun kimliği, yoksa null. Hiç süren yoksa ya da birden çoksa seçici açılır. Süren etkinliği her rol açabilir.
+ */
+export function kendiligindenAcilacak(liste) {
+  const suren = (liste ?? []).filter((e) => !e.arsiv && e.durum === 'suruyor')
+  return suren.length === 1 ? suren[0].id : null
+}
+
 /** Sunum modu (?clean=1) yalnız organizatör ve admin içindir; eski yolda herkes açar. */
 export const sunumIzinli = (rol, apiModu) => !apiModu || tamYetkili(rol)
 
