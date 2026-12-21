@@ -3,8 +3,6 @@
 // üçte bir çizim). Renk `currentColor` (süre); gövde aynı rengin açık tonu. Üç duruş (api/gruplar.js siluetPozu):
 // 0 kollar yanda, 1 el kalkık (konuşuyor), 2 elinde bardak. Varsayılan sağa bakar; `ayna` sola çevirir (grubun
 // ortasına dönsün). Göğüste işaret yok: herkes aynı figür (Şevval, 18.12.2026; eski rol işareti kalktı).
-// `adim` yürüyüşü çizer (giriş amblemi; mobil siluet.dart ile aynı): −1…1 arasında bacakların salınımı, öne giden
-// ayak hafifçe kalkar; 0 = duruyor.
 const GOVDE = 'M18 42 Q30 34 42 42 L45 70 Q30 75 15 70 Z'
 const BACAKLAR = 'M23 72 L22 92 M37 72 L38 92 M22 92 L15.5 93.5 M38 92 L44.5 93.5'
 // [sol kol, sağ kol]. Duruş 1'de sağ el kalkık (konuşuyor).
@@ -14,26 +12,17 @@ const KOLLAR = [
   ['M18 44 Q9 52 14 58', 'M42 44 Q49 55 46 66'],
 ]
 
-// Yürürken bir bacak öne (sağa), öbürü arkaya salınır (en çok 6 birim); öne giden ayak yerden kalkar (2,5 birim).
-function bacaklar(adim) {
-  if (!adim) return BACAKLAR
-  const y = (v) => Math.round(v * 100) / 100
-  const [sx, sy] = [y(22 + adim * 6), y(92 - (adim > 0 ? adim * 2.5 : 0))]
-  const [gx, gy] = [y(38 - adim * 6), y(92 - (adim < 0 ? -adim * 2.5 : 0))]
-  return `M23 72 L${sx} ${sy} M37 72 L${gx} ${gy} M${sx} ${sy} L${y(sx - 6.5)} ${y(sy + 1.5)} M${gx} ${gy} L${y(gx + 6.5)} ${y(gy + 1.5)}`
-}
-
-export default function Siluet({ renk, poz = 0, ayna = false, gecikme = 0, adim = 0, className = '' }) {
+export default function Siluet({ poz = 0, ayna = false, gecikme = 0, className = '' }) {
   const [sol, sag] = KOLLAR[poz]
   return (
-    <svg className={`siluet ${className}`} viewBox="0 0 60 100" style={{ color: renk, '--gecikme': `${gecikme}s` }}
+    <svg className={`siluet ${className}`} viewBox="0 0 60 100" style={{ '--gecikme': `${gecikme}s` }}
       aria-hidden="true">
       <g transform={ayna ? 'translate(60 0) scale(-1 1)' : undefined}
         fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
         <path d={GOVDE} fill="currentColor" fillOpacity="0.16" />
         <path d={sol} />
         <path d={sag} />
-        <path d={bacaklar(adim)} />
+        <path d={BACAKLAR} />
         {poz === 2 && <path d="M9.5 53.5 L17 53.5 L16 61 L10.5 61 Z" fill="var(--yuzey)" />}
         <circle cx="30" cy="19" r="12.5" fill="var(--yuzey)" />
         <circle cx="25.5" cy="18" r="1.5" fill="currentColor" stroke="none" />

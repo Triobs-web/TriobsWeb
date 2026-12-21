@@ -1,5 +1,6 @@
 // Giriş ekranı (spec §10-4): e-posta + şifre. Yalnız API modunda, OturumKapisi gösterir.
-// Düzen mobil uygulamanın giriş ekranıyla aynıdır (Lu'meet): ortada amblem ve ad, altında cam kartta form.
+// Düzen mobil uygulamanın giriş ekranıyla aynıdır: ortada Triobs logosu (üç evreli sembol + yazı, açılışta bir kez
+// canlanır), altında kartta form.
 // Hatalı giriş, kilit ve askı sunucuda aynı 401'dir: tek, sabit metin.
 import { useState } from 'react'
 import { girisYap } from '../../api/oturum.js'
@@ -41,8 +42,7 @@ export default function GirisEkrani() {
   return (
     <main className="giris" data-test="giris">
       <div className="giris-ic">
-        <Amblem />
-        <h1 className="giris-ad">Lu&apos;meet</h1>
+        <h1 className="giris-logo"><Amblem /></h1>
         <p className="giris-alt">Size verilen e-posta ve şifreyle giriş yapın.</p>
         <form className="giris-kart" onSubmit={gonder} noValidate>
           <div className="giris-alan">

@@ -1,9 +1,10 @@
-// Üst menü (tasarım tuvali): solda "Triobs" ve ekranlar (simgeli hap bağlantılar, seçili olan koyu lacivert);
+// Üst menü (tasarım tuvali): solda Triobs logosu (yazı logosu, components/Marka.jsx) ve ekranlar (simgeli hap bağlantılar, seçili olan koyu lacivert);
 // sağda kullanıcı (baş harfli yuvarlak + ad + organizasyon) ve Çıkış.
 // Telefonda (≤600) ekranlar ekranın altındaki sabit çubuğa iner (simge + ad, eşit sütunlar); ad, organizasyon ve
 // Çıkış baş harfli yuvarlağın açtığı hesap menüsüne taşınır. Tek ekranlık rolde (görevli) alt çubuk çizilmez.
 import { useCallback, useRef, useState } from 'react'
 import Simge from './Simge.jsx'
+import { MarkaYazisi } from './Marka.jsx'
 import { useDisariKapat } from './useDisariKapat.js'
 import { rozetHarfleri } from '../api/ad.js'
 import './UstMenu.css'
@@ -43,7 +44,7 @@ export default function UstMenu({ menu, rota, kullanici, onCikis }) {
   return (
     <header className={`ust-menu ${altCubuk ? 'ust-menu--alt-cubuklu' : ''}`}>
       <div className="ust-menu-sol">
-        <a className="ust-menu-marka" href={menu[0]?.yol ?? '#/'}>Triobs</a>
+        <a className="ust-menu-marka" href={menu[0]?.yol ?? '#/'}><MarkaYazisi /></a>
         <nav className="ust-menu-nav" aria-label="Ana menü">
           <ul role="list">
             {menu.map((s) => {

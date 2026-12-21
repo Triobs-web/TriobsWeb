@@ -7,6 +7,7 @@
 // çubuğu, "Etkinliği aç"); yaklaşan ve geçmiş olanlar tarih bloklu satırlarda, göreli zamanla ("3 gün sonra").
 import { useEffect, useMemo, useState } from 'react'
 import Simge from '../../components/Simge.jsx'
+import { MarkaYazisi } from '../../components/Marka.jsx'
 import { tarihAraligi, tarihBlogu, goreliZaman, etkinlikIlerlemesi } from '../../api/etkinlik.js'
 import { rozetHarfleri } from '../../api/ad.js'
 import './EtkinlikSecici.css'
@@ -125,12 +126,12 @@ export default function EtkinlikSecici({ liste, kullanici, guncelleme = null, ye
   )
 }
 
-// Üst çubuk: marka ve kullanıcı; sağda Çıkış yap (telefonda yalnız simge).
+// Üst çubuk: Triobs logosu ve kullanıcı; sağda Çıkış yap (telefonda yalnız simge).
 function SeciciCubugu({ kullanici, onCikis }) {
   return (
     <header className="secici-cubuk">
       <div className="secici-cubuk-sol">
-        <span className="secici-marka">Triobs</span>
+        <MarkaYazisi className="secici-marka" />
         {kullanici?.ad && (
           <span className="secici-kisi" title={kullanici.orgAd ?? undefined}>
             <span className="secici-rozet" aria-hidden="true">{rozetHarfleri({ ad: kullanici.ad })}</span>

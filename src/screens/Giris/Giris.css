@@ -1,4 +1,4 @@
-/* Giriş ekranı (Lu'meet): mobil uygulamadaki düzenle aynı — ortada amblem ve ad, altında kartta form.
+/* Giriş ekranı: mobil uygulamadaki düzenle aynı — ortada Triobs logosu (sembol + yazı), altında kartta form.
    Alanlar ve düğme ortak görünümde (kenarlıklı girdi, 10 px köşeli birincil düğme). Yalnız token. */
 
 .giris {
@@ -15,28 +15,54 @@
   flex-direction: column;
 }
 
-/* Amblem: figürler ekranın iki yanından gelir; taşan kısım görünmez. */
-.amblem {
-  height: 86px;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 4px;
-  padding-bottom: 6px;
-}
-.amblem-figur { display: block; width: 44px; transform-origin: 50% 100%; will-change: transform; }
-.amblem-figur .siluet { width: 44px; height: auto; animation: none; }
-.giris { overflow-x: clip; }
+/* Logo (Amblem.jsx): dikey Triobs logosu, açılışta bir kez canlanır (zaman çizelgesi api/amblem.js; süreler ve
+   gecikmeler satır içi stilden). Her öğenin kendi stili son karedir: "hareketi azalt"ta (tokens.css) hemen o görünür. */
+.giris-logo { margin: 0 0 6px; line-height: 0; }
+.amblem { display: block; margin: 0 auto; overflow: visible; }
+.amblem * { animation-timing-function: var(--amblem-egri); animation-fill-mode: both; }
 
-.giris-ad {
-  margin: 20px 0 0;
-  text-align: center;
-  font-size: 35px;
-  font-weight: 600;
-  line-height: 1.09;
+/* Halkalar: ince çizgi, saat 12'den saat yönünde çizilir (kesik çizginin kayması). */
+.amblem-halka {
+  fill: none;
+  stroke: var(--marka-murekkep);
+  stroke-width: 0.8;
+  opacity: 0.35;
+  stroke-dasharray: var(--amblem-halka-cevre);
+  stroke-dashoffset: 0;
+  animation-name: amblem-halka;
+}
+@keyframes amblem-halka { from { stroke-dashoffset: var(--amblem-halka-cevre); } }
+
+/* Hilal ve yarım ay belirir; dolunay küçükten biraz taşarak büyür. */
+.amblem-evre { animation-name: amblem-belir; }
+@keyframes amblem-belir { from { opacity: 0; } }
+.amblem-dolunay { transform-box: fill-box; transform-origin: center; animation-name: amblem-dolunay; }
+@keyframes amblem-dolunay {
+  0% { opacity: 0; transform: scale(var(--amblem-dolunay-bas)); }
+  70% { opacity: 1; transform: scale(var(--amblem-dolunay-tepe)); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Harfler 8 px aşağıdan yükselip belirir; O'nun altın yarısı en son alttan yukarı açılır. */
+.amblem-harf { animation-name: amblem-harf; }
+@keyframes amblem-harf { from { opacity: 0; transform: translateY(var(--amblem-yukselme)); } }
+.amblem-o-ayi { animation-name: amblem-o-ayi; }
+@keyframes amblem-o-ayi { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* Dolunayda tek parıltı: altın daire büyüyüp söner. Son karede görünmez (dolgu "both" değil). */
+.amblem-parilti {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: amblem-parilti;
+  animation-fill-mode: none;
+}
+@keyframes amblem-parilti {
+  from { opacity: var(--amblem-parilti-opaklik); transform: scale(1); }
+  to { opacity: 0; transform: scale(var(--amblem-parilti-olcek)); }
 }
 .giris-alt {
-  margin: var(--aralik-2) 0 0;
+  margin: var(--aralik-3) 0 0;
   text-align: center;
   color: var(--metin-2);
   font-size: 14.5px;
@@ -128,8 +154,8 @@
   font-size: 12.5px;
 }
 
-/* İkincil ekran başlığı (şifre değiştirme): amblem yok, başlık biraz küçük. */
-.giris-ad--ikincil { margin-top: 0; font-size: 28px; line-height: 1.15; }
+/* İkincil ekran başlığı (şifre değiştirme): logo yok, düz yazı başlık. */
+.giris-ad--ikincil { margin: 0; text-align: center; font-size: 28px; font-weight: 600; line-height: 1.15; }
 
 /* Hayalet düğme: yalnız yazı (Çıkış yap). */
 .giris-hayalet {

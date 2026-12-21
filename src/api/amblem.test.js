@@ -1,76 +1,48 @@
-// Giriş amblemi zaman çizelgesi (mobildeki test/mantik/amblem_test.dart ile aynı beklentiler).
+// Giriş logosunun zaman çizelgesi (mobil uygulama aynı süreleri kullanır; Şevval, 21.12.2026).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AMBLEM, amblemKaresi, dansKaresi, amblemCizimi, DURGUN } from './amblem.js'
+import { AMBLEM, amblemCizelgesi, sirali, zamanStili } from './amblem.js'
 
-const yakin = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≉ ${b}`)
+const cizelge = amblemCizelgesi()
+const bul = (ad) => cizelge.find((a) => a.ad === ad)
+const bitis = (a) => a.gecikmeMs + a.sureMs
 
-test('başta kenarın dışında, sonda ortada; yol hiç geri gitmez', () => {
-  assert.equal(amblemKaresi(0).kalan, 1)
-  assert.equal(amblemKaresi(1).kalan, 0)
-  assert.equal(amblemKaresi(1).vardi, true)
-  assert.equal(amblemKaresi(0.99).vardi, false)
-  let once = 2
-  for (let i = 0; i <= 1000; i++) {
-    const kalan = amblemKaresi(i / 1000).kalan
-    assert.ok(kalan <= once + 1e-9, `t=${i / 1000}`)
-    once = kalan
+test('toplam 1,6 sn: hiçbir adım başlamadan önce ya da sonra taşmaz', () => {
+  assert.equal(AMBLEM.toplamMs, 1600)
+  for (const a of cizelge) {
+    assert.ok(a.gecikmeMs >= 0 && bitis(a) <= AMBLEM.toplamMs, `${a.ad}: ${a.gecikmeMs}–${bitis(a)}`)
   }
+  assert.equal(Math.max(...cizelge.map(bitis)), 1600)
 })
 
-test('ilk yürüyüş: yavaşça yolun yarısına gelir, adım atar, zıplamaz', () => {
-  const yolda = amblemKaresi(AMBLEM.ilkYuruyusSonu / 3)
-  assert.ok(yolda.kalan > AMBLEM.durak && yolda.kalan < 1)
-  assert.notEqual(yolda.adim, 0)
-  assert.equal(yolda.ziplama, 0)
-  yakin(amblemKaresi(AMBLEM.ilkYuruyusSonu).kalan, AMBLEM.durak)
+test('halkalar 0–360 ms, 90 ms arayla', () => {
+  assert.deepEqual(['halka-1', 'halka-2', 'halka-3'].map((ad) => bul(ad).gecikmeMs), [0, 90, 180])
+  assert.equal(bitis(bul('halka-3')), 360)
 })
 
-test('durak: yerinde durur (yol sabit, adım yok) ve iki kez zıplar', () => {
-  const kareler = Array.from({ length: 201 }, (_, i) =>
-    amblemKaresi(AMBLEM.ilkYuruyusSonu + ((AMBLEM.ziplamaSonu - AMBLEM.ilkYuruyusSonu) * i) / 200))
-  assert.ok(kareler.every((k) => Math.abs(k.kalan - AMBLEM.durak) < 1e-9 && k.adim === 0))
-  assert.equal(kareler[0].ziplama, 0)
-  let kalkis = 0
-  for (let i = 1; i < kareler.length; i++) if (kareler[i - 1].ziplama < 0.05 && kareler[i].ziplama >= 0.05) kalkis++
-  assert.equal(kalkis, AMBLEM.ziplamaSayisi)
-  assert.ok(Math.max(...kareler.map((k) => k.ziplama)) > 0.95)
+test('evreler 250–750 ms, sırayla hilal, yarım ay, dolunay; 150 ms arayla', () => {
+  assert.deepEqual(['hilal', 'yarim', 'dolunay'].map((ad) => bul(ad).gecikmeMs), [250, 400, 550])
+  assert.equal(bitis(bul('dolunay')), 750)
+  assert.deepEqual(AMBLEM.dolunayOlcek, [0.4, 1.04, 1])
 })
 
-test('ikinci yürüyüş: yeniden adım atar, varınca durur', () => {
-  const yolda = amblemKaresi((AMBLEM.ziplamaSonu + 1) / 2)
-  assert.ok(yolda.kalan > 0 && yolda.kalan < AMBLEM.durak)
-  assert.notEqual(yolda.adim, 0)
-  const son = amblemKaresi(1)
-  assert.deepEqual([son.adim, son.ziplama], [0, 0])
+test('harfler 700 ms\'de başlar, 45 ms arayla, 8 px yükselir; O\'nun ayı en son ve 1300\'de biter', () => {
+  const harfler = ['T', 'R', 'I', 'O', 'B', 'S'].map((h) => bul(`harf-${h}`))
+  assert.deepEqual(harfler.map((h) => h.gecikmeMs), [700, 745, 790, 835, 880, 925])
+  assert.equal(AMBLEM.harf.yukselmePx, 8)
+  assert.ok(harfler.every((h) => bitis(h) <= 1300))
+  const ay = bul('o-ayi')
+  assert.ok(harfler.every((h) => ay.gecikmeMs > h.gecikmeMs), 'altın yarım ay bütün harflerden sonra başlar')
+  assert.equal(bitis(ay), 1300)
 })
 
-test('dans: vuruş vuruş zıplar, sırayla iki yana salınır, eller kalkıp iner', () => {
-  const vurus = 1 / AMBLEM.dansVuruslari
-  const ilk = dansKaresi(vurus * 1.5)
-  const ikinci = dansKaresi(vurus * 2.5)
-  yakin(ilk.sekme, 1)
-  yakin(ilk.egim, -1)
-  yakin(ikinci.egim, 1)
-  assert.notEqual(ilk.elKalkik, ikinci.elKalkik)
-  yakin(dansKaresi(vurus * 2).sekme, 0) // vuruş aralarında yere iner
+test('parıltı 1300–1600 ms: yarıçap ×1,35, opaklık 0,25 → 0', () => {
+  const p = bul('parilti')
+  assert.deepEqual([p.gecikmeMs, bitis(p)], [1300, 1600])
+  assert.deepEqual([AMBLEM.parilti.olcek, AMBLEM.parilti.opaklik], [1.35, 0.25])
 })
 
-test('dans yumuşakça başlar ve durgun biter; aralık dışı an sınırlanır', () => {
-  assert.ok(dansKaresi(0.01).sekme < 0.2)
-  assert.ok(dansKaresi(0.99).sekme < 0.2)
-  for (const u of [-1, 0, 1, 2, NaN]) assert.equal(dansKaresi(u), DURGUN, `u=${u}`)
-  assert.equal(amblemKaresi(-1).kalan, 1)
-  assert.equal(amblemKaresi(2).vardi, true)
-})
-
-test('çizim: yürürken figürler yolda, bitince ortada; soldaki el kaldırmış, sağdaki bardaklı durur', () => {
-  const bas = amblemCizimi(0)
-  assert.deepEqual([bas.kalan, bas.solPoz, bas.sagPoz, bas.bitti], [1, 0, 2, false])
-  const dansta = amblemCizimi(AMBLEM.sureMs + AMBLEM.dansSureMs * (1.5 / AMBLEM.dansVuruslari))
-  assert.equal(dansta.kalan, 0)
-  assert.ok(dansta.sekmePx > 6 && Math.abs(dansta.egimRad) > 0.19)
-  assert.deepEqual([dansta.solPoz, dansta.sagPoz], [0, 1]) // tek vuruşta sağdakinin eli havada
-  const son = amblemCizimi(AMBLEM.sureMs + AMBLEM.dansSureMs + 1)
-  assert.deepEqual(son, { kalan: 0, sekmePx: 0, egimRad: 0, adim: 0, solPoz: 1, sagPoz: 2, bitti: true })
+test('yardımcılar: sıralı zaman ve satır içi stil', () => {
+  assert.deepEqual(sirali({ basMs: 100, sureMs: 50, aralikMs: 20 }, 2), { gecikmeMs: 140, sureMs: 50 })
+  assert.deepEqual(zamanStili({ gecikmeMs: 745, sureMs: 300 }), { animationDelay: '745ms', animationDuration: '300ms' })
 })

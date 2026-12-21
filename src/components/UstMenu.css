@@ -11,13 +11,15 @@
   gap: 12px 24px;
 }
 .ust-menu-sol { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; min-width: 0; }
+/* Logo bağlantısı: 44 px yüksek dokunma alanı; yazı logosu 21 px boyunda (~134 px; rehber: 120 px'ten dar değil). */
 .ust-menu-marka {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--metin);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: var(--kose);
   text-decoration: none;
 }
+.ust-menu-marka .marka-yazisi { height: 21px; }
 .ust-menu-nav ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .ust-menu-bag {
   display: inline-flex;
@@ -112,7 +114,7 @@
 /* Telefon ve tablet dikey (≤900): üstte marka + hesap; ekranlar alttaki sabit çubukta. */
 @media (max-width: 900px) {
   .ust-menu { flex-wrap: nowrap; padding: 8px 8px 8px 16px; }
-  .ust-menu-marka { font-size: 18px; }
+  .ust-menu-marka .marka-yazisi { height: 19px; }
   .ust-menu-sag { gap: 4px; }
   .ust-menu-kisi, .ust-menu-cikis { display: none; }
   .ust-menu-hesap { display: block; }
