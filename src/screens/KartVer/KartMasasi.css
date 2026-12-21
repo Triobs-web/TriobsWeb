@@ -117,6 +117,11 @@
 }
 .kv-ad:hover { text-decoration: underline; text-underline-offset: 3px; }
 .kv-ad:focus-visible { border-radius: 4px; }
+/* Dokunmatik: ad düğmesi en az 36 px yükseklikte dokunulur (eksi kenar boşluğu satırın boyunu değiştirmez). */
+@media (max-width: 1024px) {
+  .kv-ad { padding: 8px 0; margin: -8px 0; }
+  .kv-duzenle, .kv-panel-dip .dugme--metin { padding: 11px 0; margin: -11px 0; }
+}
 .kv-meta { display: none; }
 .kv-hucre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--metin-2); }
 .kv-meslek { color: var(--metin-2); }

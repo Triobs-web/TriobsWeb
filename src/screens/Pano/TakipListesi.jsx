@@ -19,6 +19,7 @@ import { useDisariKapat } from '../../components/useDisariKapat.js'
 import './TakipListesi.css'
 
 const DURUM_HAPI = { grup: 'hap--mavi', bosta: 'hap--pasif', yok: 'hap--notr' }
+const DAR_EKRAN = '(max-width: 600px), (max-height: 500px)' // telefon (dik ya da yan)
 const BOS = []
 
 function Avatar({ kisi, kucuk = false }) {
@@ -66,6 +67,11 @@ function KisiEkle({ people, takip, onEkle }) {
   }
   // Şirket seçilince o şirketin kişileri aramanın altında listelenir. Odak seçimde kalır: klavyeyle şirketler
   // arasında gezilirken (ok tuşu her basışta değer değiştirir) odak kaçmasın.
+  // Telefonda kutuya dokununca kutu ekranın üstüne kayar: öneri listesi klavyenin üstünde kalan yerde görünsün.
+  const odaklandi = (e) => {
+    setAcik(true)
+    if (window.matchMedia?.(DAR_EKRAN).matches) e.currentTarget.scrollIntoView({ block: 'start' })
+  }
   const kurumSec = (deger) => {
     setKurum(deger)
     setIsaret(0)
@@ -83,7 +89,7 @@ function KisiEkle({ people, takip, onEkle }) {
           aria-activedescendant={acik && oneriler.length ? `takip-oneri-${oneriler[hi].id}` : undefined}
           autoComplete="off" spellCheck={false} placeholder="İsim ya da şirket yazın" value={metin}
           onChange={(e) => { setMetin(e.target.value); setIsaret(0); setAcik(true) }} onKeyDown={tus}
-          onFocus={() => setAcik(true)} onClick={() => setAcik(true)} data-test="takip-ara" />
+          onFocus={odaklandi} onClick={() => setAcik(true)} data-test="takip-ara" />
         {acik && (
           <div className="takip-oneriler acilir" data-test="takip-oneriler">
             {oneriler.length > 0 ? (

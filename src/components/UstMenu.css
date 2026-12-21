@@ -149,10 +149,16 @@
     height: 52px;
     padding: 0 2px;
     border-radius: 12px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .ust-menu-bag span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .ust-menu-bag svg { width: 20px; height: 20px; }
   .ust-menu-bag--secili { font-weight: 600; }
   .ust-menu:not(.ust-menu--alt-cubuklu) .ust-menu-nav { display: none; }
+}
+/* Yan çevrilmiş telefon (alçak ekran): sekme çubuğu 44 px — simge ve yazı yan yana; ekranın yarısını yemesin. */
+@media (max-width: 900px) and (max-height: 500px) {
+  .ust-menu-nav { padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); }
+  .ust-menu-bag { flex-direction: row; gap: 8px; height: 44px; font-size: 13px; }
+  .ust-menu-bag svg { width: 18px; height: 18px; }
 }

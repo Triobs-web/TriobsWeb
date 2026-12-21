@@ -24,6 +24,8 @@
 .pe-esik { border: 0; font: inherit; font-size: var(--punto-kucuk); cursor: pointer; transition: background-color var(--gecis); }
 .pe-esik:hover { background: var(--cizgi); }
 .pe-esik strong { color: var(--metin); font-weight: 600; }
+/* Dokunmatik: eşik hapı dokunulur (Grafik'i açar) — iki hap da 36 px. */
+@media (max-width: 1024px) { .pe-durum .hap { height: 36px; } }
 
 /* Tablet ve telefon: tek sütun; hap ile küçük saat aynı satırda. Telefonda düğmeler tam genişlik alt alta. */
 @media (max-width: 900px) {

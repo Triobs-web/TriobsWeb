@@ -104,7 +104,7 @@ button.figur:hover { border-color: var(--vurgu); background: var(--cam-parlak); 
   .figur, .gruplar--salon .figur { width: 64px; }
   .gruplar--salon .figur-ad { font-size: 12px; }
   .gruplar--salon .grup-etiket { font-size: var(--punto-kucuk); }
-  .grup-uyari, .gruplar--salon .grup-uyari { font-size: 11px; padding: 3px 7px; }
+  .grup-uyari, .gruplar--salon .grup-uyari { max-width: 100%; font-size: 12px; padding: 3px 8px; white-space: normal; text-align: center; }
 }
 
 /* Sakin hareket (Şevval isteği 2026-10-06): figürler ayaklarının üstünde hafifçe salınır (her biri farklı anda),

@@ -106,7 +106,7 @@
   border-radius: var(--kose-tam); background: var(--sicak-zemin); }
 .rp-yogunluk-cubuk span { display: block; width: 100%; border-radius: var(--kose-tam); background: var(--sicak); transition: height var(--gecis); }
 .rp-yogunluk-eksen { display: flex; justify-content: space-between; color: var(--metin-2); font-size: 12px; }
-.rp-yogunluk-sayi { min-height: 14px; color: var(--metin-2); font-size: 11px; }
+.rp-yogunluk-sayi { min-height: 15px; color: var(--metin-2); font-size: 12px; }
 /* Saat çipleri: "Tüm gün" ya da bir saat (bölmeli seçici görünümünde). */
 .rp-saat-cipleri { display: flex; gap: 2px; width: max-content; max-width: 100%; padding: 4px; overflow-x: auto;
   border-radius: 12px; background: var(--yuzey-2); scrollbar-width: none; }
@@ -115,6 +115,7 @@
   color: var(--metin-2); font: inherit; font-size: var(--punto-kucuk); font-weight: 500; cursor: pointer; transition: background-color var(--gecis); }
 .rp-saat-cip:hover { background: var(--seg-uzerinde); color: var(--metin); }
 .rp-saat-cip--secili, .rp-saat-cip--secili:hover { background: var(--secili); color: var(--metin); box-shadow: var(--golge-isilti); }
+@media (max-width: 1024px) { .rp-saat-cip { min-height: 36px; } }
 
 /* --- Tablolar: kartın içinde; başlık satırı dolgulu, büyük harfli küçük etiket --- */
 .rp-kaydir { overflow-x: auto; -webkit-overflow-scrolling: touch; }

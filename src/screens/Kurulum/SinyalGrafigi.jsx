@@ -44,7 +44,10 @@ export default function SinyalGrafigi({ veri, hepsi = false, esik, pencere, kisi
   const sagda = genislik >= LEJANT_SAGDA
   const cizimGenisligi = sagda ? genislik - LEJANT_GENIS - LEJANT_ARA : genislik
   const SAG = sagda ? SAG_GENIS : SAG_DAR
-  const G = Math.max(160, cizimGenisligi - SOL - SAG)
+  // Çizim alanı kaba sığar (en dar telefonda 320 px'te ~110 px): eskiden en az 160 px'ti, 360 px'ten dar ekranda
+  // etiketler kartın dışına taşıyordu (21.12.2026).
+  const G = Math.max(100, cizimGenisligi - SOL - SAG)
+  const dar = G < 150 // kısa yazılar
   const Y = grafikYuksekligi(genislik, ekranY, tamEkran)
   const odak = uzerinde ?? sabit
 
@@ -94,10 +97,10 @@ export default function SinyalGrafigi({ veri, hepsi = false, esik, pencere, kisi
             {(G < 380 ? [pencere, 0] : [pencere, pencere * 2 / 3, pencere / 3, 0]).map((sn) => (
               <text key={sn} x={x(sn)} y={UST + Y + 18} className="grafik-eksen"
                 textAnchor={sn === 0 ? 'end' : sn === pencere ? 'start' : 'middle'}>
-                {sn === 0 ? 'şimdi' : `${Math.round(sn)} sn önce`}
+                {sn === 0 ? 'şimdi' : `${Math.round(sn)} sn${dar ? '' : ' önce'}`}
               </text>
             ))}
-            <text x={SOL + 8} y={y(Y_UST) + 16} className="grafik-bolge-yazi">eşik üstü — yakın</text>
+            <text x={SOL + 8} y={y(Y_UST) + 16} className="grafik-bolge-yazi">{dar ? 'yakın' : 'eşik üstü — yakın'}</text>
 
             {seriler.map((s) => (
               // Eşik altındaki çift soluk: göz önce "yakın" sayılanlara gider.
