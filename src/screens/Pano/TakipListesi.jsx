@@ -27,23 +27,28 @@ function Avatar({ kisi, kucuk = false }) {
 
 // Kişi ekleme: öneri listeli arama (combobox) + şirket seçimi. Kutuya tıklayınca herkes listelenir; yazdıkça ya da
 // şirket seçince liste daralır. ↑ ↓ ile gezilir, Enter ile eklenir, Esc kapatır ve yazıyı temizler.
+// Biri eklenince liste kapanır (Şevval, 20.12.2026; mobil uygulamayla aynı): başka biri için kutuya yeniden dokunulur.
+// Dokunarak / tıklayarak eklenince kutu da odağı bırakır (telefonda klavye kapanır); Enter'la eklenince odak kutuda
+// kalır, yazmaya devam edilebilir.
 function KisiEkle({ people, takip, onEkle }) {
   const [metin, setMetin] = useState('')
   const [kurum, setKurum] = useState('')
   const [isaret, setIsaret] = useState(0)
   const [acik, setAcik] = useState(false)
   const kutuRef = useRef(null)
+  const girdiRef = useRef(null)
   const kapat = useCallback(() => setAcik(false), [])
   useDisariKapat(acik, kapat, kutuRef)
   const kurumListesi = useMemo(() => kurumlar(people), [people])
   const { oneriler, zatenTakipte } = takipOnerileri(people, takip, metin, kurum)
   const hi = Math.max(0, Math.min(isaret, oneriler.length - 1))
 
-  const ekle = (k) => {
+  const ekle = (k, { klavyeyle = false } = {}) => {
     onEkle(k)
     setMetin('')
     setIsaret(0)
-    if (!kurum) setAcik(false) // şirket seçiliyken liste açık kalır: aynı şirketten art arda eklenebilsin
+    setAcik(false)
+    if (!klavyeyle) girdiRef.current?.blur()
   }
   // Klavyeyle gezerken işaretli satır listenin görünen yerinde kalsın (fareyle üzerine gelince kaydırılmaz).
   const klavyeyleIsaretle = (i) => {
@@ -56,7 +61,7 @@ function KisiEkle({ people, takip, onEkle }) {
       if (acik) klavyeyleIsaretle(Math.min(hi + 1, oneriler.length - 1))
       else setAcik(true)
     } else if (e.key === 'ArrowUp') { e.preventDefault(); klavyeyleIsaretle(Math.max(hi - 1, 0)) }
-    else if (e.key === 'Enter') { e.preventDefault(); if (acik && oneriler.length) ekle(oneriler[hi]) }
+    else if (e.key === 'Enter') { e.preventDefault(); if (acik && oneriler.length) ekle(oneriler[hi], { klavyeyle: true }) }
     else if (e.key === 'Escape') { setMetin(''); setIsaret(0) }
   }
   // Şirket seçilince o şirketin kişileri aramanın altında listelenir. Odak seçimde kalır: klavyeyle şirketler
@@ -73,7 +78,7 @@ function KisiEkle({ people, takip, onEkle }) {
       <div className="takip-ara arama-kutu">
         <label htmlFor="takip-ara" className="gorunmez">Takip listesine kişi ekle: isim ya da şirket</label>
         <Simge ad="kisiEkle" boyut={18} />
-        <input id="takip-ara" className="arama" type="text" role="combobox" aria-autocomplete="list"
+        <input id="takip-ara" ref={girdiRef} className="arama" type="text" role="combobox" aria-autocomplete="list"
           aria-controls="takip-oneriler" aria-expanded={acik}
           aria-activedescendant={acik && oneriler.length ? `takip-oneri-${oneriler[hi].id}` : undefined}
           autoComplete="off" spellCheck={false} placeholder="İsim ya da şirket yazın" value={metin}
