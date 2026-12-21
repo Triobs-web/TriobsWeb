@@ -49,7 +49,7 @@ function Uygulama() {
     <CanliSaglayici etkin={canliEtkin} grafik={rota === 'kurulum'}>
       <div className={`uygulama ${menu.length > 1 ? 'uygulama--alt-cubuklu' : ''}`}>
         <UstMenu menu={menu} rota={rota} kullanici={oturum?.kullanici ?? null} etkinlik={oturum?.etkinlik ?? null}
-          onEtkinlikDegistir={oturum?.etkinlikDegistir} onCikis={oturum?.cikis} />
+          onEtkinlikDegistir={oturum?.etkinlikDegistir} onSifreDegistir={oturum?.sifreDegistir} onCikis={oturum?.cikis} />
         {rota === 'kart-ver' && <KartVerEkrani />}
         {rota === 'kurulum' && <KurulumEkrani />}
         {rota === 'rapor' && <RaporEkrani />}

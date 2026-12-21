@@ -1,6 +1,7 @@
 // Üst menü (tasarım tuvali): solda Triobs logosu (yazı logosu, components/Marka.jsx) ve ekranlar (simgeli hap
 // bağlantılar, seçili olan koyu lacivert); sağda hesap düğmesi (baş harfli yuvarlak; genişte yanında ad ve
-// organizasyon). Hesap menüsü: kim, açık etkinlik, "Etkinliği değiştir" ve "Çıkış yap". Etkinlik yalnız buradan
+// organizasyon). Hesap menüsü: kim, açık etkinlik, "Etkinliği değiştir", "Şifreyi değiştir" ve "Çıkış yap" (mobil
+// uygulamadaki Hesap gibi). Etkinlik yalnız buradan
 // değiştirilir (Şevval, 20.12.2026; mobil uygulamayla aynı: sayfalardaki "Etkinlik değiştir" düğmeleri kalktı).
 // Telefon ve tablette (≤900) ekranlar ekranın altındaki sabit çubuğa iner (simge + ad, eşit sütunlar). Tek ekranlık
 // rolde (görevli) alt çubuk çizilmez; hesap menüsü onda da vardır.
@@ -25,7 +26,7 @@ function menuTusu(e, panel) {
   ogeler[hedef].focus()
 }
 
-function HesapMenusu({ kullanici, etkinlik, onEtkinlikDegistir, onCikis }) {
+function HesapMenusu({ kullanici, etkinlik, onEtkinlikDegistir, onSifreDegistir, onCikis }) {
   const [acik, setAcik] = useState(false)
   const ref = useRef(null)
   const panelRef = useRef(null)
@@ -66,6 +67,13 @@ function HesapMenusu({ kullanici, etkinlik, onEtkinlikDegistir, onCikis }) {
               <span>Etkinliği değiştir</span>
             </button>
           )}
+          {onSifreDegistir && (
+            <button type="button" role="menuitem" className="ust-menu-hesap-oge" onClick={sec(onSifreDegistir)}
+              data-test="sifre-degistir-ac">
+              <Simge ad="kilit" boyut={18} />
+              <span>Şifreyi değiştir</span>
+            </button>
+          )}
           <button type="button" role="menuitem" className="ust-menu-hesap-oge" onClick={sec(onCikis)} data-test="cikis">
             <Simge ad="cikis" boyut={18} />
             <span>Çıkış yap</span>
@@ -76,7 +84,7 @@ function HesapMenusu({ kullanici, etkinlik, onEtkinlikDegistir, onCikis }) {
   )
 }
 
-export default function UstMenu({ menu, rota, kullanici, etkinlik = null, onEtkinlikDegistir, onCikis }) {
+export default function UstMenu({ menu, rota, kullanici, etkinlik = null, onEtkinlikDegistir, onSifreDegistir, onCikis }) {
   const altCubuk = menu.length > 1
   return (
     <header className={`ust-menu ${altCubuk ? 'ust-menu--alt-cubuklu' : ''}`}>
@@ -101,7 +109,8 @@ export default function UstMenu({ menu, rota, kullanici, etkinlik = null, onEtki
       </div>
       <div className="ust-menu-sag">
         {kullanici && (
-          <HesapMenusu kullanici={kullanici} etkinlik={etkinlik} onEtkinlikDegistir={onEtkinlikDegistir} onCikis={onCikis} />
+          <HesapMenusu kullanici={kullanici} etkinlik={etkinlik} onEtkinlikDegistir={onEtkinlikDegistir}
+            onSifreDegistir={onSifreDegistir} onCikis={onCikis} />
         )}
       </div>
     </header>
