@@ -7,7 +7,7 @@ import { useCanli } from '../../api/CanliVeri.jsx'
 import { useKalici } from '../../api/useKalici.js'
 import { useDemo } from '../../api/useDemo.js'
 import { demoVarMi, adresTemizle } from '../../api/http.js'
-import { ornekTakip, takipAnahtari } from '../../api/takip.js'
+import { ornekTakip, takipAnahtari, takibeEkle, takiptenCikar } from '../../api/takip.js'
 import { KURULUM_ADRESI, sunumAdresi } from '../../api/useRota.js'
 import { veriCanli, beklemeMetni } from '../../api/durum.js'
 import { apiModuMu } from '../../api/oturum.js'
@@ -96,7 +96,11 @@ export default function PanoEkrani() {
         <AltSerit durum={durum} />
       </footer>
 
-      {seciliKisi && <DetayPaneli kisi={seciliKisi} durum={durum} onKapat={() => setSeciliId(null)} />}
+      {seciliKisi && (
+        <DetayPaneli kisi={seciliKisi} durum={durum} takipte={takip.includes(seciliKisi.id)}
+          onTakipDegistir={() => setTakip((t) => (t.includes(seciliKisi.id) ? takiptenCikar(t, seciliKisi.id) : takibeEkle(t, seciliKisi.id)))}
+          onKapat={() => setSeciliId(null)} />
+      )}
     </div>
   )
 }

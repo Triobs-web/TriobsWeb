@@ -2,6 +2,8 @@
 // Ad, altında meslek · kurum · yıldız (rol yok, 18.12.2026), kart no + "kiminle ne kadar" + kart durumu. Tek panel.
 // Faz 4 (brief §7): görüşme zaman çizelgesi, "kartı değiştir" kısayolu (pil gösterilmez, 07.10.2026; "iade al"
 // kısayolu Kart Ver'deki iade kipiyle birlikte kaldırıldı, 14.12.2026).
+// "Takip et" / "Takipten çıkar" (21.12.2026; mobil uygulamanın kişi ayrıntısıyla aynı): figürdeki gri bir kişi de
+// buradan takip listesine eklenir.
 import { useEffect, useRef } from 'react'
 import { durumCumlesi, kisiGorusmeleri, gorunenAd } from '../../api/durum.js'
 import { sureYazisi, onceYazisi } from '../../api/format.js'
@@ -12,7 +14,7 @@ import { kartVerAdresi, kartDegistirAdresi } from '../../api/useRota.js'
 import ZamanCizelgesi from '../../components/ZamanCizelgesi.jsx'
 import './DetayPaneli.css'
 
-export default function DetayPaneli({ kisi, durum, onKapat }) {
+export default function DetayPaneli({ kisi, durum, takipte = false, onTakipDegistir, onKapat }) {
   const gorusmeler = kisiGorusmeleri(kisi.id, durum.edges, durum.people)
   const apiRef = useRef(null)
   if (apiRef.current === null) apiRef.current = new RaporApi()
@@ -57,7 +59,13 @@ export default function DetayPaneli({ kisi, durum, onKapat }) {
           <div><dt>Bugünkü toplam</dt><dd className="sayi">{sureYazisi(kisi.min)}</dd></div>
         </dl>
 
-        <nav className="detay-kisayol" aria-label="Kart işlemleri" data-test="detay-kisayol">
+        <nav className="detay-kisayol" aria-label="Kişi işlemleri" data-test="detay-kisayol">
+          {onTakipDegistir && (
+            <button type="button" className={`detay-kisayol-bag ${takipte ? '' : 'detay-kisayol-bag--birincil'}`}
+              onClick={onTakipDegistir} aria-pressed={takipte} data-test="detay-takip">
+              {takipte ? 'Takipten çıkar' : 'Takip et'}
+            </button>
+          )}
           {kayit ? (
             <a className="detay-kisayol-bag" href={kartDegistirAdresi(kisi.id)} data-test="kisayol-degistir">Kartı değiştir</a>
           ) : veri && (
