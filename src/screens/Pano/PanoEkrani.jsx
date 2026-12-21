@@ -59,11 +59,19 @@ export default function PanoEkrani() {
   const seciliKisi = durum?.people.find((k) => k.id === seciliId)
 
   if (!durum) {
+    // Sunucu bu etkinliği reddettiyse (403) yeniden denenmez: etkinlik listesine dönüş yolu burada da durur
+    // (etkinlik başka her yerde yalnız hesap menüsünden değiştirilir; mobil uygulamanın ret kartı gibi).
+    const reddedildi = hata === 'yetki' && oturum
     return (
-      <main className="pano pano--bos">
+      <main className="pano pano--bos" data-test={reddedildi ? 'pano-ret' : undefined}>
         <p className="bilgi">
           {beklemeMetni(hata)}
         </p>
+        {reddedildi && (
+          <button type="button" className="dugme dugme--ikincil" onClick={oturum.etkinlikDegistir} data-test="etkinliklere-don">
+            Etkinliklere dön
+          </button>
+        )}
       </main>
     )
   }

@@ -5,8 +5,6 @@
 .rp-bas { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 32px; }
 .rp-bas-sol { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .rp-ust { margin: 0; color: var(--metin-2); font-size: var(--punto); }
-.rp-ust-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-.rp-etkinlik-degistir { min-height: 28px; gap: 6px; font-size: var(--punto-kucuk); }
 .rp-bas h1 { margin: 0; font-size: var(--punto-dev); line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
 .rp-meta { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 4px 0 0; padding: 0; list-style: none; color: var(--metin-2); font-size: var(--punto); }
 .rp-meta li { display: inline-flex; align-items: center; gap: 8px; }
@@ -232,7 +230,7 @@
 
 /* --- Yazdırma / PDF: menü, araçlar ve sekmeler gizli; beyaz zemin; satırlar sayfa arasında bölünmez --- */
 @media print {
-  .uyg-nav, .ust-menu, .rp-araclar, .rp-sekmeler, .rp-sekme-nobetci, .kr-araclar, .rp-etkinlik-degistir { display: none !important; }
+  .uyg-nav, .ust-menu, .rp-araclar, .rp-sekmeler, .rp-sekme-nobetci, .kr-araclar { display: none !important; }
   body, .rapor, .rp-tablo, .rp-izgara-kart, .rp-eslesmeler, .rp-yogunluk, .rp-kaydir, .rp-bos { background: var(--yuzey) !important; }
   .sayfa.rapor { max-width: none; padding: 0; gap: 14pt; }
   .rp-izgara-kart, .rp-eslesmeler, .rp-yogunluk { break-inside: avoid; border: 1px solid var(--cizgi); }
