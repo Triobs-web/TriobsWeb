@@ -1,7 +1,7 @@
 // Rol menüsü ve rota koruması (spec §10-4): görevli yalnız Kart Ver; organizatör/admin dört ekran (Yönetim yok).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sekmeler, izinliRota, kayitliEtkinlikGecerli, secilebilirEtkinlikler, kapiAsamasi, sunumIzinli } from './rolMenusu.js'
+import { sekmeler, izinliRota, kayitliEtkinlikGecerli, secilebilirEtkinlikler, kapiAsamasi, sunumIzinli, kendiligindenAcilacak } from './rolMenusu.js'
 
 const DORT = [
   { rota: 'pano', yol: '#/', etiket: 'Pano' },
@@ -112,4 +112,17 @@ test('kapiAsamasi: geçici şifre önce; geçerli kayıt → hazir; yoksa seçic
   assert.equal(kapiAsamasi(ben, LISTE, { kullaniciId: 'u1', etkinlikId: 'e1' }), 'hazir')
   assert.equal(kapiAsamasi(ben, LISTE, null), 'secim')
   assert.equal(kapiAsamasi({ ...ben, sifreDegistirmeli: true }, [], null), 'sifre')
+})
+
+test('kendiligindenAcilacak: tek süren (arşivli sayılmaz) → onun kimliği', () => {
+  const tek = LISTE.filter((e) => e.id !== 'e6') // e1 süren, e2 arşivli süren
+  assert.equal(kendiligindenAcilacak(tek), 'e1')
+})
+
+test('kendiligindenAcilacak: birden çok süren, hiç süren yok, boş ya da liste yok → null', () => {
+  assert.equal(kendiligindenAcilacak(LISTE), null) // e1 ve e6 sürüyor
+  assert.equal(kendiligindenAcilacak(LISTE.filter((e) => e.durum !== 'suruyor')), null)
+  assert.equal(kendiligindenAcilacak(LISTE.filter((e) => e.id === 'e2')), null) // yalnız arşivli süren
+  assert.equal(kendiligindenAcilacak([]), null)
+  assert.equal(kendiligindenAcilacak(undefined), null)
 })
