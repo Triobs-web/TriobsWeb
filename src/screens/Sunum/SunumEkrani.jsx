@@ -3,15 +3,18 @@
 // "Bütün salon" sayfası ve "Sunum modu" düğmesi kalktı, tek büyük görünüm bu sayfa). Menü, liste, bildirim yok;
 // figürlere tıklanmaz. Takip listesindekiler kırmızı, diğerleri gri (liste Pano'dakiyle aynı yerden okunur).
 // İsimli ya da isimsiz: salondaki ekrana verilecekse "İsimsiz". Figürlerin boyu sürgüyle ayarlanır (tarayıcıda saklanır).
+// Şevval, 20.12.2026 (mobil uygulamayla aynı): özet sayılar burada yok, yalnız figürler; figür alanı 0,5×–4×
+// yakınlaştırılır (iki parmak, Ctrl/⌘ + tekerlek, − / + / Sığdır), büyükken kaydırılır (components/YakinlastirmaAlani).
 import { useEffect, useState } from 'react'
 import { usePano } from '../../api/usePano.js'
 import { useKalici } from '../../api/useKalici.js'
-import { ozetKutulari, veriCanli, beklemeMetni } from '../../api/durum.js'
+import { veriCanli, beklemeMetni } from '../../api/durum.js'
 import { takipAnahtari } from '../../api/takip.js'
 import { FIGUR_BOYUTU, figurBoyutu, figurOlcegi } from '../../api/gruplar.js'
 import { isimsizMi, sunumAdresi, SUNUMDAN_CIKIS } from '../../api/useRota.js'
 import { useOturum } from '../Giris/OturumKapisi.jsx'
 import CanliGruplar from '../../components/CanliGruplar.jsx'
+import YakinlastirmaAlani from '../../components/YakinlastirmaAlani.jsx'
 import HataBantlari from '../../components/HataBantlari.jsx'
 import '../../components/TemaSecici.css'
 import './SunumEkrani.css'
@@ -81,18 +84,9 @@ export default function SunumEkrani() {
         <time className="sunum-saat sayi">{durum.clock.slice(0, 5)}</time>
       </header>
 
-      <CanliGruplar people={durum.people} live={durum.live} takip={takip} butunSalon isimsiz={isimsiz} />
-
-      <footer className="sunum-alt-serit">
-        <ul className="sunum-kutular">
-          {ozetKutulari(durum).map((k) => (
-            <li key={k.ad} className="sunum-kutu">
-              <span className="sunum-deger sayi">{k.deger}</span>
-              <span className="sunum-kutu-ad">{k.ad}</span>
-            </li>
-          ))}
-        </ul>
-      </footer>
+      <YakinlastirmaAlani className="sunum-sahne" etiket="Salon: şu an birlikte olanlar">
+        <CanliGruplar people={durum.people} live={durum.live} takip={takip} butunSalon isimsiz={isimsiz} />
+      </YakinlastirmaAlani>
     </main>
   )
 }
