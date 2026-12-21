@@ -1,10 +1,12 @@
 // Karşılama masası (brief §6), tek sayfa (tasarım tuvali "Kart ver"): solda kişi listesi, sağda Kişi ekle / Kart ver
 // paneli (KartMasasi) ve son atamayı geri alma (§6 "Yanlış atama düzeltme"). "Kart iadesi" ve "Uyarılar" kipleri
 // kaldırıldı (Şevval kararı, 14.12.2026): sayfa yalnız kart vermek içindir. Kart duyulmadı / kayıp kart uyarısı da yok
-// (Şevval, 20.12.2026: böyle bir özellik henüz yok). Sunucuyla masaApi üzerinden konuşulur.
+// (Şevval, 20.12.2026: böyle bir özellik henüz yok). Sunucuyla masaApi üzerinden konuşulur. Kişi listesi canlıdır
+// (api/useKatilimcilar): başka bir cihazdan kart verilince ya da kişi eklenince kendiliğinden tazelenir.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MasaApi } from '../../api/masaApi.js'
 import { useKartlar } from '../../api/useKartlar.js'
+import { useKatilimcilar } from '../../api/useKatilimcilar.js'
 import { rotaKart, rotaParametresi, kartVerAdresi } from '../../api/useRota.js'
 import { geriAlinabilir, GERI_AL_DK } from '../../api/masaYardim.js'
 import KartMasasi from './KartMasasi.jsx'
@@ -19,7 +21,6 @@ export default function KartVerEkrani() {
   if (apiRef.current === null) apiRef.current = new MasaApi()
   const api = apiRef.current
 
-  const [katilimcilar, setKatilimcilar] = useState(null)
   const [sonAtama, setSonAtama] = useState(null) // { ad, kart, eskiKart, yeni, zaman } — geri alınabilir
   const [geriAliniyor, setGeriAliniyor] = useState(false)
   const [bilgi, setBilgi] = useState(null)       // kısa sonuç mesajı (ekleme / geri al / düzenleme)
@@ -31,7 +32,9 @@ export default function KartVerEkrani() {
   const [kisayol, setKisayol] = useState(() => rotaParametresi(window.location.hash, 'degistir'))
 
   const { kartlar, hata: kartHatasi } = useKartlar(api)
-  const [kisiHatasi, setKisiHatasi] = useState(false)
+  // Okunamazsa son liste korunur ve bant çıkar; kartların atama imzası değişince, 10 sn'de bir ve sayfaya dönülünce
+  // yeniden okunur. yukle(): masanın kendi işleminden sonra (sonucu bekler).
+  const { katilimcilar, hata: kisiHatasi, yenile: yukle } = useKatilimcilar(api, kartlar)
 
   const panelAc = useCallback((p) => setPanel((o) => ({ acik: true, ...p, surum: o.surum + 1 })), [])
   // Olay nesnesiyle de çağrılır (örtüye tıklama): yalnız 'arama' odağı anlamlıdır.
@@ -39,17 +42,6 @@ export default function KartVerEkrani() {
     ...BOS_PANEL, surum: o.surum + 1, odak: odak === 'arama' ? 'arama' : undefined,
   })), [])
 
-  // Yükleme başarısızsa son liste KORUNUR (boş liste "kayıt yok" sanılıp aynı kişi ikinci kez
-  // eklenmesin); bant gösterilir ve birkaç saniyede bir yeniden denenir (brief §11).
-  const yukle = useCallback(() => api.kisileriGetir()
-    .then((l) => { setKatilimcilar(l); setKisiHatasi(false) })
-    .catch(() => setKisiHatasi(true)), [api])
-  useEffect(() => { yukle() }, [yukle])
-  useEffect(() => {
-    if (!kisiHatasi) return
-    const z = setInterval(yukle, 3000)
-    return () => clearInterval(z)
-  }, [kisiHatasi, yukle])
   const kopuk = kisiHatasi || kartHatasi
 
   // Son atama brief §6 gereği "birkaç dakika" geri alınabilir; süre dolunca not kalkar.

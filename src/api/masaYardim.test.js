@@ -1,7 +1,8 @@
 // Karşılama masası saf yardımcıları — kayıtlı kişi araması + form geçerliliği.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { katilimciAra, formGecerli, acikKartlar, geriAlinabilir, GERI_AL_DK, duzenlemeFarki, kisiDurumu, kartBekleyenler, acikEsikSn } from './masaYardim.js'
+import { katilimciAra, formGecerli, acikKartlar, geriAlinabilir, GERI_AL_DK, duzenlemeFarki, kisiDurumu, kartBekleyenler, acikEsikSn,
+  atamaImzasi, atamaDegisti } from './masaYardim.js'
 
 const LISTE = [
   { kisiId: 'k1', ad: 'Ayşe Demir', kurum: 'Atlas Ventures', rol: 'investor' },
@@ -219,4 +220,34 @@ test('kart satırı: boş (isteğe bağlı / zorunlu), geçersiz, kendi kartı, 
   assert.deepEqual(satir('7', { kisiId: 'y' }, { kisi: cem }), { tur: 'tamam', metin: 'Kart 7 boşta.', engel: null }, 'uzun süre duyulmasa da')
   assert.deepEqual(satir('9', {}, { istegeBagli: true }).tur, 'tamam') // hiç duyulmamış
   assert.deepEqual(kartSatiri('8', kartDurumu('8', ortak)), { tur: 'tamam', metin: 'Kart 8 boşta.', engel: null })
+})
+
+// Canlı eşitleme (21.12.2026): kişi listesi kartların atama imzası değişince yeniden okunur.
+test('atamaImzasi: atanmış kartların "kart:kişi" çiftleri, kart numarasına göre sıralı', () => {
+  const kartlar = [
+    { kart: '14', atanan: 'k12', seenAgo: 0.6 },
+    { kart: '3', atanan: 'k7', seenAgo: 40 },
+    { kart: '22', atanan: null, seenAgo: 1 },
+    { kart: '9', seenAgo: 2 }, // alan hiç yok (sunucu göndermiyor): atanmamış sayılır
+  ]
+  assert.equal(atamaImzasi(kartlar), '3:k7|14:k12')
+  // Sıra ve duyulma (seenAgo) imzayı değiştirmez.
+  assert.equal(atamaImzasi([...kartlar].reverse().map((k) => ({ ...k, seenAgo: 99 }))), '3:k7|14:k12')
+  assert.equal(atamaImzasi([]), '')
+  assert.equal(atamaImzasi(null), null)
+})
+
+test('atamaImzasi: başka cihazdan kart verilince, geri alınınca ya da el değiştirince değişir', () => {
+  const once = atamaImzasi([{ kart: '14', atanan: 'k12' }, { kart: '22', atanan: null }])
+  assert.notEqual(atamaImzasi([{ kart: '14', atanan: 'k12' }, { kart: '22', atanan: 'k30' }]), once) // yeni atama
+  assert.notEqual(atamaImzasi([{ kart: '14', atanan: null }, { kart: '22', atanan: null }]), once) // geri alındı
+  assert.notEqual(atamaImzasi([{ kart: '14', atanan: 'k5' }, { kart: '22', atanan: null }]), once) // başkasına geçti
+})
+
+test('atamaDegisti: ilk okuma ve okunamayan liste değişiklik sayılmaz', () => {
+  assert.equal(atamaDegisti(null, '3:k7'), false)
+  assert.equal(atamaDegisti('3:k7', null), false)
+  assert.equal(atamaDegisti('3:k7', '3:k7'), false)
+  assert.equal(atamaDegisti('3:k7', '3:k7|14:k12'), true)
+  assert.equal(atamaDegisti('', '14:k12'), true) // hiç atama yokken ilk kart verildi
 })

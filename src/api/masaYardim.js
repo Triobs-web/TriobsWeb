@@ -90,6 +90,22 @@ export function acikKartlar(kartlar, esikSn = ACIK_ESIK_SN) {
     .sort((a, b) => Number(a.kart) - Number(b.kart))
 }
 
+/**
+ * Kartların atama imzası (/api/cards → `kart`, `atanan`): atanmış kartların "kart:kişi" çiftleri, kart numarasına göre
+ * sıralı ("3:k7|14:k12"). Başka bir cihazdan (telefon, NFC, başka tarayıcı) kart verilince ya da geri alınınca değişir;
+ * boştaki kartların duyulup duyulmaması değiştirmez. Liste yoksa null.
+ */
+export function atamaImzasi(kartlar) {
+  if (!Array.isArray(kartlar)) return null
+  return kartlar
+    .filter((k) => k?.atanan != null && k.atanan !== '')
+    .map((k) => `${k.kart}:${k.atanan}`)
+    .sort((a, b) => (parseInt(a, 10) - parseInt(b, 10)) || a.localeCompare(b))
+    .join('|')
+}
+/** İki imza arasında atama değişti mi? İlk okuma (önceki yok) ya da okunamayan liste değişiklik sayılmaz. */
+export const atamaDegisti = (onceki, yeni) => onceki != null && yeni != null && onceki !== yeni
+
 // Brief §6 "Yanlış atama düzeltme": son birkaç dakikadaki atama geri alınabilir.
 export const GERI_AL_DK = 5
 export function geriAlinabilir(atama, simdi = Date.now(), pencereDk = GERI_AL_DK) {
