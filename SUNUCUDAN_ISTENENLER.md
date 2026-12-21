@@ -336,3 +336,13 @@ değişmez). `yildiz` (0–5) herkes için gönderilir; `asama` hiç gönderilme
 bir kısmı yıldızlı; yıldız her rolde 0–5; `asama` yok; CSV'de `rol` / `aşama` sütunu yok sayılır, `meslek` okunur;
 kural grupları yıldıza göre; `deal` / `repeat` bildirimi yok; "Önemli kişi yalnız" rolden bağımsız; etkinlik adı
 "Örnek Etkinlik".
+
+## 13. Kart Ver'de cihazlar arası canlı eşitleme ve NFC (21.12.2026) — gerçek sunucudan **isteniyor**
+
+- **Canlı eşitleme:** karşılama masasında telefonlar (NFC ile) ve web aynı anda kart veriyor. Bugün arayüz yoklayarak
+  eşitlenir: `/api/cards` 3 sn'de bir okunur, `atanan` imzası değişince `/api/people` yeniden okunur; kişi listesi
+  ayrıca 10 sn'de bir ve sekmeye dönülünce tazelenir. Başka cihazdaki atama 3 sn içinde, kartsız yeni kişi 10 sn
+  içinde görünür. ≤ 1 sn için istek (masa akışı SSE ya da `ETag`/304): mobil deposunda
+  `docs/CANLI_ESITLEME_ISTEGI.md`.
+- **NFC kart kaydı:** `GET/PUT/DELETE /v1/nfc-kartlar` (mobil deposunda `docs/NFC_KART_ISTEGI.md`). 21.12.2026'da
+  canlı sunucuda `GET /v1/nfc-kartlar` 404 dönüyor (uç yok); uç gelene kadar telefonda "Kartı okut" görünmez.
