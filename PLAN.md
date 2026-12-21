@@ -57,6 +57,10 @@
 > - **Sunucudan istenen:** `SUNUCUDAN_ISTENENLER.md` §12. Gerçek sunucu değişene kadar: yatırımcı olmayana verilen
 >   yıldız sıfırlanır, rol sütunsuz CSV reddedilir, bildirim metinlerinde eski sözcükler geçer.
 > - **Silinen kod:** `IadePaneli.jsx`, `RolRozeti.jsx`, `RolRozeti.css` (kullanılmıyordu; içlerinde rol şekilleri vardı).
+>
+> **21.12.2026 (gece turu, dal `gece-21-12`):** marka her yerde Triobs (logo, giriş canlandırması), etkinlik yalnız hesap
+> menüsünden değiştirilir, Büyük görünümde yakınlaştırma, Kart Ver'de canlı kişi listesi, telefon taraması. Ayrıntı ve
+> **onay bekleyen varsayılan kararlar:** Bölüm 2'nin sonundaki **"Gece turu 21.12.2026"**.
 
 ### Tek cümlede durum
 Brief §12'deki **beş önceliğin hepsi bitti** (Faz 0–5) ve üstüne bir **uçtan uca tarama + düzeltme turu** ile
@@ -820,7 +824,8 @@ yerde (`Kurulum/useEsikAyari.js`), başlıktaki küçük ayar ile eşik kartı o
 - **Etkinlik seçimi:** sayısı 0 olan süzgeç gizli. Kısa etkinlikte ilerleme "2 sa geçti / 4 sa kaldı", iki günden
   uzunda "60 günün 27. günü / 33 gün kaldı". Üst çubukta kullanıcının adı ve baş harfleri.
 - **Yeşil:** "Canlı" ve "Alıcı bağlı" haplarında da kullanılıyor (kural: yeşil = şu an birlikte **ve olumlu durum**).
-- **Marka:** menüde "Triobs", giriş ekranında "Lu'meet" yazıyor; hangisi kalacak?
+- ~~**Marka:** menüde "Triobs", giriş ekranında "Lu'meet" yazıyor; hangisi kalacak?~~ → her yerde Triobs (Şevval,
+  20.12.2026; gece turu 21.12.2026).
 
 **Onaylanıp uygulananlar (Şevval: "uygula", 14.12.2026):**
 - ✅ Kullanılmayan dosyalar silindi: `screens/Pano/Selam.jsx|css`, `UstSerit.jsx|css`, `screens/KartVer/KisiSecAdim.jsx`,
@@ -859,6 +864,61 @@ alt sekme çubuğunun üstünde kalıyor.
 **Not (bu turdan önce de böyleydi):** deneme sunucusu (`mock.js`) durumda `kalibrasyon` alanını hiç göndermediği için
 Grafik'teki "Kart kalibrasyonu" kutusu orada hep "Kalibrasyon bilgisi okunuyor…" der. Gerçek API `null` gönderir (kutu
 çizilmez), pano.py dolu gönderir.
+
+### ✅ Gece turu 21.12.2026 (dal `gece-21-12`; Şevval'in 20.12.2026 kararları + mobil uygulamayla eşitleme + telefon taraması)
+Kaynak: mobil deponun `README.md`'si ve `docs/superpowers/plans/2026-12-19-web-esitleme-2.md` (madde 13–16). Her adım ayrı
+commit; her adımda `npm test` ve `npm run build`. Push yapılmadı.
+
+| Commit | Ne değişti |
+|---|---|
+| `e6bf92b` | **Marka:** başlık Triobs; favicon (altın dolunay), apple-touch-icon (180 px), `theme-color`. Üst menü ve etkinlik seçicide yazı logosu (`components/Marka.jsx`, ~134 px, erişilebilir adı "Triobs"). Giriş ekranında Lu'meet adı ve yürüyen figürler yerine dikey logo, satır içi SVG, açılışta bir kez canlanır. Logolar `uc-evre/`'den `<metadata>` ayıklanarak alındı. Renkler `--marka-murekkep`, `--marka-altin`. |
+| `0f1cb6e` | Giriş canlandırması mobille aynı ayrıntılarda (dolunay %70'te 1,04 ve tam opak; üçüncü halka 750 ms'de gizlenir; parıltı dolunayın arkasında, ~1,5 birim bulanık). |
+| `52bbea0` | **Etkinlik yalnız hesap menüsünden değiştirilir:** Kart Ver, Grafik, Pano etkinlik kartı ve Rapor'daki düğmeler kalktı. Hesap menüsü her genişlikte (kim, açık etkinlik, Etkinliği değiştir, Çıkış yap; ayrı Çıkış düğmesi menüye taşındı). Sunucu etkinliği reddederse (403) Pano'nun boş hâlinde "Etkinliklere dön". |
+| `8190048` | **Kart Ver canlı kişi listesi** (`api/useKatilimcilar.js`): kartların atama imzası değişince hemen, sayfa görünürken 10 sn'de bir, sekmeye/pencereye dönülünce yeniden okunur; istek sürerken yenisi başlamaz; hata olursa son liste kalır. İki tarayıcıyla denendi: kart 2 sn'de, kartsız eklenen kişi 10 sn içinde öbür ekranda. |
+| `75db832` | Pano takip listesi: biri eklenince öneri listesi kapanır (şirket seçiliyken de). |
+| `caf8ecd`, `8efda33` | **Büyük görünüm:** özet sayılar kalktı; figür alanı 0,5×–4× (iki parmak, Ctrl/⌘ + tekerlek, − / + / Sığdır, + / − / 0 tuşları), büyükken kaydırılır. Bağımlılık yok (`components/YakinlastirmaAlani.jsx`, hesaplar `api/yakinlastirma.js`). Sayfa tek ekran; yan telefonda başlık ve araçlar tek satır. |
+| `d607a6a` | Kişi ayrıntısında "Takip et" / "Takipten çıkar" (mobildeki gibi). |
+| `4eca3e9` | **Telefon taraması düzeltmeleri** (aşağıda). |
+| `8561c4a` | Hesap menüsünde "Şifreyi değiştir" (mobildeki Hesap gibi; ilk giriş ekranı "Mevcut şifre" ve "Vazgeç"le). |
+
+**Giriş canlandırması (mobil aynısını uygular; süreler `api/amblem.js`'te tek yerde, testli):** toplam 1,6 sn,
+ease-out-cubic, döngü yok. 0–360 ms üç halka saat 12'den saat yönünde (her biri 180 ms, 90 ms arayla); 250–750 ms hilal,
+yarım ay, dolunay (her biri 200 ms, 150 ms arayla; dolunay 0,4 → 1,04 (%70) → 1,0); 700–1225 ms harfler 8 px yükselir
+(her biri 300 ms, 45 ms arayla); 1000–1300 ms O'nun altın yarısı alttan yukarı; 1300–1600 ms parıltı (×1,0 → 1,35,
+opaklık 0,25 → 0). "Hareketi azalt"ta son kare. Form kartının kendi açılış hareketi yoktu, öyle kaldı.
+
+**Telefon taraması:** Playwright (repo dışında, geçici klasörde) ile mock sunucuya giriş yapılıp 16 ekran durumu (giriş,
+seçici, Pano + ayrıntı + kişi ekle, hesap menüsü, Büyük görünüm, Kart Ver + Kişi ekle / Kart ver / CSV, Grafik, Rapor +
+matris + gün içi akış + kişiye özel) × 320 / 360 / 390 / 430 / 740×360 / 844×390 / 768 / 1280 tarandı; ayrıca görevli
+rolüyle Kart Ver. Ölçütler: yatay taşma, ekran dışı öğe, dokunma hedefi (≤1024'te ≥36), 12 px altı yazı, telefonda 16 px
+altı girdi, alt sekme çubuğunun altında kalan içerik, konsol hatası. Bulunup düzeltilenler: girdiler 13–15 px'ti (iOS
+yakınlaştırması) → telefonda/dokunmatikte 16 px; Grafik'te 360 px'ten dar ekranda etiketler kartın dışına taşıyordu;
+kişi ayrıntısının sonu alt sekme çubuğunun altında kalıyordu; yan telefonda sekme çubuğu çok yer kaplıyordu (artık 52 px);
+küçük dokunma hedefleri (takip satırı adı, Listeyi temizle, çıkar, eşik hapı, Kart Ver adı ve metin düğmeleri, Rapor saat
+çipleri, sürgü); 11 px yazılar (alt sekme adları, "5 dk üzeri görüşme", yoğunluk sayıları). Kişi ekleme kutusu telefonda
+dokununca ekranın üstüne kayar; `interactive-widget=resizes-content` (Android'de klavye açılınca alttan açılan pencereler
+klavyenin üstünde). Son tarama: dokunmatik genişliklerde sorun yok; 1280'de yalnız fareyle kullanılan 32 px düğmeler.
+
+**Varsayılanla verilen kararlar — Şevval'in onayını bekliyor:**
+- Koyu tema yok (22.11.2026'da kalktı): logo hep açık zemin sürümüyle ("-acik"); koyu tema gelirse yalnız iki marka token'ı değişir.
+- `theme-color` sayfanın tepesindeki zemin rengi (#bac8da), lacivert değil.
+- Giriş canlandırmasında belirtilmeyen süreler: halka 180 ms, evre 200 ms, harf 300 ms, O'nun yarısı 1000–1300 ms
+  (mobil ajan aynılarını kullanmalı).
+- Bilgisayarda da hesap menüsü: ad ve organizasyon düğme olur, ayrı "Çıkış" düğmesi menüye girdi.
+- Kişi ekle: biri eklenince şirket seçimi korunur (yalnız liste kapanır); dokununca kutu odağı bırakır, Enter'da kalır.
+- Büyük görünümde "Sığdır" = 1× ve en üst (mobildeki gibi "ilk hâli"); figür boyu sürgüsü bilgisayarda kaldı, yan
+  telefonda gizli. Yakınlaştırma düğmeleri hep görünür (sağ altta).
+- Kart Ver: kartsız eklenen kişi öbür ekranda en geç ~10 sn'de görünür (kartlar 3 sn'de bir okunmaya devam ediyor).
+- Mobil README'den eklenen iki küçük şey: kişi ayrıntısında "Takip et", hesap menüsünde "Şifreyi değiştir".
+
+**Yapılmayan / bilinenler:**
+- Mobilde "tek süren etkinlik açılışta kendiliğinden açılır"; web'de seçici her girişte açılıyor (ürün kararı mı, emin olunamadı).
+- Telefona özgü olanlar taşınmadı: Grafik'te "yatay izle", Rapor'da yoğunluk/matrisi yan çevrilmiş tam ekranda açma (web'de
+  grafik dar ekrana sığar, matris kendi kabında yana kayar), NFC.
+- iOS'ta ekran klavyesi alttan açılan pencerenin üstünü örtebilir (iOS `interactive-widget`'ı tanımaz); gerçek iPhone'da
+  denenmedi. Safari'nin iki parmak jesti ve iPhone'da iki parmakla büyütme yalnız Chromium'un dokunma benzetimiyle denendi.
+- 320 px'te Kart Ver arama kutusunun yer tutucusu ("Ad ya da kurum") 16 px'le kısalıyor.
+- `src/api/client.test.js` bir koşuda asılı kaldı (tekrar koşunca 3,6 sn'de geçti); izlenmeli.
 
 ---
 
