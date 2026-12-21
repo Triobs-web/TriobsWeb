@@ -1,4 +1,5 @@
-// Şifre değiştirme (geçici şifreyle ilk giriş; spec §8: o jetonla başka hiçbir uç çalışmaz).
+// Şifre değiştirme: geçici şifreyle ilk giriş (spec §8: o jetonla başka hiçbir uç çalışmaz) ya da hesap menüsünden
+// (`gonullu`: "Mevcut şifre", altta "Vazgeç").
 // En az 10 karakter, iki kez. Başarıda sunucu bütün oturumları kapatıp yeni jetonlar verir (oturum.js).
 // Düzen mobildeki şifre değiştirme ekranıyla aynı: ortada başlık ve açıklama, cam kartta üç alan, altında "Çıkış yap".
 import { useState } from 'react'
@@ -15,7 +16,7 @@ export function yeniSifreHatasi(yeni, tekrar) {
   return null
 }
 
-export default function SifreDegistirEkrani({ onTamam, onCikis }) {
+export default function SifreDegistirEkrani({ onTamam, onCikis, gonullu = false, onVazgec }) {
   const [eski, setEski] = useState('')
   const [yeni, setYeni] = useState('')
   const [tekrar, setTekrar] = useState('')
@@ -25,7 +26,7 @@ export default function SifreDegistirEkrani({ onTamam, onCikis }) {
   async function gonder(e) {
     e.preventDefault()
     if (gonderiliyor) return
-    const yerel = !eski ? 'Mevcut (geçici) şifreyi yazın.' : yeniSifreHatasi(yeni, tekrar)
+    const yerel = !eski ? (gonullu ? 'Mevcut şifreyi yazın.' : 'Mevcut (geçici) şifreyi yazın.') : yeniSifreHatasi(yeni, tekrar)
     if (yerel) { setHata(yerel); return }
     setGonderiliyor(true)
     setHata(null)
@@ -42,9 +43,13 @@ export default function SifreDegistirEkrani({ onTamam, onCikis }) {
     <main className="giris" data-test="sifre-degistir">
       <div className="giris-ic">
         <h1 className="giris-ad giris-ad--ikincil">Şifrenizi değiştirin</h1>
-        <p className="giris-alt">Geçici şifreyle giriş yaptınız. Devam etmek için kendinize yeni bir şifre belirleyin.</p>
+        <p className="giris-alt">
+          {gonullu
+            ? 'Değişince diğer cihazlardaki oturumlar kapanır.'
+            : 'Geçici şifreyle giriş yaptınız. Devam etmek için kendinize yeni bir şifre belirleyin.'}
+        </p>
         <form className="giris-kart" onSubmit={gonder} noValidate>
-          <SifreAlani etiket="Geçici şifre" autoComplete="current-password" autoFocus value={eski}
+          <SifreAlani etiket={gonullu ? 'Mevcut şifre' : 'Geçici şifre'} autoComplete="current-password" autoFocus value={eski}
             onChange={(e) => setEski(e.target.value)} data-test="sifre-eski" />
           <SifreAlani etiket="Yeni şifre" ad="Yeni şifreyi" not={`En az ${EN_KISA_SIFRE} karakter.`} autoComplete="new-password"
             value={yeni} onChange={(e) => setYeni(e.target.value)} data-test="sifre-yeni" />
@@ -60,7 +65,9 @@ export default function SifreDegistirEkrani({ onTamam, onCikis }) {
             {gonderiliyor ? 'Değiştiriliyor…' : 'Şifreyi değiştir'}
           </button>
         </form>
-        <button type="button" className="giris-hayalet" onClick={onCikis}>Çıkış yap</button>
+        {onVazgec
+          ? <button type="button" className="giris-hayalet" onClick={onVazgec} data-test="sifre-vazgec">Vazgeç</button>
+          : <button type="button" className="giris-hayalet" onClick={onCikis}>Çıkış yap</button>}
       </div>
     </main>
   )

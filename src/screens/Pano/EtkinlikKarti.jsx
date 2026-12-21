@@ -1,10 +1,11 @@
 // Pano'nun en üstündeki etkinlik kartı (tasarım tuvali "Pano"): solda durum hapı (Canlı), etkinliğin adı, tarih ve
-// mekân, altında Etkinlik değiştir; sağda büyük saat, alıcı durumu ve eşik. Telefonda tek sütun:
-// hap ile saat aynı satırda, düğmeler tam genişlik. Eski üst şeridin (UstSerit) ve selam satırının yerini alır.
+// mekân; sağda büyük saat, alıcı durumu ve eşik. Telefonda tek sütun: hap ile saat aynı satırda, düğmeler tam
+// genişlik. Eski üst şeridin (UstSerit) ve selam satırının yerini alır.
 // "Sunum modu" düğmesi kaldırıldı (Şevval, 16.12.2026): tam ekran sayfayı takip listesindeki "Büyük görünüm" açar.
+// "Etkinlik değiştir" de kalktı (Şevval, 20.12.2026): etkinlik yalnız üst menüdeki hesap menüsünden değiştirilir.
 import { aliciBagli } from '../../api/durum.js'
 import { tarihAraligi } from '../../api/etkinlik.js'
-import { DurumHapi, EtkinlikDegistir, useAcikEtkinlik } from '../../components/SayfaBasligi.jsx'
+import { DurumHapi, useAcikEtkinlik } from '../../components/SayfaBasligi.jsx'
 import Simge from '../../components/Simge.jsx'
 import './EtkinlikKarti.css'
 
@@ -28,12 +29,11 @@ export default function EtkinlikKarti({ durum, onEsikTikla, onSifirla }) {
             {mekan && <span><Simge ad="konum" boyut={16} /><span>{mekan}</span></span>}
           </div>
         )}
-        <div className="pe-eylem">
-          <EtkinlikDegistir />
-          {onSifirla && (
+        {onSifirla && (
+          <div className="pe-eylem">
             <button type="button" className="dugme dugme--ikincil" onClick={onSifirla}>Sıfırla</button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
       <div className="pe-sag">
         <time className="pe-saat sayi"><span className="gorunmez">Saat </span>{durum.clock}</time>

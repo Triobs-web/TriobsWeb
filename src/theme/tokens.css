@@ -95,6 +95,12 @@
   --takip-kisi: #c2503a;
   --takip-yan: #8693a6;
 
+  /* --- Marka (Triobs logosu; Şevval'in logo klasörü uc-evre/, açık zemin sürümü "-acik"): harfler, hilal ve yarım ay
+         gece laciverti; O'nun içi ve dolunay altın. Tek tema açık olduğu için hep bu sürüm kullanılır; koyu tema
+         eklenirse bu iki token "-koyu" sürümün değerlerini alır (#ede9e1 krem, #d2b378 altın). --- */
+  --marka-murekkep: #0f1a22;
+  --marka-altin: #a8874e;
+
   /* --- Uyarı kuralı (organizatörün kuralı; açılır pencere) --- */
   --kural: #2c5c9c;
   --kural-zemin: #dbe5f2;

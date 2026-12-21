@@ -7,6 +7,8 @@
 //   arşivli, bitmiş ya da başka kullanıcınınsa silinir ve seçici açılır. Sunum modunda (?clean=1) da aynı kapı.
 // - Çocuklar key={etkinlikId} ile kurulur: etkinlik değişince ekranlar (ve bağlantıları) baştan kurulur.
 // - Oturum biterse (401, çıkış, başka sekmede çıkış) giriş ekranına dönülür.
+// - Şifre hesap menüsünden de değiştirilir (mobil uygulamadaki Hesap gibi, 21.12.2026): aynı ekran "Vazgeç"le açılır;
+//   değişince kapı baştan denetlenir ve kayıtlı etkinlik yeniden açılır.
 // - Yönetim paneli bu sitede yok (Şevval kararı, 20.12.2026: kullanıcının göreceği site); etkinlikler ve kullanıcılar
 //   başka yerden yönetilir.
 import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState } from 'react'
@@ -21,7 +23,7 @@ import '../KartVer/KartVerEkrani.css'
 const ETKINLIK_ANAHTARI = 'yk.etkinlik'
 const OTURUM_ANAHTARI = 'yk.oturum'
 
-// {kullanici (GET /v1/me), etkinlik, etkinlikDegistir, cikis} — API modu kapalıyken null.
+// {kullanici (GET /v1/me), etkinlik, etkinlikDegistir, sifreDegistir, cikis} — API modu kapalıyken null.
 const OturumBaglami = createContext(null)
 export const useOturum = () => useContext(OturumBaglami)
 
@@ -120,6 +122,11 @@ function Kapi({ children }) {
   // Çıkış bildirimi giriş ekranını zaten açar; oturum hiç açık sayılmadıysa diye bir kez daha.
   const cikis = useCallback(() => { cikisYap().finally(girisGoster) }, [girisGoster])
   const etkinlikDegistir = useCallback(() => { kayitSil(); denetle() }, [denetle])
+  // Gönüllü şifre değiştirme: açık ekran saklanır, "Vazgeç" ona döner.
+  const sifreDegistirAc = useCallback(() => {
+    nesilRef.current++
+    durumYaz({ asama: 'sifre', ben: durum.ben, gonullu: true, onceki: durum })
+  }, [durum, durumYaz])
   const secimYenile = useCallback(async () => {
     setYenileniyor(true)
     try { await denetle({ sessiz: true }) } finally { setYenileniyor(false) }
@@ -133,13 +140,16 @@ function Kapi({ children }) {
   }, [durum, durumYaz])
 
   const etkinlik = durum.liste?.find((e) => e.id === durum.etkinlikId) ?? null
-  const baglam = { kullanici: durum.ben ?? null, etkinlik, etkinlikDegistir, cikis }
+  const baglam = { kullanici: durum.ben ?? null, etkinlik, etkinlikDegistir, sifreDegistir: sifreDegistirAc, cikis }
 
   switch (durum.asama) {
     case 'giris':
       return <GirisEkrani />
     case 'sifre':
-      return <SifreDegistirEkrani onTamam={denetle} onCikis={cikis} />
+      return (
+        <SifreDegistirEkrani gonullu={Boolean(durum.gonullu)} onTamam={denetle} onCikis={cikis}
+          onVazgec={durum.gonullu ? () => durumYaz(durum.onceki) : undefined} />
+      )
     case 'secim':
       return <EtkinlikSecici liste={secilebilirEtkinlikler(durum.liste, durum.ben?.rol)} kullanici={durum.ben}
         guncelleme={durum.guncelleme} yenileniyor={yenileniyor}

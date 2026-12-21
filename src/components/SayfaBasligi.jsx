@@ -1,10 +1,10 @@
 // Sayfa başlığı (tasarım tuvali: Kart ver, Grafik): solda büyük başlık ve bir satır açıklama; sağda etkinlik rozeti
-// ("● Canlı  Etkinlik adı  [⇄ Etkinlik değiştir]") ya da sayfanın kendi eylemleri (children).
-// EtkinlikRozeti ayrıca dışa açıktır: Pano'nun etkinlik kartı ve Rapor kendi düzenlerinde kullanır.
+// ("● Canlı  Etkinlik adı") ya da sayfanın kendi eylemleri (children). Etkinlik burada değiştirilmez: yalnız üst
+// menüdeki hesap menüsünden (Şevval, 20.12.2026; mobil uygulamayla aynı).
+// DurumHapi ve useAcikEtkinlik ayrıca dışa açıktır: Pano'nun etkinlik kartı kendi düzeninde kullanır.
 import { useOturum } from '../screens/Giris/OturumKapisi.jsx'
 import { useCanli } from '../api/CanliVeri.jsx'
 import { DURUM_ROZETI } from '../api/etkinlik.js'
-import Simge from './Simge.jsx'
 import './SayfaBasligi.css'
 
 const HAP_TURU = { suruyor: 'hap--canli', gelecek: 'hap--mavi', bitti: 'hap--notr' }
@@ -33,26 +33,13 @@ export function useAcikEtkinlik() {
   }
 }
 
-/** "Etkinlik değiştir". API modu kapalıyken yok. */
-export function EtkinlikDegistir({ className = 'dugme dugme--ikincil' }) {
-  const oturum = useOturum()
-  if (!oturum) return null
-  return (
-    <button type="button" className={className} onClick={oturum.etkinlikDegistir} data-test="etkinlik-degistir"
-      title={oturum.etkinlik ? `Şu an: ${oturum.etkinlik.ad}` : undefined}>
-      <Simge ad="degistir" boyut={16} />
-      <span>Etkinlik değiştir</span>
-    </button>
-  )
-}
-
-export function EtkinlikRozeti() {
+function EtkinlikRozeti() {
   const { ad, durum } = useAcikEtkinlik()
+  if (!ad && !durum) return null
   return (
     <div className="etkinlik-rozeti" data-test="etkinlik-rozeti">
       {durum && <DurumHapi durum={durum} />}
       {ad && <strong className="etkinlik-rozeti-ad">{ad}</strong>}
-      <EtkinlikDegistir />
     </div>
   )
 }

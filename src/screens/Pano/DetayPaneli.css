@@ -79,11 +79,22 @@
 .detay-kisayol-bag {
   flex: 1; min-height: 40px; display: grid; place-items: center; text-decoration: none;
   font-weight: 700; font-size: var(--punto-kucuk); color: var(--metin);
-  border: 1px solid var(--cam-kenar); border-radius: var(--kose-tam); background: var(--cam);
+  border: 1px solid var(--cam-kenar); border-radius: var(--kose-tam); background: var(--yuzey-2);
   padding: 0 var(--aralik-3);
 }
-.detay-kisayol-bag:hover { background: var(--vurgu-zemin); }
+.detay-kisayol-bag:hover { background: var(--cizgi); }
+@media (max-width: 1024px) { .detay-kisayol-bag { min-height: 44px; } }
+button.detay-kisayol-bag { font-family: inherit; cursor: pointer; }
+.detay-kisayol-bag--birincil, .detay-kisayol-bag--birincil:hover { background: var(--vurgu); color: var(--metin-ters); }
 .detay-kisayol-bag:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+
+/* Telefon ve tablet (≤900): alt sekme çubuğu panelin altını örtmesin — panelin sonu çubuğun üstünde biter. */
+@media (max-width: 900px) {
+  .uygulama--alt-cubuklu .detay { padding-bottom: calc(68px + env(safe-area-inset-bottom) + var(--aralik-4)); }
+}
+@media (max-width: 900px) and (max-height: 500px) {
+  .uygulama--alt-cubuklu .detay { padding-bottom: calc(52px + env(safe-area-inset-bottom) + var(--aralik-4)); }
+}
 
 /* Telefon (≤600): panel tam ekran — arkada kalan şerit işe yaramıyordu; Kapat/Escape listeye döndürür */
 @media (max-width: 600px) {

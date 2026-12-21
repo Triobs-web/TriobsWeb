@@ -1,38 +1,34 @@
 // Karşılama masası, tek sayfa (tasarım tuvali "Kart ver"): solda kişi listesi (arama, Tümü / Bekliyor / Verildi
 // süzgeci, KİŞİ · MESLEK · İŞ · KART tablosu), sağda panel. Panel varsayılanda "Kişi ekle"dir; listeden biri
-// seçilince "Kart ver", ayrıca "Kişiyi düzenle", "CSV ile toplu yükle" ve "Kartı kontrol et" olur.
+// seçilince "Kart ver", ayrıca "Kişiyi düzenle" ve "CSV ile toplu yükle" olur.
 // Dar ekranda (≤900) panel alttan açılan pencere olur; liste kart görünümüne geçer (≤600).
 // Kart, üstündeki numara yazılarak verilir. Masadaki boş kartlar ayrıca önerilmez (Şevval, 17.12.2026: "NFC ile ya
 // da elle yazılacak, ayrı bir bölüme gerek yok").
-// Panel durumu üst bileşende tutulur (Pano kısayolu, kayıp kart uyarısı ve "Kart değiştirildi" de panel açar).
+// Panel durumu üst bileşende tutulur (Pano'daki "Kartı değiştir" kısayolu da panel açar).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Simge from '../../components/Simge.jsx'
 import { useMedya, DAR_EKRAN } from '../../components/useMedya.js'
-import { apiModuMu } from '../../api/oturum.js'
 import {
   MASA_SUZGECLERI, masaSuz, masaSayilari, masaSirala, masaBosMetni, katilimciAra, kisiMetasi, meslekYazisi,
-  kartDurumu, kartSatiri, acikEsikSn, ayniAdliKisi, BOS_KISI_FORMU, kisiGonderimi,
+  kartDurumu, kartSatiri, ayniAdliKisi, BOS_KISI_FORMU, kisiGonderimi,
   duzenlemeFarki, meslekOnerileri,
 } from '../../api/masaYardim.js'
 import KisiFormu, { MeslekAlani } from './KisiFormu.jsx'
 import CsvYukle from './CsvYukle.jsx'
-import { KartKontrol } from './KayipKartlar.jsx'
 import './KartMasasi.css'
 
 const ODAKLANIR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 const SUNUCU_YOK = 'Sunucuya ulaşılamıyor. Tekrar deneyin.'
 
 /**
- * panel: { tur: 'ekle'|'ver'|'duzenle'|'csv'|'kontrol', kisi?, kayip?, kart?, ad?, hata?, acik, surum, odak? }
+ * panel: { tur: 'ekle'|'ver'|'duzenle'|'csv', kisi?, kart?, ad?, hata?, acik, surum, odak? }
  * onPanelAc(p) yeni paneli açar; onPanelKapat() "Kişi ekle"ye döner (dar ekranda pencere kapanır).
  */
 export default function KartMasasi({
-  api, katilimcilar, kartlar, kayiplar, kontrolEdildi, kopuk, panel, onPanelAc, onPanelKapat,
+  api, katilimcilar, kartlar, kopuk, panel, onPanelAc, onPanelKapat,
   hedefKart, onHedefBirak, sonAtama, geriAliniyor, onGeriAl, onAtandi, onEklendi, onDuzenlendi, onYenile,
-  onKontrolEdildi, onKartDegisti,
 }) {
   const dar = useMedya(DAR_EKRAN)
-  const esikSn = acikEsikSn(apiModuMu())
   const [arama, setArama] = useState('')
   const [suzgec, setSuzgec] = useState('tumu')
   const aramaRef = useRef(null)
@@ -96,7 +92,6 @@ export default function KartMasasi({
     onPanelAc({ tur: 'ver', kisi, kart: hedefKart ?? '' })
     if (hedefKart) onHedefBirak()
   }
-  const kontrolEt = (kayip) => onPanelAc({ tur: 'kontrol', kayip })
   const adlaEkle = (ad) => onPanelAc({ tur: 'ekle', ad })
 
   const not = sonAtama && (
@@ -107,10 +102,10 @@ export default function KartMasasi({
     <div className="kv" data-test="kart-masasi">
       <div className="kv-sol">
         <MasaListesi
-          dar={dar} katilimcilar={katilimcilar} kayiplar={kayiplar} kontrolEdildi={kontrolEdildi}
+          dar={dar} katilimcilar={katilimcilar}
           arama={arama} setArama={setArama} suzgec={suzgec} setSuzgec={setSuzgec} aramaRef={aramaRef}
           seciliId={seciliId} tazeKart={sonAtama?.kart} hedefKart={hedefKart} onHedefBirak={onHedefBirak}
-          not={dar ? not : null} onSec={kisiSec} onKontrol={kontrolEt} onAdlaEkle={adlaEkle}
+          not={dar ? not : null} onSec={kisiSec} onAdlaEkle={adlaEkle}
           onEkle={() => onPanelAc({ tur: 'ekle' })} onCsv={() => onPanelAc({ tur: 'csv' })}
         />
       </div>
@@ -128,9 +123,9 @@ export default function KartMasasi({
         <Panel
           key={`${panel.tur}-${panel.surum}`}
           panel={panel} dar={dar} api={api} kopuk={kopuk} katilimcilar={katilimcilar} kartlar={kartlar}
-          esikSn={esikSn} hedefKart={hedefKart} onHedefBirak={onHedefBirak} onPanelAc={onPanelAc}
+          hedefKart={hedefKart} onHedefBirak={onHedefBirak} onPanelAc={onPanelAc}
           onPanelKapat={onPanelKapat} onAtandi={onAtandi} onEklendi={onEklendi} onDuzenlendi={onDuzenlendi}
-          onYenile={onYenile} onKisiSec={kisiSec} onKontrolEdildi={onKontrolEdildi} onKartDegisti={onKartDegisti}
+          onYenile={onYenile} onKisiSec={kisiSec}
         />
       </section>
     </div>
@@ -156,13 +151,12 @@ function SonAtamaNotu({ atama, geriAliniyor, onGeriAl }) {
 
 // --- Sol: arama, süzgeç, liste ---
 function MasaListesi({
-  dar, katilimcilar, kayiplar, kontrolEdildi, arama, setArama, suzgec, setSuzgec, aramaRef, seciliId, tazeKart,
-  hedefKart, onHedefBirak, not, onSec, onKontrol, onAdlaEkle, onEkle, onCsv,
+  dar, katilimcilar, arama, setArama, suzgec, setSuzgec, aramaRef, seciliId, tazeKart,
+  hedefKart, onHedefBirak, not, onSec, onAdlaEkle, onEkle, onCsv,
 }) {
   const yukleniyor = katilimcilar === null
   const sayilar = yukleniyor ? null : masaSayilari(katilimcilar)
   const liste = yukleniyor ? [] : masaSirala(katilimciAra(masaSuz(katilimcilar, suzgec), arama))
-  const kayipKart = new Map((kayiplar ?? []).filter((k) => !kontrolEdildi.has(k.kart)).map((k) => [k.kisi.kisiId, k]))
   const q = arama.trim()
 
   return (
@@ -248,8 +242,7 @@ function MasaListesi({
             </thead>
             <tbody>
               {liste.map((k) => (
-                <MasaSatiri key={k.kisiId} kisi={k} secili={k.kisiId === seciliId} taze={k.atananKart && k.atananKart === tazeKart}
-                  kayip={kayipKart.get(k.kisiId)} onSec={onSec} onKontrol={onKontrol} />
+                <MasaSatiri key={k.kisiId} kisi={k} secili={k.kisiId === seciliId} taze={k.atananKart && k.atananKart === tazeKart} onSec={onSec} />
               ))}
             </tbody>
           </table>
@@ -259,15 +252,9 @@ function MasaListesi({
   )
 }
 
-function MasaSatiri({ kisi: k, secili, taze, kayip, onSec, onKontrol }) {
+function MasaSatiri({ kisi: k, secili, taze, onSec }) {
   let kartHucresi
-  if (kayip) {
-    kartHucresi = (
-      <button type="button" className="kv-kayip" onClick={() => onKontrol(kayip)} data-test="kayip-kontrol-satir">
-        <Simge ad="uyari" boyut={16} /> Kart {k.atananKart} · Kontrol et
-      </button>
-    )
-  } else if (secili) {
+  if (secili) {
     kartHucresi = <span className="hap hap--mavi" data-test="secili">Seçili</span>
   } else if (k.atananKart) {
     kartHucresi = (
@@ -341,18 +328,6 @@ function Panel(p) {
       </>
     )
   }
-  if (panel.tur === 'kontrol') {
-    return (
-      <>
-        <div className="kv-panel-bas">
-          <h2 id="kv-panel-baslik">Kartı kontrol et</h2>
-          {kapatGoster && kapat}
-        </div>
-        <KartKontrol kayip={panel.kayip} onKontrolEdildi={p.onKontrolEdildi} onKartDegisti={p.onKartDegisti}
-          onKapat={onPanelKapat} />
-      </>
-    )
-  }
   return <EklePaneli {...p} kapat={kapatGoster && kapat} />
 }
 
@@ -395,7 +370,7 @@ function KartAlani({ id, deger, onDeger, satir, gosterHata, sahip, geriAlindi, o
   )
 }
 
-function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKart, onHedefBirak, onPanelAc, onAtandi, onEklendi, onYenile, onKisiSec, kapat }) {
+function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, hedefKart, onHedefBirak, onPanelAc, onAtandi, onEklendi, onYenile, onKisiSec, kapat }) {
   const [form, setForm] = useState(() => ({ ad: panel.ad ?? '', meslek: '', kurum: '' }))
   const [kart, setKart] = useState(() => panel.kart ?? hedefKart ?? '')
   const [geriAlindi, setGeriAlindi] = useState(false)
@@ -409,7 +384,7 @@ function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKar
   // Açıkça açıldıysa (dar ekranda "Kişi ekle", "“x” adıyla ekle") imleç ad alanına.
   useEffect(() => { if (panel.acik || panel.ad) adRef.current?.focus() }, [panel.acik, panel.ad])
 
-  const durum = kartDurumu(kart, { kisiId: null, kartlar: kartlar ?? [], katilimcilar: katilimcilar ?? [], geriAlindi, esikSn })
+  const durum = kartDurumu(kart, { kisiId: null, kartlar: kartlar ?? [], katilimcilar: katilimcilar ?? [], geriAlindi })
   const satir = kartSatiri(kart, durum, { istegeBagli: true })
   const adEksik = !form.ad.trim()
   const ayni = ayniAdliKisi(katilimcilar, form.ad)
@@ -513,7 +488,7 @@ function EklePaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, hedefKar
   )
 }
 
-function VerPaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, onPanelAc, onPanelKapat, onAtandi, kapat }) {
+function VerPaneli({ panel, api, kopuk, katilimcilar, kartlar, onPanelAc, onPanelKapat, onAtandi, kapat }) {
   // Liste yenilenince kişinin güncel hâli (ör. kartı değişti) kullanılır.
   const kisi = katilimcilar?.find((k) => k.kisiId === panel.kisi.kisiId) ?? panel.kisi
   const [kart, setKart] = useState(() => panel.kart ?? '')
@@ -525,7 +500,7 @@ function VerPaneli({ panel, api, kopuk, katilimcilar, kartlar, esikSn, onPanelAc
 
   useEffect(() => { kartRef.current?.focus() }, [])
 
-  const durum = kartDurumu(kart, { kisiId: kisi.kisiId, kartlar: kartlar ?? [], katilimcilar: katilimcilar ?? [], geriAlindi, esikSn })
+  const durum = kartDurumu(kart, { kisiId: kisi.kisiId, kartlar: kartlar ?? [], katilimcilar: katilimcilar ?? [], geriAlindi })
   const satir = kartSatiri(kart, durum, { kisi })
   const eskiKart = kisi.atananKart && durum.kart && durum.kart !== kisi.atananKart ? kisi.atananKart : null
   const degisim = Boolean(kisi.atananKart)

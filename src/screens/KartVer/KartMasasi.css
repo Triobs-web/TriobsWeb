@@ -117,6 +117,11 @@
 }
 .kv-ad:hover { text-decoration: underline; text-underline-offset: 3px; }
 .kv-ad:focus-visible { border-radius: 4px; }
+/* Dokunmatik: ad düğmesi en az 36 px yükseklikte dokunulur (eksi kenar boşluğu satırın boyunu değiştirmez). */
+@media (max-width: 1024px) {
+  .kv-ad { padding: 8px 0; margin: -8px 0; }
+  .kv-duzenle, .kv-panel-dip .dugme--metin { padding: 11px 0; margin: -11px 0; }
+}
 .kv-meta { display: none; }
 .kv-hucre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--metin-2); }
 .kv-meslek { color: var(--metin-2); }
@@ -132,24 +137,6 @@
   color: var(--olumlu);
 }
 .kv-ver { min-height: 36px; padding: 0 14px; }
-.kv-kayip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--kose-tam);
-  background: var(--ciddi-zemin);
-  color: var(--ciddi);
-  font: inherit;
-  font-size: var(--punto-kucuk);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--gecis), color var(--gecis);
-}
-.kv-kayip:hover { background: var(--rozet); color: var(--metin-ters); }
 
 /* Liste sütunu daralınca (iki sütunlu düzende ~900–1000 px): Meslek ve İş sütunları gizlenir, adın altında
    "Avukat · Şehir Sensör" (meslek · iş) görünür — adlar harf harf kırılmasın. */

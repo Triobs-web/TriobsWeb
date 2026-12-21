@@ -1,85 +1,46 @@
-// Giriş ekranındaki amblemin yürüyüşü (mobil uygulamayla aynı zaman çizelgesi; saasBridgeMobil
-// lib/mantik/amblem.dart): iki figür kenarlardan yavaşça yürür, yolun yarısında durup yerinde iki kez
-// zıplar, sonra yeniden yürüyüp ortada buluşur. Buluşunca birkaç saniye dans eder ve durur. Saf işlevler.
+// Giriş ekranındaki Triobs logosunun açılış hareketi (Şevval, 21.12.2026; mobil uygulama aynı zaman çizelgesini
+// Flutter'da uygular — süreler burada tek yerde, ikisi aynı kalmalı). Toplam 1,6 sn, ease-out-cubic, döngü yok:
+//   0–360 ms     üç ince halka saat 12'den saat yönünde çizilir (her biri 180 ms, 90 ms arayla)
+//   250–750 ms   evreler sırayla dolar: hilal, yarım ay, sonra altın dolunay 0,4 → 1,04 → 1,0 büyüyüp belirir
+//                (her biri 200 ms, 150 ms arayla; 1,04'e ve tam opaklığa sürenin %70'inde varır). Dolunayın altındaki
+//                üçüncü halka 750 ms'den sonra gizlenir (dolunay onu örter)
+//   700–1225 ms  T R I O B S harfleri 8 px aşağıdan yükselip belirir (her biri 300 ms, 45 ms arayla)
+//   1000–1300 ms O'nun içindeki altın yarım ay alttan yukarı açılır (en son)
+//   1300–1600 ms dolunayda tek bir yumuşak altın parıltı: halka yarıçapı ×1,0 → 1,35, opaklık 0,25 → 0; dolunayın
+//                ARKASINDA, ~1,5 birim bulanık (sembolün 120 × 40 biriminde)
+// "Hareketi azalt" açıksa son kare hemen görünür. Saf veri; çizim screens/Giris/Amblem.jsx'te.
 
-export const AMBLEM = {
-  sureMs: 5200, // yürüyüş + zıplama + yürüyüş
-  ilkYuruyusSonu: 0.40, // ilk yürüyüşün bittiği an (gösterinin oranı)
-  ziplamaSonu: 0.64, // zıplamanın bittiği an
-  durak: 0.5, // durulan yer: yolun yarısı
-  ilkAdimlar: 4, // yavaş yürüyüş: saniyede ~2 adım
-  sonAdimlar: 4,
-  ziplamaSayisi: 2,
-  dansSureMs: 4000, // buluştuktan sonraki dans
-  dansVuruslari: 8, // her vuruşta zıplayıp bir yana salınırlar
+export const AMBLEM = Object.freeze({
+  toplamMs: 1600,
+  egri: 'cubic-bezier(0.33, 1, 0.68, 1)', // ease-out-cubic
+  halka: { basMs: 0, sureMs: 180, aralikMs: 90 },
+  evre: { basMs: 250, sureMs: 200, aralikMs: 150 },
+  dolunayOlcek: [0.4, 1.04, 1], // başta, tepe (sürenin %70'i; opaklık da orada 1), sonda
+  dolunayTepe: 0.7,
+  sonHalkaGizlenirMs: 750, // üçüncü halka dolunayın altında kalınca
+  harf: { basMs: 700, sureMs: 300, aralikMs: 45, yukselmePx: 8 },
+  oAyi: { basMs: 1000, sureMs: 300 },
+  parilti: { basMs: 1300, sureMs: 300, olcek: 1.35, opaklik: 0.25, bulaniklik: 1.5 },
+})
+
+/** Bir dizinin i. öğesinin zamanı: {gecikmeMs, sureMs}. */
+export function sirali(adim, i) {
+  return { gecikmeMs: adim.basMs + adim.aralikMs * i, sureMs: adim.sureMs }
 }
 
-const sinirla = (v, alt, ust) => Math.max(alt, Math.min(ust, v))
-
-/** Dansın durgun karesi (dans başlamadan ve bitince). */
-export const DURGUN = Object.freeze({ sekme: 0, egim: 0, adim: 0, elKalkik: true })
-
-/**
- * Dansın u anındaki karesi (0…1; aralık dışında durgun): {sekme 0…1, egim −1…1, adim −1…1, elKalkik}.
- * Her vuruşta bir kez zıplar ve sırayla sağa, sola salınır; eller vuruş vuruş kalkıp iner (elKalkik:
- * soldaki figürün eli havada, sağdakininki tersi). Başta ve sonda hareket yumuşakça açılıp kapanır.
- */
-export function dansKaresi(u) {
-  if (!(u > 0) || u >= 1) return DURGUN
-  const vurus = u * AMBLEM.dansVuruslari
-  const dalga = Math.sin(Math.PI * vurus)
-  const siddet = sinirla(Math.min(u, 1 - u) / 0.08, 0, 1)
-  return { sekme: Math.abs(dalga) * siddet, egim: dalga * siddet, adim: dalga * 0.8 * siddet, elKalkik: Math.floor(vurus) % 2 === 0 }
+/** Canlandırma için satır içi stil (gecikme ve süre). */
+export function zamanStili({ gecikmeMs, sureMs }) {
+  return { animationDelay: `${gecikmeMs}ms`, animationDuration: `${sureMs}ms` }
 }
 
-// Yürüyüşün sonuna doğru yavaşlayarak durma (başta sabit hız, sonda yumuşak duruş).
-const yumusakDur = (u) => 1 - (1 - u) ** 2
-
-// Bir yürüyüş parçasında bacak salınımı: `adimlar` tam adım; son çeyrekte genlik sıfıra iner.
-const adim = (u, adimlar) => Math.sin(u * 2 * Math.PI * adimlar) * sinirla((1 - u) * 4, 0, 1)
-
-/**
- * Gösterinin t anındaki karesi (0…1; aralık dışı sınırlanır): {kalan, adim, ziplama, vardi}.
- * kalan: ortaya kalan yolun oranı (1 = ekranın kenarının dışında, 0 = ortada); adim: bacak salınımı (−1…1);
- * ziplama: yerden yükselme (0…1); vardi: ortaya vardılar.
- */
-export function amblemKaresi(t) {
-  const z = sinirla(Number.isFinite(t) ? t : 1, 0, 1)
-  if (z < AMBLEM.ilkYuruyusSonu) {
-    // Kenardan yolun yarısına; durağa yaklaşırken yavaşlar ve adımlar küçülür.
-    const u = z / AMBLEM.ilkYuruyusSonu
-    return { kalan: 1 - (1 - AMBLEM.durak) * yumusakDur(u), adim: adim(u, AMBLEM.ilkAdimlar), ziplama: 0, vardi: false }
-  }
-  if (z < AMBLEM.ziplamaSonu) {
-    // Yerinde: başta ve sonda kısa bir duruş, arada iki zıplama.
-    const u = (z - AMBLEM.ilkYuruyusSonu) / (AMBLEM.ziplamaSonu - AMBLEM.ilkYuruyusSonu)
-    const kenar = 0.12
-    const ziplama = u <= kenar || u >= 1 - kenar
-      ? 0
-      : Math.abs(Math.sin(Math.PI * ((((u - kenar) / (1 - 2 * kenar)) * AMBLEM.ziplamaSayisi) % 1)))
-    return { kalan: AMBLEM.durak, adim: 0, ziplama, vardi: false }
-  }
-  // Yarıdan ortaya; varırken yavaşlar ve adımlar küçülür.
-  const u = (z - AMBLEM.ziplamaSonu) / (1 - AMBLEM.ziplamaSonu)
-  return { kalan: AMBLEM.durak * (1 - u) ** 3, adim: z >= 1 ? 0 : adim(u, AMBLEM.sonAdimlar), ziplama: 0, vardi: z >= 1 }
-}
-
-/**
- * Bütün gösterinin (yürüyüş + dans) gecenMs anındaki çizim değerleri: figürlerin ortaya uzaklığı (yolun oranı),
- * yerden yükselme (px), yana eğim (radyan), bacak adımı ve duruşlar. Bittiğinde soldaki figür el kaldırmış durur.
- */
-export function amblemCizimi(gecenMs) {
-  const kare = amblemKaresi(gecenMs / AMBLEM.sureMs)
-  const dans = dansKaresi((gecenMs - AMBLEM.sureMs) / AMBLEM.dansSureMs)
-  const dansta = dans !== DURGUN
-  return {
-    kalan: kare.kalan,
-    // Yürürken adım başına hafif sekme; zıplarken ve dansta yerden yükselme.
-    sekmePx: Math.abs(kare.adim) * 2 + kare.ziplama * 14 + dans.sekme * 7,
-    egimRad: dans.egim * 0.2,
-    adim: kare.vardi ? dans.adim : kare.adim,
-    solPoz: kare.vardi && dans.elKalkik ? 1 : 0,
-    sagPoz: kare.vardi && dansta && !dans.elKalkik ? 1 : 2,
-    bitti: gecenMs >= AMBLEM.sureMs + AMBLEM.dansSureMs,
-  }
+/** Bütün zaman çizelgesi (sırayla): [{ad, gecikmeMs, sureMs}] — test ve belge için. */
+export function amblemCizelgesi() {
+  const tek = (ad, adim) => ({ ad, gecikmeMs: adim.basMs, sureMs: adim.sureMs })
+  return [
+    ...[0, 1, 2].map((i) => ({ ad: `halka-${i + 1}`, ...sirali(AMBLEM.halka, i) })),
+    ...['hilal', 'yarim', 'dolunay'].map((ad, i) => ({ ad, ...sirali(AMBLEM.evre, i) })),
+    ...['T', 'R', 'I', 'O', 'B', 'S'].map((ad, i) => ({ ad: `harf-${ad}`, ...sirali(AMBLEM.harf, i) })),
+    tek('o-ayi', AMBLEM.oAyi),
+    tek('parilti', AMBLEM.parilti),
+  ]
 }

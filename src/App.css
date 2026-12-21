@@ -7,3 +7,7 @@
 @media (max-width: 900px) {
   .uygulama--alt-cubuklu { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 }
+/* Yan çevrilmiş telefonda çubuk alçak (52 px; UstMenu.css). */
+@media (max-width: 900px) and (max-height: 500px) {
+  .uygulama--alt-cubuklu { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+}

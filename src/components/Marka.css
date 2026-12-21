@@ -1,0 +1,5 @@
+/* Triobs marka çizimleri (Marka.jsx). Yalnız token. */
+.marka-murekkep { fill: var(--marka-murekkep); }
+.marka-altin { fill: var(--marka-altin); }
+/* Yazı logosu oranı korunur (4611 × 720); boyu kullanıldığı yerde verilir. Rehber: 120 px'ten dar kullanılmaz. */
+.marka-yazisi { display: block; height: 20px; width: auto; aspect-ratio: 4611 / 720; overflow: visible; }

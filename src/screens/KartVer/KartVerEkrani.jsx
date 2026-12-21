@@ -1,14 +1,15 @@
 // Karşılama masası (brief §6), tek sayfa (tasarım tuvali "Kart ver"): solda kişi listesi, sağda Kişi ekle / Kart ver
 // paneli (KartMasasi) ve son atamayı geri alma (§6 "Yanlış atama düzeltme"). "Kart iadesi" ve "Uyarılar" kipleri
-// kaldırıldı (Şevval kararı, 14.12.2026): sayfa yalnız kart vermek içindir. Kayıp kart uyarısı (2.13) /api/cards
-// yoklamasından beslenir. Sunucuyla masaApi üzerinden konuşulur.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+// kaldırıldı (Şevval kararı, 14.12.2026): sayfa yalnız kart vermek içindir. Kart duyulmadı / kayıp kart uyarısı da yok
+// (Şevval, 20.12.2026: böyle bir özellik henüz yok). Sunucuyla masaApi üzerinden konuşulur. Kişi listesi canlıdır
+// (api/useKatilimcilar): başka bir cihazdan kart verilince ya da kişi eklenince kendiliğinden tazelenir.
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { MasaApi } from '../../api/masaApi.js'
 import { useKartlar } from '../../api/useKartlar.js'
+import { useKatilimcilar } from '../../api/useKatilimcilar.js'
 import { rotaKart, rotaParametresi, kartVerAdresi } from '../../api/useRota.js'
-import { geriAlinabilir, GERI_AL_DK, kayipKartlar } from '../../api/masaYardim.js'
+import { geriAlinabilir, GERI_AL_DK } from '../../api/masaYardim.js'
 import KartMasasi from './KartMasasi.jsx'
-import { KayipUyarilari } from './KayipKartlar.jsx'
 import SayfaBasligi from '../../components/SayfaBasligi.jsx'
 import '../../components/HataBantlari.css'
 import './KartVerEkrani.css'
@@ -20,12 +21,10 @@ export default function KartVerEkrani() {
   if (apiRef.current === null) apiRef.current = new MasaApi()
   const api = apiRef.current
 
-  const [katilimcilar, setKatilimcilar] = useState(null)
   const [sonAtama, setSonAtama] = useState(null) // { ad, kart, eskiKart, yeni, zaman } — geri alınabilir
   const [geriAliniyor, setGeriAliniyor] = useState(false)
   const [bilgi, setBilgi] = useState(null)       // kısa sonuç mesajı (ekleme / geri al / düzenleme)
-  const [kontrolEdildi, setKontrolEdildi] = useState(() => new Set()) // kart no: kontrol edildi, sinyal bekleniyor
-  // Sağdaki panel (dar ekranda alttan açılan pencere): Kişi ekle · Kart ver · düzenle · CSV · Kartı kontrol et.
+  // Sağdaki panel (dar ekranda alttan açılan pencere): Kişi ekle · Kart ver · düzenle · CSV.
   const [panel, setPanel] = useState(BOS_PANEL)
   // Panodaki "Kişi ata"dan gelindiyse kart baştan bellidir: kişi seçilince numara hazır gelir.
   const [hedefKart, setHedefKart] = useState(() => rotaKart(window.location.hash))
@@ -33,11 +32,9 @@ export default function KartVerEkrani() {
   const [kisayol, setKisayol] = useState(() => rotaParametresi(window.location.hash, 'degistir'))
 
   const { kartlar, hata: kartHatasi } = useKartlar(api)
-  const [kisiHatasi, setKisiHatasi] = useState(false)
-  const kayiplar = useMemo(
-    () => (kartlar && katilimcilar ? kayipKartlar(kartlar, katilimcilar) : []),
-    [kartlar, katilimcilar],
-  )
+  // Okunamazsa son liste korunur ve bant çıkar; kartların atama imzası değişince, 10 sn'de bir ve sayfaya dönülünce
+  // yeniden okunur. yukle(): masanın kendi işleminden sonra (sonucu bekler).
+  const { katilimcilar, hata: kisiHatasi, yenile: yukle } = useKatilimcilar(api, kartlar)
 
   const panelAc = useCallback((p) => setPanel((o) => ({ acik: true, ...p, surum: o.surum + 1 })), [])
   // Olay nesnesiyle de çağrılır (örtüye tıklama): yalnız 'arama' odağı anlamlıdır.
@@ -45,27 +42,6 @@ export default function KartVerEkrani() {
     ...BOS_PANEL, surum: o.surum + 1, odak: odak === 'arama' ? 'arama' : undefined,
   })), [])
 
-  // Sinyali geri gelen kartın "kontrol edildi" işareti düşer (tekrar susarsa yeniden uyarır).
-  const kayipAnahtar = kayiplar.map((k) => k.kart).join(',')
-  useEffect(() => {
-    const hala = new Set(kayipAnahtar ? kayipAnahtar.split(',') : [])
-    setKontrolEdildi((onceki) => {
-      const kalan = [...onceki].filter((k) => hala.has(k))
-      return kalan.length === onceki.size ? onceki : new Set(kalan)
-    })
-  }, [kayipAnahtar])
-
-  // Yükleme başarısızsa son liste KORUNUR (boş liste "kayıt yok" sanılıp aynı kişi ikinci kez
-  // eklenmesin); bant gösterilir ve birkaç saniyede bir yeniden denenir (brief §11).
-  const yukle = useCallback(() => api.kisileriGetir()
-    .then((l) => { setKatilimcilar(l); setKisiHatasi(false) })
-    .catch(() => setKisiHatasi(true)), [api])
-  useEffect(() => { yukle() }, [yukle])
-  useEffect(() => {
-    if (!kisiHatasi) return
-    const z = setInterval(yukle, 3000)
-    return () => clearInterval(z)
-  }, [kisiHatasi, yukle])
   const kopuk = kisiHatasi || kartHatasi
 
   // Son atama brief §6 gereği "birkaç dakika" geri alınabilir; süre dolunca not kalkar.
@@ -127,22 +103,6 @@ export default function KartVerEkrani() {
     window.history.replaceState(null, '', kartVerAdresi(null))
   }, [])
 
-  // Kayıp kart uyarısındaki "Kontrol et" → panel "Kartı kontrol et" olur.
-  function kontrolAc(kayip) {
-    panelAc({ tur: 'kontrol', kayip })
-  }
-
-  function kartKontrolEdildi({ kisi, kart }) {
-    setKontrolEdildi((onceki) => new Set(onceki).add(kart))
-    panelKapat()
-    setBilgi(`Kart ${kart} (${kisi.ad}): kontrol edildi. Sinyal gelince uyarı kendiliğinden kalkar.`)
-  }
-
-  // Kart değiştirildi → panel bu kişiyle "Kartı değiştir" olarak açılır (kart değişimi, 2.11).
-  function kartDegistirildi({ kisi }) {
-    panelAc({ tur: 'ver', kisi })
-  }
-
   return (
     <main className={`sayfa kartver ${kopuk ? 'kartver--soluk' : ''}`}>
       {kopuk && (
@@ -159,16 +119,13 @@ export default function KartVerEkrani() {
       <div className="kartver-alan">
         {bilgi && <p className="kartver-bilgi" role="status" data-test="bilgi">{bilgi}</p>}
 
-        <KayipUyarilari kayiplar={kayiplar} kontrolEdildi={kontrolEdildi} onKontrol={kontrolAc} />
-
         <KartMasasi
-          api={api} katilimcilar={katilimcilar} kartlar={kartlar} kayiplar={kayiplar} kontrolEdildi={kontrolEdildi}
+          api={api} katilimcilar={katilimcilar} kartlar={kartlar}
           kopuk={kopuk} panel={panel} onPanelAc={panelAc} onPanelKapat={panelKapat}
           hedefKart={hedefKart} onHedefBirak={hedefKartiBirak}
           sonAtama={sonAtama} geriAliniyor={geriAliniyor} onGeriAl={geriAl}
           onAtandi={atandi} onEklendi={eklendi} onYenile={yukle}
           onDuzenlendi={(k) => setBilgi(`${k.ad} bilgileri güncellendi.`)}
-          onKontrolEdildi={kartKontrolEdildi} onKartDegisti={kartDegistirildi}
         />
       </div>
     </main>

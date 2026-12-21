@@ -3,13 +3,13 @@
 
 .secici { min-height: 100vh; min-height: 100dvh; }
 
-/* --- Üst çubuk: marka | kullanıcı ........ Yönetim · Çıkış yap --- */
+/* --- Üst çubuk: logo | kullanıcı ........ Çıkış yap --- */
 .secici-cubuk {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   max-width: 1104px; margin: 0 auto; padding: 20px 32px 8px;
 }
 .secici-cubuk-sol { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.secici-marka { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.secici-marka.marka-yazisi { flex: none; height: 21px; }
 .secici-kisi { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding-left: 16px; border-left: 1px solid var(--cizgi-koyu); color: var(--metin-2); font-size: var(--punto); }
 .secici-kisi-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .secici-rozet {

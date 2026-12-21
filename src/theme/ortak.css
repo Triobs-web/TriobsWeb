@@ -230,6 +230,13 @@ select.girdi { cursor: pointer; }
 .simge-don { animation: simge-don 800ms linear infinite; }
 @keyframes simge-don { to { transform: rotate(360deg); } }
 
+/* --- Telefon ve dokunmatik ekran: yazı alanları en az 16 px (iOS odaklanınca sayfayı yakınlaştırmasın; 21.12.2026).
+       Kart numarası alanı zaten 18 px. --- */
+@media (max-width: 900px), (pointer: coarse) {
+  :is(.girdi, .arama, .secim, textarea, select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])):not(.kv-kart-girdi) { font-size: 16px; }
+}
+
 /* --- Genişliğe göre tek metin: dar ekranda (≤600) kısa yazı, genişte uzun yazı --- */
 @media (max-width: 600px) { .yalniz-genis { display: none !important; } }
 @media (min-width: 601px) { .yalniz-dar { display: none !important; } }

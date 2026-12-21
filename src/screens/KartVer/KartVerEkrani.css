@@ -139,7 +139,6 @@ textarea.kisisec-girdi { min-height: 88px; padding: 10px 14px; }
 .kisisec-etiket-durum { font-weight: 600; }
 .kisisec-etiket-durum--bekliyor { border-radius: var(--kose-tam); padding: 0 var(--aralik-2); background: var(--uyari-zemin); color: var(--uyari); }
 .kisisec-etiket-durum--ayrildi { color: var(--metin-soluk); }
-.kisisec-etiket-durum--kayip { color: var(--ciddi); }
 .kart-etiketi.kisisec-etiket-durum--bekliyor { border-radius: var(--kose-kucuk); padding: 0 10px; }
 
 /* --- Kontrol / onay blokları (iade onayı, Yönetim pencereleri) --- */
@@ -159,44 +158,6 @@ textarea.kisisec-girdi { min-height: 88px; padding: 10px 14px; }
 .onay-renk { flex: none; width: 12px; height: 12px; border-radius: var(--kose-tam); background: var(--kisi-renk); }
 .onay-metin { font-size: var(--punto-orta); }
 .onay-dugme { min-width: 160px; }
-
-/* --- Kayıp kart uyarısı (brief lost: serious): renk + ikon + yazı birlikte --- */
-.kayip-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--aralik-2); }
-.kayip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 8px 8px 8px 14px;
-  border-radius: var(--kose-girdi);
-  background: var(--ciddi-zemin);
-  color: var(--ciddi);
-}
-.kayip > svg { flex: none; }
-.kayip-metin { flex: 1 1 16rem; min-width: 0; color: var(--metin); line-height: 1.45; }
-.kayip--bekleniyor { padding: 10px 14px; background: var(--yuzey); color: var(--metin-2); }
-.kayip--bekleniyor .kayip-metin { color: var(--metin-2); }
-.kayip-dugme { flex: none; background: var(--yuzey); }
-.kayip-secenek { display: grid; grid-template-columns: 1fr 1fr; gap: var(--aralik-3); }
-@media (max-width: 480px) { .kayip-secenek { grid-template-columns: 1fr; } }
-.kayip-secim {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--aralik-1);
-  padding: 14px 16px;
-  border: 1px solid var(--cizgi);
-  border-radius: 14px;
-  background: var(--girdi-zemin);
-  color: var(--metin);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color var(--gecis), background-color var(--gecis);
-}
-.kayip-secim:hover { border-color: var(--cizgi-koyu); background: var(--yuzey); }
-.kayip-aciklama { color: var(--metin-2); font-size: var(--punto-kucuk); font-weight: 400; line-height: 1.45; }
-.kayip-aciklama-metin { color: var(--metin-2); line-height: 1.5; }
 
 /* --- CSV ile toplu yükleme --- */
 .csv { width: 100%; display: flex; flex-direction: column; gap: var(--aralik-4); }

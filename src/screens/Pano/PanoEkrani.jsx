@@ -7,7 +7,7 @@ import { useCanli } from '../../api/CanliVeri.jsx'
 import { useKalici } from '../../api/useKalici.js'
 import { useDemo } from '../../api/useDemo.js'
 import { demoVarMi, adresTemizle } from '../../api/http.js'
-import { ornekTakip, takipAnahtari } from '../../api/takip.js'
+import { ornekTakip, takipAnahtari, takibeEkle, takiptenCikar } from '../../api/takip.js'
 import { KURULUM_ADRESI, sunumAdresi } from '../../api/useRota.js'
 import { veriCanli, beklemeMetni } from '../../api/durum.js'
 import { apiModuMu } from '../../api/oturum.js'
@@ -59,11 +59,19 @@ export default function PanoEkrani() {
   const seciliKisi = durum?.people.find((k) => k.id === seciliId)
 
   if (!durum) {
+    // Sunucu bu etkinliği reddettiyse (403) yeniden denenmez: etkinlik listesine dönüş yolu burada da durur
+    // (etkinlik başka her yerde yalnız hesap menüsünden değiştirilir; mobil uygulamanın ret kartı gibi).
+    const reddedildi = hata === 'yetki' && oturum
     return (
-      <main className="pano pano--bos">
+      <main className="pano pano--bos" data-test={reddedildi ? 'pano-ret' : undefined}>
         <p className="bilgi">
           {beklemeMetni(hata)}
         </p>
+        {reddedildi && (
+          <button type="button" className="dugme dugme--ikincil" onClick={oturum.etkinlikDegistir} data-test="etkinliklere-don">
+            Etkinliklere dön
+          </button>
+        )}
       </main>
     )
   }
@@ -88,7 +96,11 @@ export default function PanoEkrani() {
         <AltSerit durum={durum} />
       </footer>
 
-      {seciliKisi && <DetayPaneli kisi={seciliKisi} durum={durum} onKapat={() => setSeciliId(null)} />}
+      {seciliKisi && (
+        <DetayPaneli kisi={seciliKisi} durum={durum} takipte={takip.includes(seciliKisi.id)}
+          onTakipDegistir={() => setTakip((t) => (t.includes(seciliKisi.id) ? takiptenCikar(t, seciliKisi.id) : takibeEkle(t, seciliKisi.id)))}
+          onKapat={() => setSeciliId(null)} />
+      )}
     </div>
   )
 }

@@ -17,7 +17,6 @@ import KisiRaporu from './KisiRaporu.jsx'
 import { tarihSaatYazisi } from '../../api/format.js'
 import { katilimcilarCsv, gorusmelerCsv, csvIndir, dosyaAdi } from '../../api/csvDisa.js'
 import { Ozet, Icindekiler, GucluEslesmeler, Yogunluk, KimKimle, EnUzun, Kisiler, Ciftler, Matris } from './RaporBolumleri.jsx'
-import { EtkinlikDegistir } from '../../components/SayfaBasligi.jsx'
 import { useOturum } from '../Giris/OturumKapisi.jsx'
 import Simge from '../../components/Simge.jsx'
 import './RaporEkrani.css'
@@ -139,11 +138,8 @@ export default function RaporEkrani() {
     <main className="sayfa rapor" data-test="rapor">
       <header className="rp-bas">
         <div className="rp-bas-sol">
-          {/* Etkinlik değiştir üst yazının yanında: sağdaki dört araç tasarımdaki gibi başlıkla aynı satıra sığsın. */}
-          <div className="rp-ust-satir">
-            <p className="rp-ust">Etkinlik raporu</p>
-            <EtkinlikDegistir className="dugme dugme--metin rp-etkinlik-degistir" />
-          </div>
+          {/* Etkinlik burada değiştirilmez: yalnız hesap menüsünden (Şevval, 20.12.2026). */}
+          <p className="rp-ust">Etkinlik raporu</p>
           <h1>{acik?.ad || etkinlik.name || 'Etkinlik'}</h1>
           {(gun || mekan || aralik) && (
             <ul className="rp-meta">
