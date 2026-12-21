@@ -6,7 +6,7 @@
 //  · Fare / dokunmatik yüzey: Ctrl ya da ⌘ + tekerlek (Safari'de iki parmak jesti); imlecin altındaki yer kıpırdamaz.
 //  · Düğmeler: −, +, Sığdır. Alan odaktayken + / − / 0 tuşları da çalışır.
 // Hesaplar api/yakinlastirma.js'te.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import {
   YAKINLASTIRMA, olcekSinirla, basamakla, tekerOlcegi, icerikNoktasi, capadanKaydirma, uzaklik, ortaNokta, olcekYazisi,
 } from '../api/yakinlastirma.js'
@@ -22,6 +22,7 @@ export default function YakinlastirmaAlani({ etiket, className = '', children })
   const [olcek, setOlcek] = useState(1)
   const olcekRef = useRef(1)
   const bekleyen = useRef(null) // yeni ölçek çizilince uygulanacak kaydırma
+  const [, tazele] = useReducer((n) => n + 1, 0) // bekleyen kaydırma için bir çizim daha
   const [olcu, setOlcu] = useState({ genislik: 0, yukseklik: 0 }) // alanın genişliği, içeriğin kendi boyu
 
   // Alanın genişliği ve içeriğin ölçeksiz boyu (dönüşüm yerleşimi etkilemez: offsetHeight ölçeksizdir).
@@ -39,24 +40,25 @@ export default function YakinlastirmaAlani({ etiket, className = '', children })
     return () => gozcu.disconnect()
   }, [])
 
-  // Ölçek değişince bekleyen kaydırma, yeni boy çizildikten hemen sonra (boyamadan önce) uygulanır.
+  // Bekleyen kaydırma, yeni boy çizildikten hemen sonra (boyamadan önce) uygulanır.
   useLayoutEffect(() => {
     const k = bekleyen.current
     if (!k) return
     bekleyen.current = null
     alanRef.current.scrollTo(k.x, k.y)
-  }, [olcek, olcu])
+  })
 
-  // Ölçeği değiştirir ve `kaydirma`yı uygular (ölçek aynıysa kaydırma hemen).
+  // Ölçeği değiştirir ve `kaydirma`yı uygular. Ölçek aynı ve bekleyen çizim yoksa kaydırma hemen; varsa o çizimden
+  // sonra (eski boyda kaydırma sınıra takılırdı).
   const uygula = useCallback((yeniOlcek, kaydirma) => {
-    if (yeniOlcek === olcekRef.current) {
-      bekleyen.current = null
+    if (yeniOlcek === olcekRef.current && !bekleyen.current) {
       alanRef.current.scrollTo(kaydirma.x, kaydirma.y)
       return
     }
     bekleyen.current = kaydirma
     olcekRef.current = yeniOlcek
     setOlcek(yeniOlcek)
+    tazele()
   }, [])
 
   // `nokta` (alana göre px; yoksa alanın ortası) yerinde kalarak büyüt / küçült.
