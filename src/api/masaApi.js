@@ -35,6 +35,9 @@ export class MasaApi {
 
   // --- kartlar (kart numarayla verilir; "yaklaştır ve tanı" yok, 07.10.2026) ---
   // Dinleyici cihazlar (100+) kişi kartı değildir: boştaki/önerilen kartlarda görünmez.
+  // Atama geçmişi [{t, kisiId, kart, islem}] (Excel kart listesindeki veriliş saati için).
+  atamaGecmisi() { return this.#iste('/api/assignments') }
+
   async kartlariGetir() { return (await this.#iste('/api/cards')).filter((k) => kisiKartiMi(k.kart)) }
   // Demo düğmeleri yalnız mock'ta (GET /api/demo var) gösterilir; gerçek sunucuda yok.
   demoVarMi() { return demoVarMi(this.adres) }

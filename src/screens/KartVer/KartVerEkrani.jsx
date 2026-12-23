@@ -3,14 +3,19 @@
 // kaldırıldı (Şevval kararı, 14.12.2026): sayfa yalnız kart vermek içindir. Kart duyulmadı / kayıp kart uyarısı da yok
 // (Şevval, 20.12.2026: böyle bir özellik henüz yok). Sunucuyla masaApi üzerinden konuşulur. Kişi listesi canlıdır
 // (api/useKatilimcilar): başka bir cihazdan kart verilince ya da kişi eklenince kendiliğinden tazelenir.
+// Başlıktaki "Excel'e aktar" o anda kime hangi kartın verildiğini .xlsx olarak indirir (api/kartListesi; her rolde,
+// Şevval 23.12.2026): kişiler ve atama geçmişi o anda sunucudan yeniden okunur, ekrandaki liste beklenmez.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MasaApi } from '../../api/masaApi.js'
 import { useKartlar } from '../../api/useKartlar.js'
 import { useKatilimcilar } from '../../api/useKatilimcilar.js'
 import { rotaKart, rotaParametresi, kartVerAdresi } from '../../api/useRota.js'
 import { geriAlinabilir, GERI_AL_DK } from '../../api/masaYardim.js'
+import { kartListesiXlsx } from '../../api/kartListesi.js'
+import { xlsxIndir } from '../../api/xlsx.js'
 import KartMasasi from './KartMasasi.jsx'
-import SayfaBasligi from '../../components/SayfaBasligi.jsx'
+import SayfaBasligi, { EtkinlikRozeti, useAcikEtkinlik } from '../../components/SayfaBasligi.jsx'
+import Simge from '../../components/Simge.jsx'
 import '../../components/HataBantlari.css'
 import './KartVerEkrani.css'
 
@@ -23,6 +28,8 @@ export default function KartVerEkrani() {
 
   const [sonAtama, setSonAtama] = useState(null) // { ad, kart, eskiKart, yeni, zaman } — geri alınabilir
   const [geriAliniyor, setGeriAliniyor] = useState(false)
+  const [aktariliyor, setAktariliyor] = useState(false) // Excel listesi hazırlanıyor
+  const { ad: etkinlikAdi, etkinlik } = useAcikEtkinlik()
   const [bilgi, setBilgi] = useState(null)       // kısa sonuç mesajı (ekleme / geri al / düzenleme)
   // Sağdaki panel (dar ekranda alttan açılan pencere): Kişi ekle · Kart ver · düzenle · CSV.
   const [panel, setPanel] = useState(BOS_PANEL)
@@ -89,6 +96,23 @@ export default function KartVerEkrani() {
     }
   }
 
+  async function excelAktar() {
+    if (aktariliyor) return
+    setAktariliyor(true)
+    try {
+      // Veriliş saati okunamazsa liste yine iner (saat sütunu boş kalır).
+      const [kisiler, atamalar] = await Promise.all([api.kisileriGetir(), api.atamaGecmisi().catch(() => null)])
+      const d = kartListesiXlsx({ kisiler, atamalar, etkinlikAdi, saatDilimi: etkinlik?.saatDilimi })
+      if (!d.satirSayisi) { setBilgi('Henüz kart verilmiş kimse yok; indirilecek liste boş.'); return }
+      xlsxIndir(d.dosyaAdi, d.bayt)
+      setBilgi(`${d.satirSayisi} kişilik kart listesi indirildi: ${d.dosyaAdi}`)
+    } catch {
+      setBilgi('Liste indirilemedi: sunucuya ulaşılamıyor. Tekrar deneyin.')
+    } finally {
+      setAktariliyor(false)
+    }
+  }
+
   useEffect(() => {
     if (!kisayol || !katilimcilar) return
     const sahip = katilimcilar.find((k) => k.atananKart === kisayol)
@@ -114,7 +138,14 @@ export default function KartVerEkrani() {
           </p>
         </div>
       )}
-      <SayfaBasligi baslik="Kart ver" alt="Kişiyi listeden seçip kart numarasını yazın; listede yoksa ekleyin." />
+      <SayfaBasligi baslik="Kart ver" alt="Kişiyi listeden seçip kart numarasını yazın; listede yoksa ekleyin.">
+        <EtkinlikRozeti />
+        <button type="button" className="dugme dugme--ikincil" onClick={excelAktar} disabled={aktariliyor}
+          aria-label="Kime hangi kartın verildiğini Excel olarak indir" data-test="excel-aktar">
+          <Simge ad={aktariliyor ? 'yukleniyor' : 'indir'} boyut={16} className={aktariliyor ? 'simge-don' : undefined} />
+          {aktariliyor ? 'Hazırlanıyor…' : "Excel'e aktar"}
+        </button>
+      </SayfaBasligi>
 
       <div className="kartver-alan">
         {bilgi && <p className="kartver-bilgi" role="status" data-test="bilgi">{bilgi}</p>}
