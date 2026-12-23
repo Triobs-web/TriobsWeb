@@ -98,6 +98,12 @@ let kisiler = kisileriUret(KISI_SAYISI)
 let katilimcilar = []               // kayıtlı kişiler (kartsız olabilir)
 let kisiIdSayaci = 0
 let renkSayaci = kisiler.length
+// Atama geçmişi (GET /api/assignments; gerçek sunucunun biçimi): [{t (unix sn), kisiId, kart, islem}], zamana göre.
+// islem: "ata" ya da iade ("iade"; gerçek sunucu ayrıca geri_al / degisim / devir yazar). Kart Ver'in Excel listesi
+// kartın veriliş saatini buradan okur.
+const atamaGecmisi = []
+const atamaKaydet = (kisiId, kart, islem) =>
+  atamaGecmisi.push({ t: Math.round(Date.now()) / 1000, kisiId, kart: String(kart), islem })
 // Başlangıç kadrosu: her kart = bir kayıtlı kişi, o karta atanmış.
 kisiler.forEach((k) => {
   const kat = {
@@ -107,6 +113,7 @@ kisiler.forEach((k) => {
     sektor: '', tanitim: '', web: '', eposta: '', paylasim: false,
   }
   k.kisiId = kat.kisiId
+  atamaKaydet(kat.kisiId, k.id, 'ata')
   delete k.meslek // kart kaydı meslek taşımaz (/state'te yok); kayıt defterinde durur
   katilimcilar.push(kat)
 })
@@ -233,6 +240,7 @@ function iadeKat(kat, kart) {
   const e = kisiBul(kart)
   if (e) kat.min += e.min || 0
   kat.atananKart = null
+  atamaKaydet(kat.kisiId, kart, 'iade')
   kartiCikar(kart)
 }
 
@@ -250,6 +258,7 @@ function ata(kisiId, kart) {
   const eski = kartKat(kart)
   if (eski && eski !== kat) iadeKat(eski, kart)      // kart başkasındaysa geri al
   if (kat.atananKart && kat.atananKart !== kart) iadeKat(kat, kat.atananKart) // kişinin eski kartını bırak
+  if (kat.atananKart !== kart) atamaKaydet(kat.kisiId, kart, 'ata')     // aynı kart aynı kişiye: kayıt değişmez
   kat.atananKart = kart
   kat.ayrildi = false
   masadakiKartlar.delete(kart)
@@ -769,6 +778,7 @@ async function apiYonlendir(istek, yanit) {
   }
 
   if (istek.method === 'GET' && yol === '/api/cards') { json(yanit, 200, kartlariListele()); return true }
+  if (istek.method === 'GET' && yol === '/api/assignments') { json(yanit, 200, atamaGecmisi); return true }
 
   // YALNIZ MOCK — arayüz demo düğmelerini (kalibrasyonda çifti tut) yalnız bu uç varsa gösterir.
   // Gerçek sunucu bu ucu SAĞLAMAMALI (404) → üretimde demo düğmesi görünmez.

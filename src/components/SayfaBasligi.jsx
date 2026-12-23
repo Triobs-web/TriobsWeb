@@ -33,7 +33,8 @@ export function useAcikEtkinlik() {
   }
 }
 
-function EtkinlikRozeti() {
+/** Açık etkinliğin durumu ve adı; sayfanın kendi eylemleriyle (children) yan yana da kullanılır. */
+export function EtkinlikRozeti() {
   const { ad, durum } = useAcikEtkinlik()
   if (!ad && !durum) return null
   return (
